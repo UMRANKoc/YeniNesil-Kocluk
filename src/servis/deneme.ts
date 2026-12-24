@@ -7,7 +7,7 @@ import { baglantiTuru, durum as kampDurumu, haftaSatirlari, hesapla, oburleri, s
 import { kocUygula, siradaki, uygula } from '../kitap/mantik';
 import { gonderEngeli, yeniTaslak } from '../program/mantik';
 import { bugunTarihi, gunEkle, haftaninGunu, programHaftasi, saatYaz } from '../ortak/tarih';
-import { elifOnayi, satirlar, TELEFON, TOPLU, YOKLAMA_YANITLARI, YOKLAMALAR } from './denemeKoc';
+import { elifOnayi, satirlar, TELEFON, TOPLU, yanitKur, YOKLAMA_YANITLARI, YOKLAMALAR } from './denemeKoc';
 import { PROFILLER } from './denemeBaslangic';
 import { gununGorevleri, PROGRAM_KISILERI, PROGRAMLAR, programAnahtari, programTemeli } from './denemeProgram';
 import { DERSLER, KARNE_KISILERI, ornekKarne, ornekSayfalar, ornekSinavlar, SINAV_AYARI, sinavTemeli, yeniSinav } from './denemeSinav';
@@ -16,16 +16,17 @@ import { KAMP_AYARI, KAMP_OGRENCILERI, LISTELER, ornekKamplar } from './denemeKa
 import { KITAP_AYARI, KITAP_KONULARI, ORNEK_RAF, ornekExcel, ornekOgrenciler } from './denemeKitap';
 import { ALICILAR, MESAJ_AYARI, ornekYazismalar, velininYazismasi, type MesajHali } from './denemeMesaj';
 import { bugunkuGorusme, guncelle, ornekRandevular, RANDEVU_AYARI, randevuHaberi, randevuUygula, randevuVer, type RandevuHali, type RandevuKaydi } from './denemeRandevu';
-import { katilim } from '../randevu/mantik';
+import { baslangic, katilim } from '../randevu/mantik';
+import { kartAcik, okumaSirasi, tercihGunu } from '../yoklama/mantik';
 import { bekleyenler, kalanYazisi, mesajUygula, sonAn, aramaYazisi } from '../mesaj/mantik';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
-import { UlasilamadiHatasi, type BaslangicBilgisi, type BaslangicKarari, type BaslangicYaniti, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocVerisi, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
+import { UlasilamadiHatasi, type BaslangicBilgisi, type BaslangicKarari, type BaslangicYaniti, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocIzni, type KocVerisi, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
 
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
 // Koç kodu ve veli kodunda 000000 uymaz, diğer 6 haneli kodlar uyar.
 
-export type DenemeHali = 'normal' | 'dinlenme' | 'programYok' | 'yukleniyor' | 'hata' | 'bos' | 'mesajsiz' | VeliHali;
+export type DenemeHali = 'normal' | 'dinlenme' | 'programYok' | 'yukleniyor' | 'hata' | 'bos' | 'mesajsiz' | 'kilithata' | 'yoklamahata' | VeliHali;
 
 interface Sayac {
   sayi: number;
@@ -52,10 +53,23 @@ interface Durum {
   kitap?: KitapKaydi;
   /** Yoksa örnek yazışmalar. */
   mesaj?: MesajKaydi;
+  /** Öğrencinin bu haftaki yoklaması. */
+  yoklama?: Record<string, YoklamaKaydi>;
+  /** Deneme sayfası kartı her gün açık tutar. */
+  yoklamaAcik?: boolean;
+  izin?: { tarih: string; sure: KocIzni };
   /** Yoksa ya da günü geçtiyse örnek randevular. */
   randevu?: RandevuKaydi;
   /** Koçun son kitap işinden önceki hâl. */
   kitapGeri?: { id: string; onceki?: KitapKaydi; sonraki: string };
+}
+
+interface YoklamaKaydi {
+  hafta: string;
+  yanit: (number | null)[];
+  an: number;
+  degisti?: boolean;
+  okundu?: boolean;
 }
 
 interface MesajKaydi {
@@ -474,7 +488,7 @@ function veliVer({ kullaniciAdi, rol }: Hesap, cocuk?: string) {
   const kisiler = rol === 'veli' ? h.cocuklar! : [kullaniciAdi];
   const id = kisiler.includes(cocuk ?? '') ? cocuk! : kisiler[0];
   const { hal, programlar, baslangic } = oku();
-  return veliKur({
+  return { kocIzinli: izin(), ...veliKur({
     id,
     kisiler,
     onizleme: rol === 'ogrenci',
@@ -495,7 +509,59 @@ function veliVer({ kullaniciAdi, rol }: Hesap, cocuk?: string) {
       const k = programlar[programAnahtari(id, hafta)];
       return k?.gonderildi ? k.taslak : undefined;
     },
+  }) };
+}
+
+const haftasi = (tarih: string) => gunEkle(tarih, -haftaninGunu(tarih));
+/** Koçun izni süresi bitince kendiliğinden kalkar. */
+function izin(): KocIzni | undefined {
+  const { izin: i } = oku();
+  const tarih = bugunTarihi();
+  return i && (i.sure === 'bugun' ? i.tarih === tarih : haftasi(i.tarih) === haftasi(tarih)) ? i.sure : undefined;
+}
+/** Tatiller ve koçun izinli günleri. */
+function kapaliGunler() {
+  const tarih = bugunTarihi();
+  const i = izin();
+  const n = i === 'hafta' ? 5 - haftaninGunu(tarih) : 1;
+  return [...MESAJ_AYARI.tatiller, ...(i ? Array.from({ length: Math.max(1, n) }, (_, g) => gunEkle(tarih, g)) : [])];
+}
+const ONCEKI_YOKLAMA: Record<string, number[]> = { 'kerem.a27': [6, 5, 6, 6], 'elif.n27': [7, 4, 6, 6] };
+function yoklamaKaydi(id: string): YoklamaKaydi | undefined {
+  const hafta = haftasi(bugunTarihi());
+  const k = oku().yoklama?.[id];
+  if (k?.hafta === hafta) return k;
+  // Elif Naz dersi olmayan gün yanıtladı, koçu okudu.
+  return id === 'elif.n27' ? { hafta, yanit: [7, 5, 6, 6], an: Date.parse(hafta), okundu: true } : undefined;
+}
+function yoklamaDurumu(id: string): BugunVerisi['yoklama'] {
+  const tarih = bugunTarihi();
+  const dersler = Object.keys(PROGRAMLAR[id]?.dersler ?? {}).map(Number);
+  // Örnekte Kerem'in haftalık görüşmesi hep bugündür.
+  const tercih = tercihGunu(dersler.length ? dersler : null, id === 'kerem.a27' ? haftaninGunu(tarih) : undefined);
+  const kapanis = kartAcik(tarih, Number(saatYaz().replace('.', '')) / 100, tercih, kapaliGunler()) ?? (oku().yoklamaAcik ? tarih : null);
+  const k = yoklamaKaydi(id);
+  if (!kapanis && !(k && izin())) return undefined;
+  return { durum: !k ? 'acik' : k.okundu ? 'okundu' : 'gonderildi', kapanis: kapanis ?? tarih };
+}
+/** İzin başlayınca o süredeki görüşmeler iptal olur. */
+function izinKur(sure: KocIzni | null) {
+  const tarih = bugunTarihi();
+  degistir((d) => (d.izin = sure ? { tarih, sure } : undefined));
+  if (!sure) return;
+  const son = sure === 'hafta' ? gunEkle(haftasi(tarih), 6) : tarih;
+  for (const r of randevuKaydi().randevular)
+    if (r.tarih >= tarih && r.tarih <= son && (r.durum === 'var' || r.durum === 'davet') && !r.not && !r.gorusuldu && baslangic(r) > Date.now()) randevuYaz(KOC, { tur: 'iptal', id: r.id });
+}
+/** Koçun okuyacağı yanıtlar, okuma sırasıyla. */
+function gelenYoklamalar() {
+  const gelen = Object.entries(oku().yoklama ?? {}).flatMap(([id, k]) => {
+    if (k.hafta !== haftasi(bugunTarihi())) return [];
+    const o = PROGRAMLAR[id].ogrenci;
+    const saat = saatYaz(new Date(k.an));
+    return [{ id: `yoklama-${id}-${k.an}`, ogrenciId: id, ad: o.ad, sinif: o.sinif.split(' · ')[0], telefon: TELEFON, gelis: `${k.degisti ? 'değiştirildi, ' : ''}bugün ${saat}`, an: Number(saat.replace('.', '')), gorusme: bugunkuGorusme(randevuKaydi(), id, Date.now())?.saat }];
   });
+  return okumaSirasi<(typeof gelen)[number]>([...gelen, ...YOKLAMALAR.map((y) => ({ ...y, gorusme: undefined }))]);
 }
 
 function randevuKaydi(): RandevuKaydi {
@@ -546,7 +612,7 @@ function mesajVer(h: Hesap): MesajVerisi {
   const l = yazismalari(h);
   const dershaneli = l.some((y) => y.sinif.includes('/'));
   const duyuru = koc ? undefined : mesajKaydi().duyurular.findLast((d) => d.kime === h.rol && (d.grup === 'hepsi' || (d.grup === 'dershaneli') === dershaneli))?.yazi;
-  return { koc: 'Deniz Hoca', ayar: MESAJ_AYARI, yazismalar: l.map((y) => ({ ...y, gorusme: y.veli ? undefined : bugunkuGorusme(randevuKaydi(), y.ogrenciId, Date.now())?.saat, telefon: koc ? TELEFON : undefined, mesajlar: y.mesajlar.map((m) => (m.geri ? { ...m, yazi: '', ilk: undefined, ekler: undefined } : m)) })), duyuru, alicilar: koc ? ALICILAR : undefined };
+  return { koc: 'Deniz Hoca', kocIzinli: izin(), ayar: { ...MESAJ_AYARI, tatiller: kapaliGunler() }, yazismalar: l.map((y) => ({ ...y, gorusme: y.veli ? undefined : bugunkuGorusme(randevuKaydi(), y.ogrenciId, Date.now())?.saat, telefon: koc ? TELEFON : undefined, mesajlar: y.mesajlar.map((m) => (m.geri ? { ...m, yazi: '', ilk: undefined, ekler: undefined } : m)) })), duyuru, alicilar: koc ? ALICILAR : undefined };
 }
 
 function mesajIsle(h: Hesap, is: MesajIsi) {
@@ -586,7 +652,7 @@ function bugunKur(kullaniciAdi: string): BugunVerisi {
   const d = oku();
   const h = HESAPLAR[kullaniciAdi];
   const tarih = bugunTarihi();
-  const ortak = { tarih, gorusme: bugunkuGorusme(randevuKaydi(), kullaniciAdi, Date.now()), randevuHaberi: randevuHaberi(randevuKaydi(), kullaniciAdi, Date.now()), isaretler: d.isaretler[kullaniciAdi + '|' + tarih] ?? {}, ozetHazir: d.hal === 'erken' ? '18.00' : undefined, deneme: bugunDenemesi(kullaniciAdi) };
+  const ortak = { tarih, kocIzinli: izin(), yoklama: yoklamaDurumu(kullaniciAdi), gorusme: bugunkuGorusme(randevuKaydi(), kullaniciAdi, Date.now()), randevuHaberi: randevuHaberi(randevuKaydi(), kullaniciAdi, Date.now()), isaretler: d.isaretler[kullaniciAdi + '|' + tarih] ?? {}, ozetHazir: d.hal === 'erken' ? '18.00' : undefined, deneme: bugunDenemesi(kullaniciAdi) };
   if (d.onayBekleyen.includes(kullaniciAdi)) return { ...ortak, durum: 'onayBekliyor' };
   const pazartesi = gunEkle(tarih, -haftaninGunu(tarih));
   if (d.baslangic[kullaniciAdi] && !d.programlar[programAnahtari(kullaniciAdi, pazartesi)]?.gonderildi) return { ...ortak, durum: 'baslangic' };
@@ -724,7 +790,8 @@ export const denemeServisi: Servis = {
       saat: saatYaz(),
       satirlar: liste.map((s) => (d.hal === 'mesajsiz' && s.is.tur === 'yanit' ? { ...s, sure: 'Son bilgi ' + saatYaz(new Date(Date.now() - 20 * 60_000)) } : s)),
       gorusmeler: kocGorusmeleri(),
-      yoklamalar: d.hal === 'bos' ? [] : YOKLAMALAR,
+      yoklamalar: d.hal === 'bos' ? [] : gelenYoklamalar(),
+      izin: izin(),
       toplu: TOPLU,
       topluEnEski: '3 iş günü',
       uzunKalan: 4,
@@ -747,6 +814,12 @@ export const denemeServisi: Servis = {
     });
     const id = `b-${tarih}-${satirId}`;
     const satir = satirlar(tarih, kocYerleri()).find((s) => s.id === satirId);
+    const yoklama = /^yoklama-(.+)-(\d+)$/.exec(satirId);
+    // Öğrenci bu arada yanıtını değiştirdiyse yenisi okunmuş sayılmaz.
+    if (yoklama && isaret) degistir((x) => {
+      const k = x.yoklama?.[yoklama[1]];
+      if (k?.an === Number(yoklama[2])) k.okundu = true;
+    });
     if (isaret?.is === 'not') randevuYaz(KOC, { tur: 'not', id: satirId, not: { karar: isaret.notlar[0], odev: isaret.notlar[1], sonraki: isaret.notlar[2] } });
     if (satir?.is.tur === 'incele') {
       const yer = isaret?.is === 'secim' && satir.is.secenekler.find((s) => s.ad === isaret.secim)?.yer;
@@ -1006,7 +1079,33 @@ export const denemeServisi: Servis = {
 
   async yoklamaOku() {
     await yol(300);
-    return YOKLAMA_YANITLARI;
+    if (oku().hal === 'kilithata') {
+      degistir((d) => (d.hal = 'normal'));
+      throw new UlasilamadiHatasi('sunucu');
+    }
+    return [...Object.entries(oku().yoklama ?? {}).map(([id, k]) => yanitKur(`yoklama-${id}-${k.an}`, ONCEKI_YOKLAMA[id] ?? [], k.yanit)), ...YOKLAMA_YANITLARI];
+  },
+
+  async yoklamaYanitim({ kullaniciAdi }) {
+    await yol(250);
+    return yoklamaKaydi(kullaniciAdi)?.yanit ?? null;
+  },
+
+  async yoklamaGonder({ kullaniciAdi }, yanit) {
+    await yol(400);
+    if (oku().hal === 'yoklamahata') {
+      degistir((d) => (d.hal = 'normal'));
+      throw new UlasilamadiHatasi('sunucu');
+    }
+    const eski = yoklamaKaydi(kullaniciAdi);
+    if (eski?.okundu) return false;
+    degistir((d) => (d.yoklama = { ...d.yoklama, [kullaniciAdi]: { hafta: haftasi(bugunTarihi()), yanit, an: Date.now(), degisti: !!eski } }));
+    return true;
+  },
+
+  async izinYaz(_, sure) {
+    await yol(300);
+    izinKur(sure);
   },
 };
 
@@ -1041,6 +1140,17 @@ export const denemeAyari = {
       d.sinav['elif.n27'] = { islendi: [], sinavlar: koctanEkle('elif.n27', sinavKaydi('elif.n27', true).sinavlar, d.karne, d.karne.dosya.sayfalar[0], an) };
       d.karne.onceki['elif.n27'] = null;
     }
+  }),
+  /** gonderildi: Kerem yanıtladı, koçu daha okumadı. */
+  yoklamaSifirla: (hal?: 'gonderildi' | KocIzni) => {
+    const yanit = hal === 'gonderildi' || hal === 'bugun';
+    degistir((d) => (d.yoklama = yanit ? { 'kerem.a27': { hafta: haftasi(bugunTarihi()), yanit: [4, 7, 5, null], an: Date.now() - 600_000 } } : {}));
+    izinKur(hal === 'bugun' || hal === 'hafta' ? hal : null);
+  },
+  /** Kart her gün açık, koç izinli değil. Gönderilmiş yanıt kalır ki koçta görülebilsin. */
+  yoklamaAc: () => degistir((d) => {
+    d.yoklamaAcik = true;
+    d.izin = undefined;
   }),
   randevuSifirla: (hal?: RandevuHali) => degistir((d) => (d.randevu = ornekRandevular(Date.now(), hal))),
   mesajSifirla: (hal?: MesajHali) => degistir((d) => (d.mesaj = mesajKur(hal))),

@@ -75,9 +75,10 @@ export type Isaretler = Record<string, Isaret>;
 export interface Program {
   satir: [etiket: string, metin: string];
   dershane: boolean;
-  yoklama: boolean;
   gorevler: Gorev[];
 }
+
+export type KocIzni = 'bugun' | 'hafta';
 
 export interface BugunVerisi {
   /** YYYY-AA-GG, İstanbul saatiyle. */
@@ -88,6 +89,9 @@ export interface BugunVerisi {
   /** baslangic: ilk programı daha gelmedi, başlangıç soruları açık. */
   durum: 'hazir' | 'dinlenme' | 'programYok' | 'onayBekliyor' | 'baslangic';
   program?: Program;
+  /** Haftalık yoklama kartı. Yanıtlar burada gelmez, yoklamaYanitim ile istenir. kapanis: kartın kalkacağı gün. */
+  yoklama?: { durum: 'acik' | 'gonderildi' | 'okundu'; kapanis: string };
+  kocIzinli?: KocIzni;
   /** Pazartesi: haftalık özet öğrenciye açıldı, velisi bu saatte görecek. */
   ozetHazir?: string;
   /** Denemelerim'de bekleyen iş. okundu: karnesi kontrol bekliyor. geldi: karnesini koçu yükledi. */
@@ -140,6 +144,8 @@ export type KocIsareti =
   | { is: 'mesaj'; mesaj: string }
   | { is: 'secim'; secim: string; sonuc: string }
   | { is: 'ulasilamadi'; saat: string }
+  /** Öğrenciye ulaşılamadı, bir yetişkin haberdar. İş görüşünce kapanır. */
+  | { is: 'haberVerildi'; kime: string }
   | { is: 'not'; notlar: string[] }
   | { is: 'gorustu' | 'konusuldu' | 'yarin' | 'testAc' | 'onayla' | 'reddet' | 'okundu' | 'gorusecek' };
 
@@ -151,7 +157,21 @@ export interface KocVerisi {
   satirlar: KocSatiri[];
   gorusmeler: { id: string; saat: string; ad: string; sinif: string; alt: string; dugme: 'not' | 'katil' }[];
   /** Yalnız kimin yanıtladığı. Yanıtlar yoklamaOku ile, doğrulamadan sonra gelir. */
-  yoklamalar: { id: string; ogrenciId: string; ad: string; sinif: string; telefon: string }[];
+  yoklamalar: {
+    /** Yanıt değişirse kimlik de değişir, böylece yeniden okunmamış olur. */
+    id: string;
+    ogrenciId: string;
+    ad: string;
+    sinif: string;
+    telefon: string;
+    /** "bugün 08.40" */
+    gelis: string;
+    /** Bugünkü görüşmesinin saati. */
+    gorusme?: string;
+  }[];
+  izin?: KocIzni;
+  /** Koç yokken haber gidecek kişi, ayarlardan girilir. Yoksa haber gitmez. */
+  sorumlu?: string;
   toplu: { ad: string; alt: string }[];
   topluEnEski: string;
   /** "Uzun süredir konuşmadıkların"da bugün gösterilmeyenler. */
@@ -162,10 +182,10 @@ export interface KocVerisi {
   isaretler: Record<string, KocIsareti>;
 }
 
-/** Her soru için geçen haftanın ve bu haftanın yanıtı, 1-10. */
+/** Her soru için geçen haftanın ve bu haftanın yanıtı, 1-10. null: yanıt yok. */
 export interface YoklamaYaniti {
   id: string;
-  yanitlar: { ad: string; once: number; simdi: number }[];
+  yanitlar: { ad: string; once: number | null; simdi: number | null }[];
 }
 
 export interface Kitap {
@@ -648,6 +668,7 @@ export interface PlanGunu {
 /** Velinin gördüğü her şey. Öğrenci de aynısını önizler. */
 export interface VeliBilgisi {
   tarih: string;
+  kocIzinli?: KocIzni;
   /** Sunucudan alındığı an (ISO). */
   alindi: string;
   cocuk: { id: string; ad: string; sinif: string };
@@ -952,6 +973,8 @@ export type DuyuruGrubu = 'hepsi' | 'dershaneli' | 'dershanesiz';
 
 export interface MesajVerisi {
   koc: string;
+  /** Koç izinliyse arama sözü verilmez. */
+  kocIzinli?: KocIzni;
   ayar: MesajAyari;
   /** Öğrencide tek, velide çocuk başına bir, koçta hepsi. */
   yazismalar: Yazisma[];
@@ -1177,4 +1200,10 @@ export interface Servis {
   yenidenDogrula(hesap: Hesap): Promise<boolean>;
   /** Sunucu yeni doğrulama arar ve kimin baktığını kaydeder. Yanıtlar cihaza yazılmaz. */
   yoklamaOku(hesap: Hesap): Promise<YoklamaYaniti[]>;
+  /** Öğrencinin bu hafta gönderdiği yanıt. Cihaza yazılmaz. */
+  yoklamaYanitim(hesap: Hesap): Promise<(number | null)[] | null>;
+  /** false: koç bu sırada okudu, yanıt değişmedi. */
+  yoklamaGonder(hesap: Hesap, yanit: (number | null)[]): Promise<boolean>;
+  /** Koç izinliyken yoklama açılmaz, bugünkü (hafta: bu haftaki) görüşmeler iptal olur. */
+  izinYaz(hesap: Hesap, izin: KocIzni | null): Promise<void>;
 }

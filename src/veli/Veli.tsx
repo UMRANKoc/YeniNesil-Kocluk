@@ -12,9 +12,10 @@ import { GUNLER } from '../program/mantik';
 import { Denemeler } from './Denemeler';
 import { anYazisi, bekleyenOzet, egilimYazisi, haftaSonucu, kocYazisi, ozetAcilisi } from './mantik';
 import { useVeli } from './useVeli';
+import { SORULAR } from '../yoklama/mantik';
 import { VeliMenusu } from './VeliMenusu';
 
-type Acik = { tur: 'plan'; hafta: string; plan: PlanGunu[] } | { tur: 'paylas' };
+type Acik = { tur: 'plan'; hafta: string; plan: PlanGunu[] } | { tur: 'paylas' } | { tur: 'sorular' };
 
 /** Velinin ekranı. Öğrenci hesabıyla açılınca aynısının önizlemesidir. */
 export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean }) {
@@ -116,6 +117,14 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
                 <p className="not">{oniz ? 'Bu iki düğme yalnız velinde çalışır.' : `${v.koc} hafta içi 24 saat içinde yanıtlar.`}</p>
               </div>
               {!denemeler && <p className="not">Bu özeti site hazırladı. Günlük işaretleri, başlangıç yanıtlarını ve görevlerin neden yapılmadığını göstermiyoruz; çocuğunuz koçuna rahatça anlatabilsin.</p>}
+              {!denemeler && (
+                <section className="yoklama-aciklama">
+                  <strong>{v.kocIzinli ? `${v.koc} ${v.kocIzinli === 'bugun' ? 'bugün' : 'bu hafta'} izinli` : 'Haftalık yoklama'}</strong>
+                  <p>{v.kocIzinli ? 'Dönene kadar yoklama yok. Mesajınıza dönünce bakacak.' : 'Haftada bir uyku, stres, odak ve motivasyonunu soruyoruz. Yanıtları koçu görür, size gösterilmez; rahatça yazabilsin. Güvenliğinden endişe ederse gereken yetişkine haber verebilir.'}</p>
+                  <Bag className="kucuk" onClick={() => setAcik({ tur: 'sorular' })}>Dört soruyu gör</Bag>
+                  <p>Evde fark ettiğiniz bir değişiklik varsa koça yazabilirsiniz.</p>
+                </section>
+              )}
               {!denemeler && <p className="not">Test ayrıntısını koçu izliyor. Yeni kitap almadan koça yazabilirsiniz.</p>}
             </>
           )}
@@ -132,6 +141,13 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
 
       <VeliMenusu bolum={Number(denemeler)} oniz={oniz} ac={(i) => ac(i)()} />
 
+      {acik?.tur === 'sorular' && (
+        <Pencere ust="Son 7 gün için, 1 ile 10 arası" baslik="Çocuğunuza sorduklarımız" kapat={kapat}>
+          {SORULAR.map((s) => <p key={s.ad}><strong>{s.metin}</strong></p>)}
+          <p>Her soruyu geçebilir. Ne yanıtladığını sormayın.</p>
+          <Bag className="duz" onClick={kapat}>Kapat</Bag>
+        </Pencere>
+      )}
       {acik?.tur === 'plan' && (
         <Pencere baslik={`${haftaYazisi(acik.hafta)} planı`} kapat={kapat}>
           <p>Planlanan görevler. Günlük işaretler burada görünmez.</p>

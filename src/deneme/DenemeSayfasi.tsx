@@ -5,12 +5,14 @@ import type { Hesap } from '../servis';
 import { yerineGit } from '../ortak/yol';
 import type { MesajHali } from '../servis/denemeMesaj';
 import type { RandevuHali } from '../servis/denemeRandevu';
+import type { KocIzni } from '../servis/tipler';
 import { denemeAyari, type DenemeHali } from '../servis/deneme';
 
 /** Uydurma hesaplarla bütün hâlleri açan sayfa. Gerçek sunucu bağlanınca kalkar. */
 export function DenemeSayfasi() {
   const [bildirim, bildir] = useBildirim();
   let randevuHali: RandevuHali | undefined;
+  let yoklamaHali: 'gonderildi' | KocIzni | null | undefined;
   const git = (yol: string) => () => (location.hash = '/' + yol);
   const ogrenci = (id: string) => gir(id, 'normal', '', () => denemeAyari.baslangicSil(id));
   const basla = (id: string) => gir(id, 'normal', '', () => denemeAyari.baslangicAc(id));
@@ -20,6 +22,9 @@ export function DenemeSayfasi() {
     denemeAyari.mesajSifirla(mesajHali);
     denemeAyari.randevuSifirla(randevuHali);
     randevuHali = undefined;
+    denemeAyari.yoklamaAc();
+    if (yoklamaHali !== undefined) denemeAyari.yoklamaSifirla(yoklamaHali ?? undefined);
+    yoklamaHali = undefined;
     const rol: Hesap['rol'] = kullaniciAdi === 'deniz.koc' ? 'koc' : /\.v27$/.test(kullaniciAdi) ? 'veli' : 'ogrenci';
     if (rol === 'ogrenci') denemeAyari.kocOnayla(kullaniciAdi);
     oturumAc({ kullaniciAdi, rol }, rol === 'koc' ? 'ortak' : 'ben');
@@ -27,6 +32,9 @@ export function DenemeSayfasi() {
   };
   const randevu = (kullaniciAdi: string, hal?: RandevuHali, ekran: DenemeHali = 'normal') =>
     gir(kullaniciAdi, ekran, kullaniciAdi === 'deniz.koc' ? 'randevular' : /v27$/.test(kullaniciAdi) ? 'randevu' : 'gorusme', () => { denemeAyari.baslangicSil(kullaniciAdi); randevuHali = hal; });
+  /** null: Kerem daha yanıtlamadı. */
+  const yoklama = (kullaniciAdi: string, hal: 'gonderildi' | KocIzni | null, ekran: DenemeHali = 'normal') =>
+    gir(kullaniciAdi, ekran, '', () => { denemeAyari.baslangicSil(kullaniciAdi); yoklamaHali = hal; });
   const veli = (kullaniciAdi: string, hal: DenemeHali = 'normal') => gir(kullaniciAdi, hal, '', () => denemeAyari.sinavSifirla());
   const sinav = (kullaniciAdi: string, yol: string, hal?: 'yeni' | 'bos' | 'koctan', ekran: DenemeHali = 'normal') =>
     gir(kullaniciAdi, ekran, yol, () => { denemeAyari.baslangicSil('elif.n27'); denemeAyari.sinavSifirla(hal); denemeAyari.programSil(); });
@@ -119,6 +127,20 @@ export function DenemeSayfasi() {
           ['Koç, Kerem bağlanamadı', randevu('deniz.koc', 'ara')],
           ['Koç, Kerem rahat konuşamıyor', randevu('deniz.koc', 'rahat')],
           ['Randevular açılamadı', randevu('kerem.a27', undefined, 'hata')],
+        ]}
+      />
+      <Liste
+        baslik="Haftalık yoklama"
+        liste={[
+          ['Kerem, dört soru bekliyor', yoklama('kerem.a27', null)],
+          ['Kerem, gönderilemedi', yoklama('kerem.a27', null, 'yoklamahata')],
+          ['Kerem gönderdi, koç okumadı', yoklama('kerem.a27', 'gonderildi')],
+          ['Elif Naz, koçu okudu', yoklama('elif.n27', null)],
+          ['Koç, Kerem’in yanıtı geldi', yoklama('deniz.koc', 'gonderildi')],
+          ['Koç, yanıtlar açılmadı', yoklama('deniz.koc', 'gonderildi', 'kilithata')],
+          ['Kerem, koçu bugün izinli', yoklama('kerem.a27', 'bugun')],
+          ['Kerem, koçu bu hafta izinli', yoklama('kerem.a27', 'hafta')],
+          ['Veli, koç bu hafta izinli', yoklama('sevgi.v27', 'hafta')],
         ]}
       />
       <Kutu baslik="Görüşme açılmaz">Deneme sürümünde görüntülü görüşme ve telefon araması başlamaz. Randevular bu telefonda kalır; koçun gözünden görmek için giriş ekranından koç olarak gir.</Kutu>

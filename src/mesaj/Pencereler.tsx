@@ -63,7 +63,7 @@ export function MesajPenceresi({ acik, ...p }: Ortak & { acik: MesajAcik }) {
 }
 
 /** Haber sıraya girmez: gitmediyse öğrenci bunu hemen bilir. */
-function Konus({ y, kapat, bitti }: Ortak & { bitti?: boolean }) {
+export function Konus({ y, kapat, bitti }: Pick<Ortak, 'y' | 'kapat'> & { bitti?: boolean }) {
   const k = useMesajlar();
   const islem = useIslem();
   const [adim, setAdim] = useState<'sor' | 'bitti' | 'gitmedi'>(bitti ? 'bitti' : 'sor');
@@ -82,6 +82,14 @@ function Konus({ y, kapat, bitti }: Ortak & { bitti?: boolean }) {
       setAdim(v ? 'bitti' : 'gitmedi');
     });
   };
+  if (k.veri!.kocIzinli)
+    return (
+      <Pencere baslik={`${k.veri!.koc} izinli. Şu an bakan yok.`} kapat={kapat}>
+        <p>Beklemen gerekmesin: güvendiğin bir yetişkine şimdi söyle.</p>
+        <Acil>{YALNIZ}</Acil>
+        <Kapat sec={kapat} ad="Kapat" />
+      </Pencere>
+    );
   if (adim === 'sor')
     return (
       <Pencere baslik="Koçun seni arayacak." kapat={kapat}>

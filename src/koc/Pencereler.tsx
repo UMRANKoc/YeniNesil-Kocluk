@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Bag, Dugme, useIslem } from '../ortak/parcalar';
+import { saatte } from '../ortak/metin';
 import { saatYaz } from '../ortak/tarih';
-import { DENEME, servis, type Hesap, type KocIsareti, type KocSatiri, type KocVerisi, type Secenek, type YoklamaYaniti } from '../servis';
+import { SORULAR } from '../yoklama/mantik';
+import { DENEME, servis, type Hesap, type KocIsareti, type KocIzni, type KocSatiri, type KocVerisi, type Secenek, type YoklamaYaniti } from '../servis';
 import { Cerceve, Uyari } from './Cerceve';
 
 export interface IsPenceresiProps {
@@ -23,7 +25,7 @@ export interface IsPenceresiProps {
 export function IsPenceresi(p: IsPenceresiProps) {
   const { satir: s, karar, kapat } = p;
   const is = s.is;
-  const [adim, setAdim] = useState<'ilk' | 'sonuc' | 'yerine' | 'konus'>(p.bekliyor && is.tur === 'plan' ? 'konus' : 'ilk');
+  const [adim, setAdim] = useState<'ilk' | 'sonuc' | 'yerine' | 'konus' | 'kime'>(p.bekliyor && is.tur === 'plan' ? 'konus' : 'ilk');
   const [secim, setSecim] = useState('');
   const [uyari, setUyari] = useState('');
   const konus = is.tur === 'plan' ? is.secenekler.find((x) => x.ozel === 'konus') : undefined;
@@ -57,10 +59,23 @@ export function IsPenceresi(p: IsPenceresiProps) {
       </Cerceve>
     );
 
+  if (is.tur === 'ara' && adim === 'kime')
+    return (
+      <Cerceve {...cerceve} baslik="Kime haber verdin?" gonder={() => (secim ? karar({ is: 'haberVerildi', kime: secim }) : setUyari('Önce birini seç.'))}>
+        <p>Endişen evle ilgiliyse veliyi arama.</p>
+        <div role="radiogroup" aria-labelledby="pencere-baslik">
+          {['Velisi', 'Okul rehberliği', 'Kurum sorumlusu'].map((x) => <label className="secim" key={x}><input type="radio" name="kime" checked={secim === x} onChange={() => { setSecim(x); setUyari(''); }} /><span><strong>{x}</strong></span></label>)}
+        </div>
+        <Uyari>{uyari}</Uyari>
+        <Dugme type="submit">Kaydet</Dugme>
+        {alt(false)}
+      </Cerceve>
+    );
+
   if (is.tur === 'ara')
     return (
       <Cerceve {...cerceve} baslik={s.neden.startsWith('Seninle') ? 'Konuşmak istiyor' : 'Bugün görüş'}>
-        <p>Bugün yüz yüze veya telefonla görüş. Mesajla yetinme. Şu an tehlike varsa bekleme, acil yardım iste.</p>
+        <p>Bugün yüz yüze veya telefonla görüş. Mesajla yetinme, sınıfta çağırma. Şu an tehlike varsa bekleme, acil yardım iste.</p>
         <p className="telefon">{is.telefon}</p>
         <Dugme
           onClick={() => {
@@ -72,6 +87,12 @@ export function IsPenceresi(p: IsPenceresiProps) {
           Ara
         </Dugme>
         <Dugme className="secenek" onClick={() => karar({ is: 'gorustu' })}>Yüz yüze görüştüm</Dugme>
+        {(p.isaret?.is === 'ulasilamadi' || p.isaret?.is === 'haberVerildi') && (
+          <>
+            <p>Bugün ulaşamazsan bir yetişkine haber ver. Endişen evle ilgiliyse veliyi arama: okul açıksa rehberliğe, kapalıysa kurum sorumlusuna danış.</p>
+            <Bag onClick={() => { setSecim(''); setAdim('kime'); }}>Bir yetişkine haber verdim</Bag>
+          </>
+        )}
         {alt(false)}
       </Cerceve>
     );
@@ -190,18 +211,34 @@ export function YoklamaPenceresi({ hesap, yoklamalar, isaretler, isaretle, kapat
   const [sira, setSira] = useState(() => Math.max(0, yoklamalar.findIndex((y) => !isaretler[y.id])));
   const islem = useIslem();
 
+  const [hata, setHata] = useState(false);
   async function oku() {
     if (!(await servis.yenidenDogrula(hesap))) return null;
-    return servis.yoklamaOku(hesap);
+    // Yanıtlar gelmediyse okunmuş sayılmaz.
+    return servis.yoklamaOku(hesap).catch(() => 'hata' as const);
   }
 
+  const dogrula = () => islem.calistir(oku, (y) => {
+    setHata(y === 'hata');
+    if (y === null) islem.uyar('Doğrulanamadı. Yeniden dene.');
+    else if (y !== 'hata') setYanitlar(y);
+  });
+
+  if (!yanitlar && hata)
+    return (
+      <Cerceve ust="Haftalık yoklama" baslik="Yanıtlar açılmadı." kapat={kapat} bildirim={bildirim}>
+        <p>Okunmuş sayılmadı.</p>
+        <Dugme kapali={islem.mesgul} onClick={dogrula}>{islem.mesgul ? 'Açılıyor…' : 'Yeniden dene'}</Dugme>
+        <div className="alt-sira"><Bag className="kucuk duz" onClick={kapat}>Kapat</Bag></div>
+      </Cerceve>
+    );
   if (!yanitlar)
     return (
       <Cerceve ust="Haftalık yoklama" baslik="Önce sen olduğunu doğrula" kapat={kapat} bildirim={bildirim}>
         <p>Bu yanıtlar her açılışta parmak izi veya telefon şifresi ister. Kimin ne zaman baktığı kaydedilir.</p>
         {DENEME && <p className="soluk">Deneme sürümünde doğrulama sorulmaz.</p>}
         <Uyari>{islem.uyari?.metin ?? ''}</Uyari>
-        <Dugme kapali={islem.mesgul} onClick={() => islem.calistir(oku, (y) => (y ? setYanitlar(y) : islem.uyar('Doğrulanamadı. Yeniden dene.')))}>{islem.mesgul ? 'Doğrulanıyor…' : 'Doğrula'}</Dugme>
+        <Dugme kapali={islem.mesgul} onClick={dogrula}>{islem.mesgul ? 'Doğrulanıyor…' : 'Doğrula'}</Dugme>
         <div className="alt-sira"><Bag className="kucuk duz" onClick={kapat}>Vazgeç</Bag></div>
       </Cerceve>
     );
@@ -212,13 +249,45 @@ export function YoklamaPenceresi({ hesap, yoklamalar, isaretler, isaretle, kapat
   const ileri = () => (sira + 1 < yoklamalar.length ? setSira(sira + 1) : kapat());
   return (
     <Cerceve ust={`Yoklama yanıtı ${sira + 1} / ${yoklamalar.length}`} baslik={`${y.ad} · ${y.sinif}`} kapat={kapat} bildirim={bildirim}>
+      <p className="soluk">{y.gelis.charAt(0).toLocaleUpperCase('tr') + y.gelis.slice(1)}{y.gorusme && `. Bugün ${saatte(y.gorusme)} görüşmeniz var.`}</p>
       <table className="yanitlar">
-        <thead><tr><th scope="col">1-10 arası</th><th scope="col">Geçen hafta</th><th scope="col">Bu hafta</th></tr></thead>
-        <tbody>{yanit?.yanitlar.map((s) => <tr key={s.ad}><th scope="row">{s.ad}</th><td>{s.once}</td><td>{s.simdi}</td></tr>)}</tbody>
+        <thead><tr><th scope="col">Son 7 gün, 1-10</th><th scope="col">Geçen hafta</th><th scope="col">Bu hafta</th></tr></thead>
+        <tbody>{yanit?.yanitlar.map((s, i) => <tr key={s.ad}><th scope="row">{s.ad}<small>10: {SORULAR[i].on}</small></th><td>{s.once ?? 'Yanıt yok'}</td><td>{s.simdi ?? 'Yanıt yok'}</td></tr>)}</tbody>
       </table>
-      <Dugme onClick={() => { if (!eski) isaretle(y.id, { is: 'okundu' }); ileri(); }}>{!eski ? 'Okudum' : sira + 1 < yoklamalar.length ? 'Sonraki yanıt' : 'Kapat'}</Dugme>
+      <p>{yanit ? 'Sayılar sohbet başlatmak içindir. Yanıtları veliye aktarma.' : 'Yanıtını az önce değiştirdi. Görmek için pencereyi kapatıp yeniden aç.'}</p>
+      <Dugme kapali={!yanit} onClick={() => { if (!yanit) return; if (!eski) isaretle(y.id, { is: 'okundu' }); ileri(); }}>{!eski ? 'Okudum' : sira + 1 < yoklamalar.length ? 'Sonraki yanıt' : 'Kapat'}</Dugme>
       {eski?.is !== 'gorusecek' && <Dugme className="secenek" onClick={() => { isaretle(y.id, { is: 'gorusecek' }); bildir(`${y.ad} “Önce bunlar”a eklendi.`); ileri(); }}>Bugün görüşeceğim</Dugme>}
       {sira > 0 && <Dugme className="secenek" onClick={() => setSira(sira - 1)}>Önceki yanıt</Dugme>}
+      <div className="alt-sira"><Bag className="kucuk duz" onClick={kapat}>Vazgeç</Bag></div>
+    </Cerceve>
+  );
+}
+
+export function IzinPenceresi({ gorusmeler, okunmamis, bekleyen, sorumlu, bak, baslat, kapat, bildirim }: {
+  /** Bugün iptal olacak görüşmeler. */
+  gorusmeler: KocVerisi['gorusmeler'];
+  okunmamis: number;
+  /** Görüşmesi gereken ama daha görüşmediği öğrenciler. */
+  bekleyen: string[];
+  sorumlu?: string;
+  bak: () => void;
+  baslat: (izin: KocIzni) => Promise<unknown>;
+  kapat: () => void;
+  bildirim: ReactNode;
+}) {
+  const [secim, setSecim] = useState<KocIzni | ''>('');
+  const islem = useIslem();
+  const kalan = [bekleyen.length > 0 && `${bekleyen.join(', ')} ile henüz görüşmedin.`, okunmamis > 0 && `${okunmamis} yanıt okunmadı.`].filter(Boolean);
+  return (
+    <Cerceve ust="İzin" baslik="Ne kadar izinlisin?" kapat={kapat} bildirim={bildirim} gonder={() => (secim ? islem.calistir(() => baslat(secim), kapat) : islem.uyar('Önce birini seç.'))}>
+      {gorusmeler.length > 0 && <p>Bugün {gorusmeler.length} görüşmen var: {gorusmeler.map((g) => `${g.ad}, ${g.saat}`).join('; ')}. İptal edilir, yeni saat seçilir.</p>}
+      {kalan.length > 0 && <p><strong>{kalan.join(' ')}</strong> {sorumlu ? `Bakmadan çıkarsan ${sorumlu} haber alır, sayıları görmez.` : 'Kurum sorumlusu daha girilmedi: sen bakmazsan kimseye haber gitmez.'}</p>}
+      <div role="radiogroup" aria-labelledby="pencere-baslik">
+        {([['bugun', 'Yalnız bugün'], ['hafta', 'Bu hafta']] as const).map(([x, ad]) => <label className="secim" key={x}><input type="radio" name="izin" checked={secim === x} onChange={() => { setSecim(x); islem.temizle(); }} /><span><strong>{ad}</strong></span></label>)}
+      </div>
+      <Uyari>{islem.uyari?.metin ?? ''}</Uyari>
+      {kalan.length > 0 && <Dugme onClick={bak}>Önce bunlara bak</Dugme>}
+      <Dugme type="submit" bos={kalan.length > 0} kapali={islem.mesgul}>{islem.mesgul ? 'Kaydediliyor…' : 'İzni başlat'}</Dugme>
       <div className="alt-sira"><Bag className="kucuk duz" onClick={kapat}>Vazgeç</Bag></div>
     </Cerceve>
   );

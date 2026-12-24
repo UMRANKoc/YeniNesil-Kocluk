@@ -815,6 +815,20 @@ nav button > i { position: absolute; top: 6px; left: calc(50% + 10px); width: 10
 .doluluk progress::-webkit-progress-value { background: var(--ana); }
 .doluluk progress::-moz-progress-bar { background: var(--ana); }
 
+/* Haftalık yoklama. Sayılar aynı renkte durur, hiçbiri iyi ya da kötü gösterilmez. */
+.yoklama-soz { padding: 14px 16px; border-radius: 16px; background: #fff; }
+.yoklama-soru [role='group'] { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.yoklama-soru button { min-height: 56px; border: 0; border-radius: 14px; background: #fff; color: var(--ana); font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
+.yoklama-soru button[aria-pressed='true'] { outline: 3px solid #fff; outline-offset: 2px; }
+.yoklama-ozeti { padding: 0 16px; border-radius: 16px; background: #fff; }
+.yoklama-ozeti > div { padding: 8px 0; }
+.yoklama-ozeti > div + div { border-top: 1px solid #d3dee2; }
+.yoklama-ozeti :is(strong, small) { display: block; }
+.yoklama-ozeti small { font-size: 15px; color: var(--soluk); }
+.yoklama-aciklama { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 16px; border-radius: 16px; background: #fff; }
+.yoklama-aciklama p { color: var(--soluk-koyu); }
+.serit.sakin { background: var(--sakin); }
+
 /* Bilgisayarda menü solda, liste ortada, açılan iş sağda. */
 @media (min-width: 960px) {
   .koc { grid-template: 'menu liste yan' minmax(0, 1fr) 'menu alt yan' auto / 200px minmax(0, 1fr) 400px; }

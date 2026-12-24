@@ -40,6 +40,7 @@ function yereliSil() {
   kalici.sil('denemeler');
   kalici.sil('deneme-secimi');
   kalici.sil('randevular');
+  kalici.sil('yoklama-kapali');
   kalici.sil('mesajlar');
   kalici.sil('mesaj-taslagi');
   gecici.hepsiniSil();

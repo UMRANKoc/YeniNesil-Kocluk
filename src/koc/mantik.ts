@@ -21,6 +21,7 @@ export function satirDurumu(s: KocSatiri, i: KocIsareti | undefined, gonderilmed
     return { hal: 'soruldu', yazi: 'Bugün soruldu' };
   }
   if (i.is === 'ulasilamadi') return { hal: 'acik', yazi: `Ulaşılamadı, ${i.saat}. Yeniden ara.` };
+  if (i.is === 'haberVerildi') return { hal: 'acik', yazi: `${i.kime} haberdar. ${s.ad} ile görüşünce bu iş kapanır.` };
   if (i.is === 'konusuldu') return { hal: 'acik', yazi: (s.is.tur === 'plan' && s.is.konusunca) || s.neden };
   const [yazi, geriAlinir] = kapanis(s, i, sonrakiGun);
   return { hal: 'kapandi', yazi: gonderilmedi ? yazi + '. Bağlanınca uygulanacak' : yazi, geriAlinir };
