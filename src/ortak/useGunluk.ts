@@ -25,6 +25,8 @@ export function useGunluk<T, V extends { tarih: string; isaretler: Record<string
   const [cevrimdisi, setCevrimdisi] = useState(!navigator.onLine);
   const [kuyruk, setKuyruk] = useState(() => kuyrukOku<T>(oturum));
   const [gonderilemedi, setGonderilemedi] = useState(false);
+  /** Sunucunun geri çevirdiği son işaret ve nedeni. */
+  const [reddedilen, setReddedilen] = useState<{ id: string; neden: string } | null>(null);
   const acik = useRef(true);
   const gonderiyor = useRef(false);
   const istek = useRef(0);
@@ -46,7 +48,10 @@ export function useGunluk<T, V extends { tarih: string; isaretler: Record<string
       for (let ilk; acik.current && (ilk = kuyrukOku<T>(oturum)[0]); ) {
         const kabul = await kaynak.gonder(oturum, ilk.tarih, ilk.id, ilk.isaret).then(() => true, (e) => {
           // Sunucunun reddettiği işaret yeniden denenmez: koç görevi kapatmış ya da değiştirmiştir.
-          if (e instanceof KuralHatasi) return false;
+          if (e instanceof KuralHatasi) {
+            setReddedilen({ id: ilk.id, neden: e.message });
+            return false;
+          }
           throw e;
         });
         const v = veriRef.current;
@@ -132,5 +137,5 @@ export function useGunluk<T, V extends { tarih: string; isaretler: Record<string
   const bekliyor = cevrimdisi || gonderilemedi;
   const gonderilmedi = useCallback((id: string) => bekliyor && kuyruk.some((x) => x.id === id && x.tarih === veri?.tarih), [bekliyor, kuyruk, veri]);
 
-  return { veri, hal, cevrimdisi, isaretler, gonderilmedi, isaretle, yenile };
+  return { veri, hal, cevrimdisi, isaretler, gonderilmedi, reddedilen, isaretle, yenile };
 }

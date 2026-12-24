@@ -16,15 +16,16 @@ import { KAMP_AYARI, KAMP_OGRENCILERI, LISTELER, ornekKamplar } from './denemeKa
 import { KITAP_AYARI, KITAP_KONULARI, ORNEK_RAF, ornekExcel, ornekOgrenciler } from './denemeKitap';
 import { ALICILAR, MESAJ_AYARI, ornekYazismalar, velininYazismasi, type MesajHali } from './denemeMesaj';
 import { guncelle, ornekRandevular, RANDEVU_AYARI, randevuUygula, randevuVer, type RandevuHali, type RandevuKaydi } from './denemeRandevu';
-import { baslangic, bugunkuGorusme, katilim, randevuHaberi } from '../randevu/mantik';
+import { baslangic, bugunkuGorusme, kocunGorusmeleri, randevuHaberi } from '../randevu/mantik';
 import { kartAcik, okumaSirasi, tercihGunu } from '../yoklama/mantik';
-import { bekleyenler, kalanYazisi, mesajUygula, sonAn, aramaYazisi } from '../mesaj/mantik';
+import { mesajUygula } from '../mesaj/mantik';
+import { HAFTA_ISI, mesajSatirlari } from '../koc/satirlar';
 import { aramaIsle, aramaIste, baglantiIste, degistirmedim, istemedim, sifreYenilendi, YEDEK_BOY, YEDEK_HARF, yedekYaz, yeniGuven, type Guven } from '../giris/guvenlik';
 import { yonetimOrnegi } from './denemeYonetim';
 import { acikPaketler, donusGunu, formEksigi, geriAl, iletisim, kayitEkle, kodGerekir, KuralHatasi, ogretmenOnayi, yonet } from '../yonetim/mantik';
 import type { YonetimVerisi } from '../yonetim/tipler';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
-import { UlasilamadiHatasi, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type GirisSonucu, type VeliHesapSonucu, type YenilemeYolu, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocIzni, type KocVerisi, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
+import { UlasilamadiHatasi, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type GirisSonucu, type VeliHesapSonucu, type YenilemeYolu, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocIzni, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
 
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
@@ -211,7 +212,7 @@ function baglantiIstekleri(): KocSatiri[] {
     return [{
       id: 'baglanti-' + id + '-' + istek.an, ogrenciId: ogrenci, ad: o.ad, sinif: o.sinif.split(' · ')[0], grup: 'sira', sure: 'Bugün', gun: 0,
       neden: yenilendi ? 'Velisi şifresini yeniledi, bağlantı gerekmiyor' : 'Velisi yeni giriş bağlantısı istedi',
-      is: { tur: 'baglanti', hitap: hitapla(id), saat: saati(istek.an), yenilendi, gecmis: g.gecmis.filter((x) => !x.kurum).map((x) => `${saati(x.an)} ${x.yazi}`) },
+      is: { tur: 'baglanti', hesapId: id, hitap: hitapla(id), saat: saati(istek.an), yenilendi, gecmis: g.gecmis.filter((x) => !x.kurum).map((x) => `${saati(x.an)} ${x.yazi}`) },
     }];
   });
 }
@@ -624,14 +625,6 @@ function kitapSor(id: string, l: Gorev[]): Gorev[] {
   return l.map((g) => (g.tur === 'not' && g.ders !== 'Dershane' && !yok.includes(g.ders) && !kitaplar.some((k) => k.ders === g.ders) ? { ...g, kitapSor: true } : g));
 }
 
-const IS_YAZISI = {
-  dershane: (ad: string) => ({ neden: '2 haftadır dershane günü işaretlemedi', baslik: `${ad} dershaneye gidiyor mu?`, bilgi: 'Ailesiyle konuş. Sen karar verene dek yeni konu verilmez, son derslerin testleri sürer.', kararlar: [
-    { ad: 'Takvimden devam et', alt: 'Dershaneye ara verdi. Her hafta gün sorusu da durur.', sonuc: 'Konu takvimiyle ilerleyecek' },
-    { ad: 'Dershaneyi bekle', alt: 'Dönecek, konu sırası dershaneyle sürsün.', sonuc: 'Dershanesi beklenecek' },
-  ] }),
-  calisamaz: (ad: string) => ({ neden: 'Çok günde “Çalışamam” dedi', baslik: `${ad} bu hafta çok az çalışabiliyor`, bilgi: 'Görüşmede sor, neden olduğunu yazılı isteme.', kararlar: [{ ad: 'Tamam', alt: 'Görüşmede soracağım.', sonuc: 'Görüşmede soracaksın' }] }),
-};
-
 /** Dershanesiz iki hafta ya da çok “Çalışamam” koça düşer. */
 function haftaIsleri(isaretler: Record<string, KocIsareti>): KocSatiri[] {
   const d = oku();
@@ -648,7 +641,7 @@ function haftaIsleri(isaretler: Record<string, KocIsareti>): KocSatiri[] {
     return (tur ? [tur] : []).concat(isaretler[`gun-${id}-dershane-${gunEkle(pazartesi, son)}`] && tur !== 'dershane' ? ['dershane'] : []).flatMap((t) => {
       const isId = `gun-${id}-${t}-${gunEkle(pazartesi, son)}`;
       if (defter.bakilan?.includes(isId) && !isaretler[isId]) return [];
-      const { neden, ...is } = IS_YAZISI[t](o.ad);
+      const { neden, ...is } = HAFTA_ISI[t](o.ad);
       return [{ ...ortak, id: isId, neden, is: { tur: 'hafta', ...is } }];
     });
   });
@@ -766,16 +759,6 @@ const kisininRandevulari = (h: Hesap) =>
   randevuVer(randevuKaydi(), h, Date.now(), (HESAPLAR[h.kullaniciAdi]?.cocuklar ?? []).map((id) => ({ id, ad: PROGRAMLAR[id].ogrenci.ad, sinif: PROGRAMLAR[id].ogrenci.sinif.split(' · ')[0] })), TELEFON);
 const kocYerleri = () => kisininRandevulari(KOC).yerler.filter((y) => y.kime === 'koc');
 /** Koçun Bugün ekranındaki görüşmeler. */
-function kocGorusmeleri(): KocVerisi['gorusmeler'] {
-  const { randevular, tarih } = kisininRandevulari(KOC);
-  return randevular.filter((r) => r.tarih === tarih && r.durum === 'var').sort((x, y) => x.saat.localeCompare(y.saat)).map((r) => {
-    const veli = r.katilan === 'veli';
-    const odev = randevular.filter((x) => x.ogrenciId === r.ogrenciId && x.tarih < tarih && x.not).at(-1)?.not?.odev;
-    const alt = r.goruntulu ? (odev && !veli ? 'Geçen sefer: ' + odev : 'Görüntülü') : 'Yüz yüze';
-    return { id: r.id, saat: r.saat, ad: veli ? `${r.ogrenci}, velisiyle` : r.ogrenci, sinif: r.sinif, alt, dugme: !r.goruntulu || r.gorusuldu || r.not || katilim(RANDEVU_AYARI, r, Date.now()) === 'bitti' ? 'not' : 'katil' };
-  });
-}
-
 const mesajKur = (hal?: MesajHali): MesajKaydi => ({ yazismalar: ornekYazismalar(Date.now(), hal), duyurular: [{ id: 'd0', kime: 'veli', grup: 'hepsi', yazi: '1 Ocak Cuma tatil.' }, { id: 'd1', kime: 'ogrenci', grup: 'hepsi', yazi: '1 Ocak Cuma tatil.' }], kapanan: {} });
 function mesajKaydi(): MesajKaydi {
   const { mesaj } = oku();
@@ -821,18 +804,9 @@ function mesajIsle(h: Hesap, is: MesajIsi) {
 }
 const KOC: Hesap = { kullaniciAdi: 'deniz.koc', rol: 'koc' };
 
-/** Mesaj kutusundan koçun listesine düşenler: konuşma isteği ve 3 saatten az kalan söz. */
-function mesajSatirlari(): KocSatiri[] {
-  const simdi = Date.now();
-  return mesajKaydi().yazismalar.flatMap((y): KocSatiri[] => {
-    const ortak = { ogrenciId: y.ogrenciId, ad: y.ogrenci, sinif: y.sinif, gun: 0 };
-    if (y.konus || y.gorus || oku().koc[bugunTarihi()]?.['konus-' + y.id]?.is === 'gorustu')
-      return [{ ...ortak, id: 'konus-' + y.id, grup: 'once', neden: y.konus || !y.gorus ? 'Seninle konuşmak istiyor' : 'Bugün görüşeceğim dedin', sure: y.konus ? aramaYazisi(MESAJ_AYARI, y.konus, simdi) : 'Bugün', is: { tur: 'ara', telefon: TELEFON, yazisma: y.id } }];
-    const son = sonAn(MESAJ_AYARI, y);
-    if (!son || son - simdi > 3.5 * 3_600_000) return [];
-    return [{ ...ortak, id: 'yanit-' + y.id, grup: 'sira', neden: `${y.veli ? 'Veli mesajı' : 'Mesajı'}: ${kalanYazisi(son, simdi)}`, sure: `${bekleyenler(y).length} mesaj`, is: { tur: 'yanit', yazisma: y.id } }];
-  });
-}
+/** Mesaj kutusundan koçun listesine düşenler. */
+const kocunMesajSatirlari = () =>
+  mesajSatirlari(MESAJ_AYARI, mesajKaydi().yazismalar.map((y) => ({ ...y, telefon: TELEFON })), Date.now(), (id) => oku().koc[bugunTarihi()]?.['konus-' + id]?.is === 'gorustu');
 
 function bugunKur(kullaniciAdi: string): BugunVerisi {
   const d = oku();
@@ -1006,7 +980,7 @@ export const denemeServisi: Servis = {
     const d = await gunlukOku();
     const tarih = bugunTarihi();
     const isaretler = d.koc[tarih] ?? {};
-    const gelen = mesajSatirlari();
+    const gelen = kocunMesajSatirlari();
     let liste = [...gelen.filter((s) => s.grup === 'once'), ...gelen.filter((s) => s.grup !== 'once'), ...satirlar(tarih, kocYerleri())];
     if (d.onayBekleyen.includes('elif.n27') || isaretler[elifOnayi.id]) liste.splice(liste.findIndex((s) => s.id === 'mert'), 0, elifOnayi);
     // İlk programını bekleyen öğrencinin daha ödevi yoktur.
@@ -1022,7 +996,7 @@ export const denemeServisi: Servis = {
       tarih,
       saat: saatYaz(),
       satirlar: liste.map((s) => (d.hal === 'mesajsiz' && s.is.tur === 'yanit' ? { ...s, sure: 'Son bilgi ' + saatYaz(new Date(Date.now() - 20 * 60_000)) } : s)),
-      gorusmeler: kocGorusmeleri(),
+      gorusmeler: kocunGorusmeleri(RANDEVU_AYARI, kisininRandevulari(KOC).randevular, tarih, Date.now()),
       yoklamalar: d.hal === 'bos' ? [] : gelenYoklamalar(),
       izin: izin(),
       toplu: TOPLU,
@@ -1067,7 +1041,7 @@ export const denemeServisi: Servis = {
     });
     if (isaret?.is === 'not') randevuYaz(KOC, { tur: 'not', id: satirId, not: { karar: isaret.notlar[0], odev: isaret.notlar[1], sonraki: isaret.notlar[2] } });
     if (satir?.is.tur === 'incele') {
-      const yer = isaret?.is === 'secim' && satir.is.secenekler.find((s) => s.ad === isaret.secim)?.yer;
+      const yer = isaret?.is === 'secim' && isaret.kod;
       if (yer) randevuYaz(KOC, { tur: 'davet', id: 'incele-' + satirId, yer, ogrenciId: satir.ogrenciId, konu: 'Denemelerin' });
       else if (!isaret) randevuYaz(KOC, { tur: 'iptal', id: 'incele-' + satirId });
     }
@@ -1078,6 +1052,9 @@ export const denemeServisi: Servis = {
       if (isaret?.is === 'ulasilamadi') mesajIsle(KOC, { tur: 'ulasilamadi', yazisma, id: `${id}-${isaret.saat}`, an: 0 });
     }
   },
+
+  /** Deneme sürümünde WhatsApp açılmaz. */
+  baglantiHazirla: async () => '',
 
   async veliOku(hesap, cocuk) {
     await gunlukOku();

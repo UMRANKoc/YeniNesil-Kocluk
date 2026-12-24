@@ -174,7 +174,7 @@ begin
     insert into public.yoklama_goruntuleme (yoklama_id, goren_id) values (v_yoklama, o.koc_id);
     insert into public.yoklama (ogrenci_id, hafta_basi, uyku, stres, odak, motivasyon) values (o.id, v_hafta - 14, 5, 6, 7, 8);
     insert into public.koc_notu (ogrenci_id, koc_id, govde) values (o.id, o.koc_id, 'Koçun özel notu');
-    insert into public.takip (ogrenci_id, koc_id, neden, durum) values (o.id, o.koc_id, 'sessizlik', 'ertelendi');
+    insert into public.takip (ogrenci_id, koc_id, gun, satir, veri, isaret) values (o.id, o.koc_id, gizli.bugun() - 20, 'sessiz-' || o.id || '-eski', '{}', '{"is": "yarin"}');
     insert into public.kayit_paketi (ogrenci_id, paket_id, tutar_kurus) select o.id, p.id, 100000 from public.paket p limit 1;
     insert into public.veri_talebi (ogrenci_id, isteyen_id, tur) values (o.id, o.id, 'indirme');
   end loop;

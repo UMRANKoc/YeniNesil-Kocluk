@@ -7,6 +7,7 @@ import { DENEME, servis, type Hesap, type KocIsareti, type KocIzni, type KocSati
 import { Cerceve, Uyari } from './Cerceve';
 
 export interface IsPenceresiProps {
+  hesap: Hesap;
   satir: KocSatiri;
   isaret?: KocIsareti;
   /** Mesaj yazıldı ama henüz gitmedi. */
@@ -38,7 +39,7 @@ export function IsPenceresi(p: IsPenceresiProps) {
     <div className="alt-sira">
       {p.bekliyor && <Bag className="kucuk duz" onClick={() => karar(null)}>Göndermekten vazgeç</Bag>}
       <Bag className="kucuk duz" onClick={kapat}>Vazgeç</Bag>
-      {yarin && !p.bekliyor && <Bag className="kucuk" onClick={() => karar({ is: 'yarin' })}>{p.sonrakiGun} bak</Bag>}
+      {yarin && !s.ertelendi && !p.bekliyor && <Bag className="kucuk" onClick={() => karar({ is: 'yarin' })}>{p.sonrakiGun} bak</Bag>}
     </div>
   );
   const gonder = () => (mesaj.trim() ? karar({ is: 'mesaj', mesaj: mesaj.trim() }) : setUyari('Önce mesajını yaz.'));
@@ -152,7 +153,7 @@ export function IsPenceresi(p: IsPenceresiProps) {
       setSecim('');
       return setAdim(x.ozel === 'degistir' ? 'yerine' : 'konus');
     }
-    karar({ is: 'secim', secim: x.ad, sonuc: x.sonuc });
+    karar({ is: 'secim', secim: x.ad, sonuc: x.sonuc, kod: x.kod });
   }
   return (
     <Cerceve {...cerceve} baslik={incele ? 'Ne zaman birlikte bakalım?' : yerine ? 'Yerine ne gelsin?' : is.baslik} gonder={kaydet}>
@@ -304,7 +305,12 @@ export function IzinPenceresi({ gorusmeler, okunmamis, bekleyen, sorumlu, bak, b
 }
 
 /** Koç bağlantıyı yalnız iletir. Doğrulamayı kurum yapar, numarayı koç değiştiremez. */
-function BaglantiIsi({ satir: s, is, cerceve, alt, karar, bildir }: IsPenceresiProps & { is: Extract<KocSatiri['is'], { tur: 'baglanti' }>; cerceve: { ust: string; kapat: () => void; bildirim: ReactNode }; alt: ReactNode }) {
+function BaglantiIsi({ hesap, satir: s, is, cerceve, alt, karar, bildir }: IsPenceresiProps & { is: Extract<KocSatiri['is'], { tur: 'baglanti' }>; cerceve: { ust: string; kapat: () => void; bildirim: ReactNode }; alt: ReactNode }) {
+  const islem = useIslem();
+  const hazir = (nerede: string) => {
+    karar({ is: 'secim', secim: 'gonder', sonuc: `Bağlantı ${saatte(saatYaz())} WhatsApp'ta hazırlandı` });
+    bildir(nerede);
+  };
   const kayit = <div className="hazir-mesaj"><strong>Kaydında görünen</strong>{is.gecmis.map((x) => <p key={x}>{x}</p>)}</div>;
   if (is.yenilendi)
     return (
@@ -317,17 +323,21 @@ function BaglantiIsi({ satir: s, is, cerceve, alt, karar, bildir }: IsPenceresiP
     );
   return (
     <Cerceve {...cerceve} baslik={`${iyelik(is.hitap)} hesabı için bağlantı istendi`}>
-      <p>{iyelik(s.ad)} velisi. İstek {saatte(is.saat)} giriş ekranından geldi.</p>
+      <p>{is.ogrenci ? '' : `${iyelik(s.ad)} velisi. `}İstek {saatte(is.saat)} giriş ekranından geldi.</p>
       <p>Mesaj kayıtlı numarasına gider. Numarayı kurum doğruladı, değiştirmek için yöneticiye yaz. Doğrulamayı da kurum yapar, ek işin yok.</p>
-      <p className="hazir-mesaj">Şifre yenileme bağlantınız hazır. 72 saat geçerlidir. Siz istemediyseniz açmayın.</p>
+      <p className="hazir-mesaj">{is.ogrenci ? 'Şifre yenileme bağlantın hazır. 72 saat geçerli. Sen istemediysen açma.' : 'Şifre yenileme bağlantınız hazır. 72 saat geçerlidir. Siz istemediyseniz açmayın.'}</p>
       {kayit}
+      <Uyari>{islem.uyari?.metin ?? ''}</Uyari>
       <Dugme
-        onClick={() => {
-          karar({ is: 'secim', secim: 'gonder', sonuc: `Bağlantı ${saatte(saatYaz())} WhatsApp'ta hazırlandı` });
-          bildir(DENEME ? "Deneme sürümünde WhatsApp açılmaz. Bağlantı gönderilmiş sayıldı." : "Mesaj WhatsApp'ta hazır. Orada Gönder'e dokun.");
-        }}
+        kapali={islem.mesgul}
+        onClick={() => (DENEME
+          ? hazir('Deneme sürümünde WhatsApp açılmaz. Bağlantı gönderilmiş sayıldı.')
+          : islem.calistir(() => servis.baglantiHazirla(hesap, is.hesapId, !!is.ogrenci), (adres) => {
+            hazir("Mesaj WhatsApp'ta hazır. Orada Gönder'e dokun.");
+            location.href = adres;
+          }))}
       >
-        WhatsApp'ta aç
+        {islem.mesgul ? 'Hazırlanıyor…' : "WhatsApp'ta aç"}
       </Dugme>
       {alt}
     </Cerceve>

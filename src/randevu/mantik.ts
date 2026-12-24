@@ -1,4 +1,4 @@
-import type { BugunVerisi, Randevu, RandevuAyari, RandevuVerisi, RandevuYeri } from '../servis';
+import type { BugunVerisi, KocVerisi, Randevu, RandevuAyari, RandevuVerisi, RandevuYeri } from '../servis';
 import { bugunTarihi, gunEkle, haftaninGunu, uzunTarih } from '../ortak/tarih';
 
 const DK = 60_000;
@@ -127,4 +127,14 @@ export function randevuHaberi(hepsi: Randevu[], ogrenciId: string, simdi: number
   if (l.some((r) => r.durum === 'kocIptal' && r.tur !== 'veli')) return 'iptal';
   if (l.some((r) => r.durum === 'olmadi' && r.tur !== 'veli')) return 'olmadi';
   return l.some((r) => r.tur === 'veli' && r.katilan === 'birlikte' && r.durum === 'var' && !r.veliYanit) ? 'veli' : undefined;
+}
+
+/** Koçun bugünkü görüşmeleri, geçen sefer verilen ödevle. */
+export function kocunGorusmeleri(a: RandevuAyari, l: Randevu[], tarih: string, simdi: number): KocVerisi['gorusmeler'] {
+  return l.filter((r) => r.tarih === tarih && r.durum === 'var').sort((x, y) => x.saat.localeCompare(y.saat)).map((r) => {
+    const veli = r.katilan === 'veli';
+    const odev = l.filter((x) => x.ogrenciId === r.ogrenciId && x.tarih < tarih && x.not).at(-1)?.not?.odev;
+    const alt = r.goruntulu ? (odev && !veli ? 'Geçen sefer: ' + odev : 'Görüntülü') : 'Yüz yüze';
+    return { id: r.id, saat: r.saat, ad: veli ? `${r.ogrenci}, velisiyle` : r.ogrenci, sinif: r.sinif, alt, dugme: !r.goruntulu || r.gorusuldu || r.not || katilim(a, r, simdi) === 'bitti' ? 'not' : 'katil' };
+  });
 }

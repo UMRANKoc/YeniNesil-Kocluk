@@ -56,6 +56,8 @@ insert into test.islem values
   ($$select public.program_yaz(test.k('elif'), date_trunc('week', gizli.bugun())::date + 7, '{}')$$, '{elif,sevgi,mine}'),
   ($$select public.program_yaz(null, date_trunc('week', gizli.bugun())::date + 7, '{}')$$, '{elif,sevgi,deniz}'),
   ($$select public.haftam_yaz(date_trunc('week', gizli.bugun())::date + 7, '[]')$$, '{sevgi,deniz,yonetici}'),
+  ($$select public.koc_listem()$$,                                      '{elif,sevgi,yonetici}'),
+  ($$select public.koc_isareti_yaz(gizli.bugun(), 'sessiz-' || test.k('elif'), jsonb_build_object('ogrenciId', test.k('elif')), '{"is":"gorustu"}')$$, '{elif,sevgi,mine,yonetici}'),
   ($$select public.sinifim_yanlis()$$,                                 '{sevgi,deniz,yonetici}'),
   ($$select public.kitabim_yok('Matematik')$$,                         '{sevgi,deniz,yonetici}'),
   ($$select public.sinif_dogru(test.k('elif'))$$,                      '{elif,kerem,sevgi,mine}'),

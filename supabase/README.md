@@ -58,6 +58,7 @@ Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici 
 | `migrations/…1600_randevu` | Randevu yerleri, alma, davet, taşıma, geri alma, görüşme notu, koçun izni |
 | `migrations/…1700_yoklama` | Yoklamayı yazma ve değiştirme, koçun okuması ve kararı |
 | `migrations/…1800_mesaj_ekrani` | Kutuyu tek seferde okuma, okundu, yanıt gerekmiyor, konuşma isteği, duyuru |
+| `migrations/…1900_koc_listesi` | "Bugün kime bakmalıyım": bekleyenleri tek seferde okuma, koçun kararını uygulama ve geri alma |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
 | `functions/_shared/sifre.ts` | Şifre kuralı, site de bunu kullanır |
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
@@ -129,6 +130,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 
 ## Bilerek bırakılanlar
 
+- Koçun listesindeki satırları site kurar (`src/koc/satirlar.ts`), veritabanı yalnız bekleyen kayıtları verir. Veli başka yolla şifresini yenilerse bağlantı isteği sessizce kalkar, "yenilendi" satırı çıkmaz. Geciken kamp listede yoktur. İzinliyken haber gidecek kurum sorumlusu daha girilmez, ekran "kimseye haber gitmez" der.
 - Koçun şifre bağlantısında kurum kodu yoktur, kullanıcı adı sorulur. Bağlantıyı yönetici koçun kendisine verir.
 - Şifre değiştiği saniyede açılmış eski oturum kapanmış sayılmaz (an saniyeyle tutulur).
 - **Koça güvenilen yer:** Koç artık veli yerine onay veremez, yazışamaz; kurum kodunu bilmediği için öğrencinin adına da giremez. Açık kalanlar: öğrenci kodu kendisi koça söylerse korumaz (ekran söylememesini yazar); velinin bağlantısını açan kişi özeti ve denemeleri görür, onayı geri alabilir. Yönetici koçla aynı kişiyse kurum araması ve kurum kodu korumaz. Var olan bir veliyi kardeşe bağlamayı koç hâlâ kendisi yapar.
