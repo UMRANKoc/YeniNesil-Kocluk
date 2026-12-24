@@ -127,7 +127,7 @@ begin
 
     -- Eski denemede düzeltme izi, kapanmış itiraz, kazanım ve öğrencinin kendi yüklediği karne.
     select d.id into v_deneme from public.deneme d where d.ogrenci_id = o.id and d.ad = 'Eski deneme';
-    insert into public.kazanim (yayin, ders_id, cumle, konu_id) values ('Örnek Yayın', v_ders, 'Kazanım ' || o.id, v_konu) returning id into v_kazanim;
+    insert into public.kazanim (yayin, ders_id, cumle, konu_id) values ('Örnek Yayın', v_ders, 'Kazanım ' || translate(o.id::text, '0123456789', 'ghijklmnop'), v_konu) returning id into v_kazanim;
     insert into public.deneme_kazanimi values (v_deneme, o.id, v_kazanim, 1, 1);
     insert into public.deneme_duzeltmesi (deneme_id, ogrenci_id, alan, ders_id, eski, yeni, veli_gorur) values
       (v_deneme, o.id, 'net', v_ders, '12.00', '13.00', true), (v_deneme, o.id, 'net', v_ders, '11.00', '12.00', false);
