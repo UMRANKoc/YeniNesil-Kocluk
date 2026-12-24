@@ -34,7 +34,8 @@ export function oturumAc(hesap: Hesap, cihaz: Cihaz) {
 function yereliSil() {
   kalici.sil(ANAHTAR);
   kalici.sil('bugun');
-  kalici.sil('baslangic');
+  kalici.sil('hafta');
+  kalici.sil('hafta-secimi');
   kalici.sil('veli');
   kalici.sil('kitaplar');
   kalici.sil('denemeler');

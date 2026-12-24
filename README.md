@@ -9,7 +9,7 @@ LGS ve YKS öğrencileri için koçluk sitesinin ilk hâli. Önce telefon için 
 - Giriş: her gün giriş, öğrencinin ve velinin ilk girişi, şifre yenileme, koçun iki adımı, bütün hata hâlleri
 - Öğrencinin Bugün ekranı: dershaneye giden ve gitmeyen iki hâliyle
 - Koçun ana ekranı: “Bugün kime bakmalıyım”, telefonda ve bilgisayarda
-- Öğrencinin başlangıç soruları; koç yanıtlara bakınca ilk öneri hazırlanır
+- “Bu haftan nasıl?”: öğrenci dershane, az çalışacağı ve çalışamayacağı günleri söyler, her hafta tek kartla onaylar, Haftam'dan değiştirir; görevler yeni günlere kendiliğinden yerleşir
 - Koçun haftalık programı: öneriyle açılır, koç düzeltip gönderir
 - Koçun video kampları: bitiş tarihi haftadaki boş görev yerinden hesaplanır, videolar programın önerisine girer
 - Öğrencinin kitapları ve koçun kitap kontrolü: sıradaki test, bekleyen sonuç, plan azaltma, kütüphane ve kitap onayı
@@ -45,7 +45,7 @@ Giriş ekranının altındaki **Örnek hesaplar** (`#/deneme`) bütün hâlleri 
 | `src/giris` | Giriş ekranları |
 | `src/bugun` | Bugün ekranı; kurallar `mantik.ts` |
 | `src/koc` | Koçun ana ekranı; sıralama ve kapanma kuralları `mantik.ts` |
-| `src/baslangic` | Başlangıç soruları; sınır, dinlenme ve boş kalan kuralları `mantik.ts` |
+| `src/hafta` | Bu haftan nasıl?, Haftam ve haftalık kart; günlük sınır, dinlenme ve görev taşıma kuralları `mantik.ts` |
 | `src/program` | Haftalık program; sınır, öneri ve sıra kuralları `mantik.ts` |
 | `src/kamp` | Video ve kamp takibi; bitiş, tempo ve kayma hesabı `mantik.ts` |
 | `src/kitap` | Kitaplarım ve koçun Kitaplar ekranı; sıradaki test, hız, azaltma ve koça düşen işler `mantik.ts` |
@@ -63,12 +63,13 @@ Giriş ekranının altındaki **Örnek hesaplar** (`#/deneme`) bütün hâlleri 
 
 1. `src/servis/tipler.ts` içindeki `Servis` arayüzünü uygulayan yeni bir dosya yazılır.
 2. `src/servis/index.ts` onu kullanır ve `DENEME` `false` yapılır. Ekranlar değişmez.
-3. Şunlar tarayıcıda değil **sunucuda** denetlenmelidir: hesap türü, deneme sayısı ve bekleme, şifre kuralı, bağlantının 72 saat ve tek kullanım sınırı, veli onayı, oturum süresi, kimin hangi veriyi gördüğü, yoklama yanıtı açılmadan önceki doğrulama ve kimin baktığının kaydı, yoklama yanıtının veliye hiç gönderilmemesi, okunan yanıtın değişmemesi, koçun izninde görüşmelerin iptali, başlangıç yanıtlarının veliye kapalı olması, haftalık programın günlük sınırları, karar bekleyen iş ve başlanan görevlerin değişmemesi.
+3. Şunlar tarayıcıda değil **sunucuda** denetlenmelidir: hesap türü, deneme sayısı ve bekleme, şifre kuralı, bağlantının 72 saat ve tek kullanım sınırı, veli onayı, oturum süresi, kimin hangi veriyi gördüğü, yoklama yanıtı açılmadan önceki doğrulama ve kimin baktığının kaydı, yoklama yanıtının veliye hiç gönderilmemesi, okunan yanıtın değişmemesi, koçun izninde görüşmelerin iptali, öğrencinin günlerinin veliye kapalı olması, haftalık programın günlük sınırları, karar bekleyen iş ve başlanan görevlerin değişmemesi.
    Velisine açılmamış deneme velinin cihazına hiç gönderilmez. Plan gönderilirken işaret, neden ve yarım kalan görev çıkarılır.
    Koçun baktığı sonucu öğrenci değiştiremez; onaysız ve yedek kitaptan test ödev verilmez. Excel dosyası sunucuda okunur, sayfa ve soru metni saklanmaz.
    Karne PDF'inin yazısı sunucuda çıkarılır ve `src/sinav/karne.ts` kurallarıyla okunur; bu adım henüz yok, deneme sürümü hazır yazı kullanır. TC kimlik no ve sıralama kaydedilmez. Öğrencinin dosyası kaydedince, en geç 24 saatte; koçunki iş bitince, en geç 7 günde silinmelidir. Eşleşmeyi ve sayıları sunucu yeniden denetler. Hukukçu onaylamadan gerçek karne yüklenmez.
    Mesajlarda yanıt süresi, mesaj sunucuya ulaşınca başlar. Öğrencinin yazışması veliye, geri çekilen mesajın metni kimseye gönderilmez; asıl metin yalnız kayıtta durur. Düzeltme ve geri çekme hakkını, ekin türünü ve boyutunu sunucu yeniden denetler, fotoğraftan konumu siler. Bildirimde yalnız “Yeni mesajınız var” yazar. Saklama süresini ve silme isteğini hukukçu belirler.
    Boş saati ilk alan alır; aynı yere iki kişi düşmemesini sunucu tek işlemde sağlar. Konu, görüşme notu, koçun daveti ve “rahat konuşamıyorum” veliye hiç gönderilmez. Koçun değişikliği karşıya bir dakika sonra bildirilir. Meet ya da Zoom bağlantısı, hatırlatma ve “yer açıldı” bildirimi sunucudan gelir; 18 yaş altıyla görüntülü görüşmeyi önce hukukçu onaylar.
    Yönetim panelinde her işin yetkisini, doğrulama kodunu ve işlem kaydını sunucu denetler; kayıt değiştirilemez, kaydı tutulamayan öğrenci dosyası açılmaz. Fiyatı kapalı paketin fiyatı ziyaretçiye hiç gönderilmez. Koçun özel notu ve yoklama yanıtları yöneticiye gönderilmez. Tarihe kurulan fiyat, kapanacak hesap, sıradaki kayıt, 30 günlük çöp kutusu ve 90 günlük bilgi isteği her gün sunucuda işlenir. Dinî bayramlar her yıl elle girilir. Paketler, fiyatlar, iade koşulu ve 2027 sınav sayıları örnektir.
+   Öğrencinin yanıtı ile koçun “Bu hafta farklı”sı aynı kayda yazılır, son yazan geçerlidir. Görevleri sunucu taşır, tarayıcıdaki kural yalnız hemen göstermek içindir. Çarşamba bildirimi sunucudan gider.
    YouTube'dan video bilgisi sunucuda alınır. Yayından önce YouTube'un 18 yaş altı ve toplam izleme süresi kuralları kontrol edilir.
-4. Veli onayı ve aydınlatma metinlerini önce hukukçu onaylar.
+4. Veli onayı ve aydınlatma metinlerini önce hukukçu onaylar. Metne öğrencinin günleri ve dershane bilgisi eklenir.

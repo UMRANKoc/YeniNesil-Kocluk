@@ -130,7 +130,16 @@ export function IsPenceresi(p: IsPenceresiProps) {
     );
   }
 
-  if (is.tur === 'baslangic' || is.tur === 'karne' || is.tur === 'yanit') return null;
+  if (is.tur === 'hafta')
+    return (
+      <Cerceve {...cerceve} baslik={is.baslik}>
+        <p>{is.bilgi}</p>
+        {is.kararlar.map((k) => <Dugme key={k.ad} className="secenek" onClick={() => karar({ is: 'secim', secim: k.ad, sonuc: k.sonuc })}>{k.ad}<small>{k.alt}</small></Dugme>)}
+        {alt(true)}
+      </Cerceve>
+    );
+
+  if (is.tur === 'ilkHafta' || is.tur === 'karne' || is.tur === 'yanit') return null;
 
   const incele = is.tur === 'incele';
   const yerine = adim === 'yerine';

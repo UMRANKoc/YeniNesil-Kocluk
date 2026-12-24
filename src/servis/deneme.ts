@@ -2,14 +2,14 @@ import { kalici } from '../ortak/depo';
 import { adUyar, kullaniciAdiDuzelt } from '../ortak/metin';
 import { dosyaKur, dosyaUygula, karneCoz, kayitliMi, kazanimAnahtari, kazanimBagla, sayfadanSinav } from '../sinav/karne';
 import { birlesecek, itirazKapat, kacan, kazanimKonulari, konuDersi, konuOner, sinavUygula, sirali } from '../sinav/mantik';
-import { bosYanit, dinlenmeGunu, haftaSayilari, kocIsleri, secilenKitaplar } from '../baslangic/mantik';
+import { ayniGunler, hazirGunler, kartCikar, kocaDusen, uygula as haftayaUygula } from '../hafta/mantik';
 import { baglantiTuru, durum as kampDurumu, haftaSatirlari, hesapla, oburleri, suruyor } from '../kamp/mantik';
 import { kocUygula, siradaki, uygula } from '../kitap/mantik';
-import { gonderEngeli, yeniTaslak } from '../program/mantik';
+import { dersVar, gonderEngeli, gunlereUydur, oneriKur, yeniTaslak } from '../program/mantik';
 import { bugunTarihi, gunEkle, haftaninGunu, programHaftasi, saatYaz } from '../ortak/tarih';
 import { elifOnayi, satirlar, TELEFON, TOPLU, yanitKur, YOKLAMA_YANITLARI, YOKLAMALAR } from './denemeKoc';
-import { PROFILLER } from './denemeBaslangic';
-import { gununGorevleri, PROGRAM_KISILERI, PROGRAMLAR, programAnahtari, programTemeli } from './denemeProgram';
+import { kendiGunleri, PROFILLER, type HaftaDefteri, type HaftaKaydi } from './denemeHafta';
+import { gununGorevleri, PROGRAM_KISILERI, PROGRAMLAR, programAnahtari, programTemeli, tatiller } from './denemeProgram';
 import { DERSLER, KARNE_KISILERI, ornekKarne, ornekSayfalar, ornekSinavlar, SINAV_AYARI, sinavTemeli, yeniSinav } from './denemeSinav';
 import { veliKur, type VeliHali } from './denemeVeli';
 import { KAMP_AYARI, KAMP_OGRENCILERI, LISTELER, ornekKamplar } from './denemeKamp';
@@ -23,7 +23,7 @@ import { yonetimOrnegi } from './denemeYonetim';
 import { acikPaketler, donusGunu, formEksigi, geriAl, iletisim, kodGerekir, KuralHatasi, ogretmenOnayi, yonet } from '../yonetim/mantik';
 import type { YonetimVerisi } from '../yonetim/tipler';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
-import { UlasilamadiHatasi, type BaslangicBilgisi, type BaslangicKarari, type BaslangicYaniti, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocIzni, type KocVerisi, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
+import { UlasilamadiHatasi, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocIzni, type KocVerisi, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
 
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
@@ -46,7 +46,10 @@ interface Durum {
   isaretler: Record<string, Isaretler>;
   koc: Record<string, Record<string, KocIsareti>>;
   programlar: Record<string, KayitliProgram>;
-  baslangic: Record<string, KayitliBaslangic>;
+  /** Öğrencilerin haftaları. Kayıt yoksa koçun girdiği ders günleri geçerlidir. */
+  hafta: Record<string, HaftaDefteri>;
+  /** Deneme sayfası haftalık kartı her gün açık tutar. */
+  haftaKarti?: boolean;
   /** Öğrencinin denemeleri. Kayıt yoksa örnekler. */
   sinav: Record<string, SinavKaydi>;
   karne: KarneKaydi;
@@ -106,17 +109,6 @@ interface KitapKaydi {
   raf: RafKitabi[];
 }
 
-/** Kayıt varsa öğrenciye başlangıç soruları açılır. */
-interface KayitliBaslangic {
-  yanit: BaslangicYaniti;
-  gonderilen?: BaslangicYaniti;
-  bakildi?: string;
-  /** Koç bir kez baktıysa sonraki değişiklik programı kilitlemez. */
-  acildi?: boolean;
-  kocla?: boolean;
-  kararlar: BaslangicKarari[];
-}
-
 interface KayitliProgram {
   taslak: ProgramTaslagi;
   gonderildi?: string;
@@ -128,7 +120,7 @@ const ANAHTAR = 'deneme-sunucu';
 const GUN = 24 * 60 * 60 * 1000;
 const BEKLEME_DAKIKA = [1, 5, 15, 30];
 
-const bos = (): Durum => ({ hal: 'normal', sayaclar: {}, davetler: {}, davetYanlis: {}, onayBekleyen: [], isaretler: {}, koc: {}, programlar: {}, baslangic: {}, sinav: {}, karne: { baglar: {}, onceki: {}, bakilan: [] } });
+const bos = (): Durum => ({ hal: 'normal', sayaclar: {}, davetler: {}, davetYanlis: {}, onayBekleyen: [], isaretler: {}, koc: {}, programlar: {}, hafta: {}, sinav: {}, karne: { baglar: {}, onceki: {}, bakilan: [] } });
 const oku = (): Durum => ({ ...bos(), ...kalici.oku<Partial<Durum>>(ANAHTAR) });
 
 function degistir(f: (d: Durum) => void) {
@@ -180,7 +172,7 @@ async function gunlukOku() {
   return d;
 }
 
-const yeniBaslangic = (): KayitliBaslangic => ({ yanit: bosYanit(), kararlar: [] });
+const yeniDefter = (): HaftaDefteri => ({ haftalar: {} });
 
 function kampKurVerisi(): KampVerisi {
   const d = oku();
@@ -451,28 +443,44 @@ function programKur(id: string) {
     denemeAdaylari(id, b);
     kampAdaylari(id, b);
   }
-  const bas = d.baslangic[id];
-  if (bas) {
-    // İlk program: kayıt yok, öneri yanıtlardan kurulur.
+  const defter = d.hafta[id];
+  const h = haftaKur(id, b.hafta);
+  b.gunler = h.gunler;
+  if (defter?.ilkKez) {
+    // İlk program: geçmiş kayıt yok.
     Object.assign(b, { son2Hafta: { verilen: 0, yapilan: 0 }, bekleyen: undefined, satirlar: [] });
-    const y = bas.gonderilen;
-    if (!y) b.durum = 'sorularYanitsiz';
-    else {
-      const profil = PROFILLER[id];
-      const kitaplar = secilenKitaplar(profil, y).map((k) => k.ad);
-      b.baslangic = { profil, yanit: y, kararlar: bas.kararlar, bekliyor: !bas.acildi, degisti: !!bas.acildi && !bas.bakildi };
-      if (y.gun === 'uygun') b.gunSayilari = haftaSayilari(profil, y);
-      b.dinlenme = dinlenmeGunu(y);
-      // Elinde olmayan kitaptan test verilmez.
-      b.adaylar = b.adaylar.map((a) => (a.is !== 'test' || kitaplar.includes(b.konular[a.ders].find((k) => k.ad === a.konu)!.kitap) ? a : { ...a, is: 'not', no: undefined, soru: undefined, aralik: undefined }));
-    }
-  }
+    if (!h.yanit) b.durum = 'gunlerYok';
+    b.ilkHafta = { sinif: PROFILLER[id].sinif, sinifYanlis: !!defter.sinifYanlis, bekliyor: !defter.okundu };
+    // Elinde olmayan kitaptan test verilmez, ders notu gelir.
+    const kitaplar = kitapKaydi().ogrenciler.find((o) => o.id === id)?.kitaplar ?? [];
+    b.adaylar = b.adaylar
+      .map((a): ProgramGorevi => (a.is !== 'test' || kitaplar.some((k) => k.tur === 'ana' && k.ders === a.ders) ? a : { ...a, is: 'not', no: undefined, soru: undefined, aralik: undefined }))
+      .filter((a, n, l) => a.is !== 'not' || l.findIndex((x) => x.is === 'not' && x.konu === a.konu && x.ders === a.ders) === n);
+  } else b.satirlar = [...b.satirlar, ...haftaSatiri(id, b.hafta, h)];
   const kayit = d.programlar[programAnahtari(id, b.hafta)];
   const isaretli = [0, 1, 2, 3, 4, 5, 6].flatMap((g) => Object.keys(d.isaretler[`${id}|${gunEkle(b.hafta, g)}`] ?? {}));
   b.taslak = kayit?.taslak;
   b.baslayan = kayit?.gonderildi ? [...(kayit.baslayan ?? []), ...isaretli.filter((x) => kayit.taslak.gorevler.some((t) => t.id === x))] : [];
   if (kayit?.gonderildi) b.gonderim = { zaman: kayit.gonderildi, geriAlinir: !b.baslayan.length };
+  // Öğrenci gününü değiştirdiyse taslaktaki öneri yeniden kurulur.
+  else if (b.taslak && !ayniGunler(b.taslak.gunler, b.gunler)) {
+    const t = { ...b.taslak, gunler: b.gunler };
+    b.taslak = { ...t, gorevler: oneriKur(b, t) };
+  }
   return b;
+}
+
+/** Öğrencinin haftası için koça yazılanlar. */
+function haftaSatiri(id: string, hafta: string, h: OgrenciHaftasi) {
+  const d = oku();
+  const once = gunEkle(hafta, -7);
+  const sigmayan = (d.programlar[programAnahtari(id, once)]?.taslak ?? d.hafta[id]?.haftalar[once])?.sigmayan ?? [];
+  const beklenir = hafta > bugunTarihi() && !!PROGRAMLAR[id].dersler && kartCikar(6, dersGunleri(id).length > 0, haftaKur(id, once).gunler, {});
+  return [
+    h.yanit === 'bilmiyor' ? 'Gelecek haftasını henüz bilmiyor, günleri değişebilir.' : !h.yanit && beklenir && !d.hafta[id]?.takvim ? 'Haftasını yanıtlamadı, geçen haftanın günleri kullanıldı.' : '',
+    d.hafta[id]?.takvim ? 'Dershaneye ara verdi, konu takvimiyle ilerliyor.' : '',
+    sigmayan.length ? `Geçen haftadan sığmayan ${sigmayan.length} görev: ${sigmayan.map((x) => x.konu).join(', ')}.` : '',
+  ].filter(Boolean);
 }
 
 const programYaz = (id: string, hafta: string, f: (k: KayitliProgram | undefined) => KayitliProgram) =>
@@ -481,18 +489,132 @@ const programYaz = (id: string, hafta: string, f: (k: KayitliProgram | undefined
     d.programlar[a] = f(d.programlar[a]);
   });
 
-function baslangicKur(id: string): BaslangicBilgisi {
+const dersGunleri = (id: string) => Object.keys(PROGRAMLAR[id]?.dersler ?? {}).map(Number);
+
+/** Süren haftanın gönderilmiş programı yoksa örnek görevler. Bugünün görevleri Bugün ekranıyla aynıdır. */
+function ornekGorevler(id: string, hafta: string): ProgramGorevi[] {
+  const bugun = haftaninGunu(bugunTarihi());
+  const t = yeniTaslak(programTemeli(id, hafta));
+  return [...t.gorevler.filter((x) => x.gun !== bugun), ...HESAPLAR[id].program!.gorevler.map((g): ProgramGorevi => ({ id: g.id, gun: bugun, ders: g.ders, konu: g.gorev, is: 'test' }))];
+}
+
+function haftaKur(id: string, hafta: string): OgrenciHaftasi {
   const d = oku();
-  const { yanit, gonderilen, bakildi, kocla } = d.baslangic[id] ?? yeniBaslangic();
-  const hafta = programHaftasi(bugunTarihi());
-  return { profil: PROFILLER[id], yanit, gonderilen, bakildi, kocla: !!kocla, programBaslangici: d.programlar[programAnahtari(id, hafta)]?.gonderildi ? hafta : undefined };
+  const defter = d.hafta[id];
+  const k = defter?.haftalar[hafta];
+  const onceki = Object.keys(defter?.haftalar ?? {}).filter((x) => x < hafta).sort().at(-1);
+  const tarih = bugunTarihi();
+  const suren = hafta === haftasi(tarih);
+  const program = d.programlar[programAnahtari(id, hafta)];
+  const giden = program?.gonderildi ? program : undefined;
+  const isaretli = [0, 1, 2, 3, 4, 5, 6].flatMap((g) => Object.keys(d.isaretler[`${id}|${gunEkle(hafta, g)}`] ?? {}));
+  return {
+    hafta,
+    gunler: k?.gunler ?? (onceki ? kendiGunleri(defter.haftalar[onceki]) : hazirGunler(dersGunleri(id))),
+    kocunGunleri: Object.keys(k?.kocOncesi ?? {}).map(Number),
+    tatiller: tatiller(hafta),
+    ilkGun: suren ? haftaninGunu(tarih) + (defter?.ilkKez && !giden ? 0 : 1) : 0,
+    yanit: k?.yanit,
+    tasinan: k?.tasinan,
+    once: k?.once,
+    gorevler: giden?.taslak.gorevler ?? k?.gorevler ?? (suren && HESAPLAR[id]?.program && !defter?.ilkKez ? ornekGorevler(id, hafta) : undefined),
+    sigmayan: giden?.taslak.sigmayan ?? k?.sigmayan ?? [],
+    baslayan: [...(giden?.baslayan ?? []), ...isaretli],
+  };
+}
+
+function haftamKur(id: string): HaftamBilgisi {
+  const d = oku();
+  const tarih = bugunTarihi();
+  const defter = d.hafta[id];
+  const ilkKez = !!defter?.ilkKez && !d.programlar[programAnahtari(id, haftasi(tarih))]?.gonderildi;
+  const ilk = ilkKez ? programHaftasi(tarih) : haftasi(tarih);
+  const [bu, gelecek] = [haftaKur(id, ilk), haftaKur(id, gunEkle(ilk, 7))];
+  const dersProgrami = dersGunleri(id).length > 0;
+  return {
+    ...PROFILLER[id],
+    tarih,
+    sinifYanlis: !!defter?.sinifYanlis,
+    ilkKez,
+    dersProgrami,
+    bu,
+    gelecek,
+    kart: !ilkKez && !defter?.takvim && kartCikar(d.haftaKarti ? 6 : haftaninGunu(tarih), dersProgrami, bu.gunler, gelecek),
+    kitapYok: defter?.kitapYok ?? [],
+  };
+}
+
+function haftaYaz(id: string, h: OgrenciHaftasi, kocOncesi?: HaftaKaydi['kocOncesi']) {
+  const { hafta, gunler, yanit, tasinan, once, gorevler, sigmayan } = h;
+  degistir((d) => {
+    const program = d.programlar[programAnahtari(id, hafta)];
+    const giden = !!program?.gonderildi;
+    if (giden) program.taslak = { ...program.taslak, gunler, gorevler: gorevler!, sigmayan };
+    const eski = d.hafta[id]?.haftalar[hafta]?.kocOncesi ?? {};
+    const kalan = kocOncesi ?? Object.fromEntries(Object.entries(eski).filter(([g]) => h.kocunGunleri.includes(Number(g))));
+    (d.hafta[id] ??= yeniDefter()).haftalar[hafta] = { gunler, yanit, tasinan, once, kocOncesi: Object.keys(kalan).length ? kalan : undefined, ...(!giden && { gorevler, sigmayan }) };
+  });
+}
+
+/**
+ * Koçun kaydı öğrencinin haftasına işlenir. Yalnız koçun değiştirdiği gün yazılır ki
+ * öğrencinin bu arada yaptığı değişiklik eski ekrandan silinmesin.
+ */
+function kocunHaftasi(id: string, hafta: string, t: ProgramTaslagi): ProgramTaslagi {
+  const h = haftaKur(id, hafta);
+  const temel = oku().programlar[programAnahtari(id, hafta)]?.taslak.gunler ?? h.gunler;
+  const degisen = t.gunler.flatMap((x, g) => (x !== temel[g] && x !== h.gunler[g] ? [g] : []));
+  const gunler = h.gunler.map((x, g) => (degisen.includes(g) ? t.gunler[g] : x));
+  if (degisen.length) {
+    const eski = oku().hafta[id]?.haftalar[hafta]?.kocOncesi ?? {};
+    const once: Record<number, GunHali> = Object.fromEntries(Object.entries<GunHali>({ ...Object.fromEntries(degisen.map((g) => [g, h.gunler[g]])), ...eski }).filter(([g, x]) => x !== gunler[Number(g)]));
+    haftaYaz(id, { ...h, gunler, tasinan: undefined, once: undefined }, once);
+  }
+  return { ...t, gunler };
+}
+
+/** Ders notunda bir kez kitap sorulur. */
+function kitapSor(id: string, l: Gorev[]): Gorev[] {
+  const kitaplar = kitapKaydi().ogrenciler.find((o) => o.id === id)?.kitaplar ?? [];
+  const yok = oku().hafta[id]?.kitapYok ?? [];
+  return l.map((g) => (g.tur === 'not' && g.ders !== 'Dershane' && !yok.includes(g.ders) && !kitaplar.some((k) => k.ders === g.ders) ? { ...g, kitapSor: true } : g));
+}
+
+const IS_YAZISI = {
+  dershane: (ad: string) => ({ neden: '2 haftadır dershane günü işaretlemedi', baslik: `${ad} dershaneye gidiyor mu?`, bilgi: 'Ailesiyle konuş. Sen karar verene dek yeni konu verilmez, son derslerin testleri sürer.', kararlar: [
+    { ad: 'Takvimden devam et', alt: 'Dershaneye ara verdi. Her hafta gün sorusu da durur.', sonuc: 'Konu takvimiyle ilerleyecek' },
+    { ad: 'Dershaneyi bekle', alt: 'Dönecek, konu sırası dershaneyle sürsün.', sonuc: 'Dershanesi beklenecek' },
+  ] }),
+  calisamaz: (ad: string) => ({ neden: 'Çok günde “Çalışamam” dedi', baslik: `${ad} bu hafta çok az çalışabiliyor`, bilgi: 'Görüşmede sor, neden olduğunu yazılı isteme.', kararlar: [{ ad: 'Tamam', alt: 'Görüşmede soracağım.', sonuc: 'Görüşmede soracaksın' }] }),
+};
+
+/** Dershanesiz iki hafta ya da çok “Çalışamam” koça düşer. */
+function haftaIsleri(isaretler: Record<string, KocIsareti>): KocSatiri[] {
+  const d = oku();
+  const pazartesi = haftasi(bugunTarihi());
+  return Object.entries(d.hafta).flatMap(([id, defter]): KocSatiri[] => {
+    const o = PROGRAMLAR[id]?.ogrenci;
+    if (!o) return [];
+    const ortak = { ogrenciId: id, ad: o.ad, sinif: o.sinif.split(' · ')[0], grup: 'sira' as const, sure: 'Bugün', gun: 0 };
+    if (defter.ilkKez) return haftaKur(id, programHaftasi(bugunTarihi())).yanit && !defter.okundu ? [{ ...ortak, id: 'ilk-' + id, neden: 'Günlerini gönderdi, ilk programını bekliyor', is: { tur: 'ilkHafta' } }] : [];
+    const son = haftaKur(id, gunEkle(pazartesi, 7)).yanit ? 7 : 0;
+    const [a, b] = [son - 7, son].map((n) => haftaKur(id, gunEkle(pazartesi, n)).gunler);
+    const tur = kocaDusen(defter.takvim ? [] : dersGunleri(id), a, b);
+    // Bugün karar verilen iş, geri alınabilsin diye listede durur.
+    return (tur ? [tur] : []).concat(isaretler[`gun-${id}-dershane-${gunEkle(pazartesi, son)}`] && tur !== 'dershane' ? ['dershane'] : []).flatMap((t) => {
+      const isId = `gun-${id}-${t}-${gunEkle(pazartesi, son)}`;
+      if (defter.bakilan?.includes(isId) && !isaretler[isId]) return [];
+      const { neden, ...is } = IS_YAZISI[t](o.ad);
+      return [{ ...ortak, id: isId, neden, is: { tur: 'hafta', ...is } }];
+    });
+  });
 }
 
 function veliVer({ kullaniciAdi, rol }: Hesap, cocuk?: string) {
   const h = HESAPLAR[kullaniciAdi];
   const kisiler = rol === 'veli' ? h.cocuklar! : [kullaniciAdi];
   const id = kisiler.includes(cocuk ?? '') ? cocuk! : kisiler[0];
-  const { hal, programlar, baslangic } = oku();
+  const { hal, programlar, hafta } = oku();
   return { kocIzinli: izin(), ...veliKur({
     id,
     kisiler,
@@ -501,7 +623,7 @@ function veliVer({ kullaniciAdi, rol }: Hesap, cocuk?: string) {
     hal,
     sinavlar: sinavKaydi(id).sinavlar,
     an: Date.now(),
-    baslangicta: !!baslangic[id],
+    ilkHaftada: !!hafta[id]?.ilkKez,
     kamplar: kampKurVerisi().kamplar.filter((k) => k.ogrenciId === id && suruyor(k) && !k.yeni).map((k) => {
       const { hesap, kayma } = kampDurumu(kampKurVerisi(), k);
       return { ad: k.ad, bitis: hesap.bitis, ilk: kayma > 0 ? k.ilk : undefined, neden: kayma > 0 ? k.neden : undefined };
@@ -669,7 +791,7 @@ function bugunKur(kullaniciAdi: string): BugunVerisi {
   const ortak = { tarih, kocIzinli: izin(), yoklama: yoklamaDurumu(kullaniciAdi), gorusme: bugunkuGorusme(randevuKaydi(), kullaniciAdi, Date.now()), randevuHaberi: randevuHaberi(randevuKaydi(), kullaniciAdi, Date.now()), isaretler: d.isaretler[kullaniciAdi + '|' + tarih] ?? {}, ozetHazir: d.hal === 'erken' ? '18.00' : undefined, deneme: bugunDenemesi(kullaniciAdi) };
   if (d.onayBekleyen.includes(kullaniciAdi)) return { ...ortak, durum: 'onayBekliyor' };
   const pazartesi = gunEkle(tarih, -haftaninGunu(tarih));
-  if (d.baslangic[kullaniciAdi] && !d.programlar[programAnahtari(kullaniciAdi, pazartesi)]?.gonderildi) return { ...ortak, durum: 'baslangic' };
+  if (d.hafta[kullaniciAdi]?.ilkKez && !d.programlar[programAnahtari(kullaniciAdi, pazartesi)]?.gonderildi) return { ...ortak, durum: 'ilkHafta' };
   if (!h.program) return { ...ortak, durum: 'programYok' };
   if (d.hal === 'dinlenme' || d.hal === 'programYok') return { ...ortak, durum: d.hal };
   const g = haftaninGunu(tarih);
@@ -677,9 +799,9 @@ function bugunKur(kullaniciAdi: string): BugunVerisi {
   if (kayit?.gonderildi) {
     // Koç bu haftanın programını gönderdiyse öğrenci onu görür.
     const b = programTemeli(kullaniciAdi, tarih);
-    const gorevler = gununGorevleri(b, kayit.taslak, g);
+    const gorevler = kitapSor(kullaniciAdi, gununGorevleri(b, kayit.taslak, g));
     if (!gorevler.length) return { ...ortak, durum: 'dinlenme' };
-    const ders = kayit.taslak.derssiz.includes(g) ? undefined : b.dersler[g];
+    const ders = dersVar(b, kayit.taslak, g) ? b.dersler[g] : undefined;
     return { ...ortak, durum: 'hazir', program: { ...h.program, gorevler, satir: ders ? ['Bugün derste:', ders.join(', ')] : ['Bu hafta:', b.haftaninKonusu] } };
   }
   return { ...ortak, durum: 'hazir', program: h.program };
@@ -756,7 +878,7 @@ export const denemeServisi: Servis = {
     const { tur, kullaniciAdi } = gecerliDavet(davet);
     degistir((d) => {
       d.davetler[davet] = 'kullanilmis';
-      if (tur === 'ogrenci') d.baslangic[kullaniciAdi] = yeniBaslangic();
+      if (tur === 'ogrenci') d.hafta[kullaniciAdi] = { ...yeniDefter(), ilkKez: true };
       if (tur === 'ogrenci') d.onayBekleyen = [...new Set([...d.onayBekleyen, kullaniciAdi])];
     });
     return { kullaniciAdi, rol: HESAPLAR[kullaniciAdi].rol };
@@ -786,13 +908,9 @@ export const denemeServisi: Servis = {
     const gelen = mesajSatirlari();
     let liste = [...gelen.filter((s) => s.grup === 'once'), ...gelen.filter((s) => s.grup !== 'once'), ...satirlar(tarih, kocYerleri())];
     if (d.onayBekleyen.includes('elif.n27') || isaretler[elifOnayi.id]) liste.splice(liste.findIndex((s) => s.id === 'mert'), 0, elifOnayi);
-    // Başlangıç sorularındaki öğrencinin daha ödevi yoktur.
-    liste = liste.filter((s) => s.is.tur !== 'plan' || !d.baslangic[s.ogrenciId]);
-    for (const [id, bas] of Object.entries(d.baslangic)) {
-      const o = PROGRAMLAR[id]?.ogrenci;
-      if (o && ((bas.gonderilen && !bas.bakildi) || (bas.kocla && !bas.gonderilen)))
-        liste.splice(liste.findIndex((s) => s.id === 'mert'), 0, { id: 'baslangic-' + id, ogrenciId: id, ad: o.ad, sinif: o.sinif.split(' · ')[0], grup: 'sira', neden: bas.gonderilen ? 'Başlangıç yanıtlarını gönderdi, programı bekliyor' : 'Başlangıç sorularını seninle doldurmak istiyor', sure: 'Bugün', gun: 0, is: { tur: 'baslangic' } });
-    }
+    // İlk programını bekleyen öğrencinin daha ödevi yoktur.
+    liste = liste.filter((s) => s.is.tur !== 'plan' || !d.hafta[s.ogrenciId]?.ilkKez);
+    liste.splice(liste.findIndex((s) => s.id === 'mert'), 0, ...haftaIsleri(isaretler));
     // İtiraz edilen karne öğrencide de velide de bekler.
     for (const n of denemeNotlari())
       if (n.itiraz)
@@ -825,6 +943,13 @@ export const denemeServisi: Servis = {
       const y = satirId.startsWith('konus-') && d.mesaj?.yazismalar.find((x) => 'konus-' + x.id === satirId);
       if (y && !isaret) Object.assign(y, d.mesaj!.kapanan[y.id]);
       if (satirId === elifOnayi.id) d.onayBekleyen = isaret?.is === 'onayla' ? [] : ['elif.n27'];
+    });
+    const gunIsi = /^gun-([\w.]+)-(dershane|calisamaz)-/.exec(satirId);
+    if (gunIsi) degistir((d) => {
+      const k = d.hafta[gunIsi[1]];
+      if (!k) return;
+      k.bakilan = [...(k.bakilan ?? []).filter((x) => x !== satirId), ...(isaret && isaret.is !== 'yarin' ? [satirId] : [])];
+      if (gunIsi[2] === 'dershane') k.takvim = isaret?.is === 'secim' && isaret.secim === 'Takvimden devam et';
     });
     const id = `b-${tarih}-${satirId}`;
     const satir = satirlar(tarih, kocYerleri()).find((s) => s.id === satirId);
@@ -927,29 +1052,26 @@ export const denemeServisi: Servis = {
     return { id: 'ek-' + Date.now().toString(36), ad: dosya.name, boyut: dosya.size, foto: !/\.pdf$/i.test(dosya.name) };
   },
 
-  async baslangicOku({ kullaniciAdi }) {
+  async haftamOku({ kullaniciAdi }) {
     await gunlukOku();
-    return baslangicKur(kullaniciAdi);
+    return haftamKur(kullaniciAdi);
   },
 
-  async baslangicYaz({ kullaniciAdi }, yanit, is) {
+  async haftamYaz({ kullaniciAdi }, is) {
     await yol(250);
-    degistir((d) => {
-      const k = (d.baslangic[kullaniciAdi] ??= yeniBaslangic());
-      k.yanit = yanit;
-      if (is === 'kocla') k.kocla = true;
-      if (is === 'gonder') Object.assign(k, { gonderilen: yanit, bakildi: undefined, kocla: false });
-    });
-    return baslangicKur(kullaniciAdi);
+    const once = haftamKur(kullaniciAdi);
+    const v = haftayaUygula(once, is);
+    for (const yer of ['bu', 'gelecek'] as const) if (v[yer] !== once[yer]) haftaYaz(kullaniciAdi, v[yer]);
+    degistir((d) => Object.assign((d.hafta[kullaniciAdi] ??= yeniDefter()), { sinifYanlis: v.sinifYanlis, kitapYok: v.kitapYok }));
+    return haftamKur(kullaniciAdi);
   },
 
-  async baslangicKarar(_, id, karar) {
+  async ilkHaftaKarari(_, id, karar) {
     await yol(300);
     degistir((d) => {
-      const k = d.baslangic[id];
-      if (!k?.gonderilen) return;
-      if (karar !== 'bakildi') k.kararlar = [...k.kararlar.filter((x) => x !== 'gidiyor' && x !== 'gitmiyor'), karar];
-      else if (!kocIsleri('', PROFILLER[id], k.gonderilen, k.kararlar).length) Object.assign(k, { bakildi: bugunTarihi(), acildi: true });
+      const k = d.hafta[id];
+      if (karar === 'sinifKalsin') k.sinifYanlis = false;
+      else if (!k.sinifYanlis) k.okundu = true;
     });
     return programKur(id);
   },
@@ -959,8 +1081,8 @@ export const denemeServisi: Servis = {
     const hafta = programHaftasi(bugunTarihi());
     const kayit = (id: string) => d.programlar[programAnahtari(id, hafta)];
     const kisiler = PROGRAM_KISILERI.filter((k) => !kayit(k.id)?.gonderildi).map((k) => {
-      const bas = d.baslangic[k.id];
-      if (bas && !bas.acildi) return { ...k, not: bas.gonderilen ? 'Başlangıç yanıtları geldi' : 'Başlangıç soruları eksik' };
+      const defter = d.hafta[k.id];
+      if (defter?.ilkKez && !defter.okundu) return { ...k, not: haftaKur(k.id, hafta).yanit ? 'Günlerini gönderdi' : 'Günlerini bekliyor' };
       return kayit(k.id) ? { ...k, not: 'Taslağın duruyor' } : k;
     });
     return { hafta, toplam: 34 - PROGRAM_KISILERI.length + kisiler.length, kisiler };
@@ -973,14 +1095,20 @@ export const denemeServisi: Servis = {
 
   async programKaydet(_, id, hafta, taslak) {
     await yol(250);
-    programYaz(id, hafta, (k) => ({ ...k, taslak }));
+    let t = kocunHaftasi(id, hafta, taslak);
+    const b = programKur(id);
+    if (b.gonderim && b.hafta === hafta && !ayniGunler(t.gunler, taslak.gunler)) t = gunlereUydur(b, t).taslak;
+    // Taslakta eski günler kalır, okununca öneri yeni günlere göre kurulur.
+    programYaz(id, hafta, (k) => ({ ...k, taslak: b.gonderim ? t : taslak }));
   },
 
   async programGonder(_, id, hafta, taslak) {
     await yol(500);
     const b = programKur(id);
-    if (b.baslangic?.bekliyor || gonderEngeli(b, taslak)) throw new UlasilamadiHatasi('sunucu');
-    programYaz(id, hafta, () => ({ taslak, gonderildi: new Date().toISOString() }));
+    if (b.ilkHafta?.bekliyor || b.durum !== 'hazir' || gonderEngeli(b, taslak)) throw new UlasilamadiHatasi('sunucu');
+    // Öğrenci bu arada gününü değiştirdiyse görevler yeni günlere yerleşerek gider.
+    const t = kocunHaftasi(id, hafta, taslak);
+    programYaz(id, hafta, () => ({ taslak: ayniGunler(t.gunler, taslak.gunler) ? t : gunlereUydur(b, t).taslak, gonderildi: new Date().toISOString() }));
     if (oku().kamplar) kamplariDegistir((l) => l.map((k) => (k.ogrenciId === id ? { ...k, yeni: undefined } : k)));
     return programKur(id);
   },
@@ -1198,12 +1326,12 @@ export const denemeServisi: Servis = {
 export const denemeAyari = {
   halSec: (hal: DenemeHali) => degistir((d) => (d.hal = hal)),
   /** O haftanın programı gönderilmiş ve ilk gününe başlanmış olsun. */
-  haftaBasladi(id: string) {
+  haftaBasladi(id: string, basladi = true) {
     const b = programTemeli(id, bugunTarihi());
     const t = yeniTaslak(b);
     const taslak = { ...t, kararVerildi: true, gorevler: b.bekleyen ? [...t.gorevler, b.bekleyen.gorev] : t.gorevler };
     const ilk = Math.min(...taslak.gorevler.map((x) => x.gun));
-    programYaz(id, b.hafta, () => ({ taslak, gonderildi: new Date().toISOString(), baslayan: taslak.gorevler.filter((x) => x.gun === ilk).map((x) => x.id) }));
+    programYaz(id, b.hafta, () => ({ taslak, gonderildi: new Date().toISOString(), baslayan: basladi ? taslak.gorevler.filter((x) => x.gun === ilk).map((x) => x.id) : [] }));
   },
   /** Program ve başlangıç yanıtları silinir, öğrenci alışılmış hâline döner. */
   /** bos: hiç kamp yok. */
@@ -1246,19 +1374,35 @@ export const denemeAyari = {
   },
   randevuSifirla: (hal?: RandevuHali) => degistir((d) => (d.randevu = ornekRandevular(Date.now(), hal))),
   mesajSifirla: (hal?: MesajHali) => degistir((d) => (d.mesaj = mesajKur(hal))),
-  programSil: () => degistir((d) => Object.assign(d, { programlar: {}, baslangic: {} })),
-  baslangicSil: (id: string) => degistir((d) => delete d.baslangic[id]),
-  /** ornek: karardaki yanıtlar gönderilmiş olsun. */
-  baslangicAc(id: string, ornek = false) {
-    const ortak = { ...bosYanit(), sinif: 'dogru' as const, kitap: 'var' as const, gun: 'uygun' as const };
-    const ORNEK: Record<string, BaslangicYaniti> = {
-      'elif.n27': { ...ortak, dershane: 'evet', dershaneGunleri: [1, 3, 5], kitaplar: ['tr', 'ma', 'pa', 'fe'], baslanan: ['Örnek Türkçe Soru Bankası', 'Örnek Matematik Soru Bankası', 'Örnek Paragraf Kitabı'], gunSayilari: { 4: 2 } },
-      'kerem.a27': { ...ortak, dershane: 'belirsiz', kitap: 'sonra', gun: 'belirsiz' },
-    };
+  programSil: () => degistir((d) => Object.assign(d, { programlar: {}, hafta: {} })),
+  /** Öğrenci alışılmış haftasına döner. */
+  haftaSil: (id: string) => degistir((d) => {
+    if (d.hafta[id]?.ilkKez) d.kitap = undefined;
+    delete d.hafta[id];
+  }),
+  /** İlk kez giriyor, kitabı da yok. gonderdi: günlerini göndermiş olsun. */
+  ilkHaftaAc(id: string, gonderdi?: { gunler?: GunHali[]; sinifYanlis?: boolean }) {
+    kitapDegistir(id, (v) => ({ ...v, kitaplar: [], onay: [], sor: [] }));
     degistir((d) => {
       d.programlar = {};
-      d.baslangic[id] = { ...yeniBaslangic(), ...(ornek && { yanit: ORNEK[id], gonderilen: ORNEK[id] }) };
+      d.hafta[id] = { ...yeniDefter(), ilkKez: true, sinifYanlis: gonderdi?.sinifYanlis };
+    });
+    if (gonderdi) haftaYaz(id, { ...haftaKur(id, programHaftasi(bugunTarihi())), yanit: 'boyle', ...(gonderdi.gunler && { gunler: gonderdi.gunler }) });
+  },
+  /** Kart bugün de açık. */
+  haftaKartiAc(id: string, gunler?: GunHali[]) {
+    denemeAyari.haftaSil(id);
+    degistir((d) => {
+      d.haftaKarti = true;
+      d.programlar = {};
+      if (gunler) d.hafta[id] = { haftalar: { [haftasi(bugunTarihi())]: { gunler } } };
     });
   },
+  /** Bu haftası ve geçen haftası verilen günlerle geçmiş olsun. */
+  ikiHafta: (id: string, gunler: GunHali[]) => degistir((d) => {
+    const pazartesi = haftasi(bugunTarihi());
+    d.programlar = {};
+    d.hafta = { [id]: { haftalar: { [gunEkle(pazartesi, -7)]: { gunler }, [pazartesi]: { gunler } } } };
+  }),
   kocOnayla: (kullaniciAdi: string) => degistir((d) => (d.onayBekleyen = d.onayBekleyen.filter((k) => k !== kullaniciAdi))),
 };

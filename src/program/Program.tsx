@@ -6,14 +6,15 @@ import { Bag, Dugme, useBildirim, useIslem } from '../ortak/parcalar';
 import { sayiIyelik, yonelme } from '../ortak/metin';
 import { bugunTarihi, gunEkle, haftaYazisi, kisaTarih, saatYaz } from '../ortak/tarih';
 import { git, yerineGit } from '../ortak/yol';
-import { BaslangicYanitlari } from './BaslangicYanitlari';
+import { IlkHafta } from './IlkHafta';
 import { useMesajlar } from '../mesaj/MesajSaglayici';
-import { servis, type BaslangicKarari, type ProgramBilgisi, type ProgramTaslagi } from '../servis';
+import { servis, type IlkHaftaKarari, type ProgramBilgisi, type ProgramTaslagi } from '../servis';
 import {
-  bekleyenVar, dakika, dersVar, gonderEngeli, gundekiler, gune, GUNLER, ilkBosGun, kaynakYazisi, kilitli,
+  bekleyenVar, dakika, dersVar, gonderEngeli, gundekiler, gune, gunFarki, GUNLER, ilkBosGun, kaynakYazisi, kilitli,
   nedenYazisi, oneriKur, onerilenSayi, otomatikGerekce, sinir, soruYazisi, tavan,
 } from './mantik';
 import { ProgramPenceresi, type Acik } from './Pencereler';
+import { gorevAdi, KOC_HAL_ADI } from '../hafta/mantik';
 import { useProgram } from './useProgram';
 
 const CEVRIMDISI_GONDERILMIS = 'İnternet yok. Gönderilmiş program bağlanınca değişir.';
@@ -29,9 +30,9 @@ export function Program({ oturum, ogrenci }: { oturum: Oturum; ogrenci: string }
   const islem = useIslem();
   if (kilit) return kilit;
 
-  // Koç başlangıç yanıtlarına bakmadan ilk öneri açılmaz.
-  const yanitlar = p.hal === 'hazir' && b?.durum === 'hazir' ? b.baslangic : undefined;
-  const duzenlenir = p.hal === 'hazir' && b?.durum === 'hazir' && !!t && !yanitlar?.bekliyor;
+  // Koç öğrencinin günlerine bakmadan ilk öneri açılmaz.
+  const ilkHafta = p.hal === 'hazir' && b?.durum === 'hazir' && b.ilkHafta?.bekliyor;
+  const duzenlenir = p.hal === 'hazir' && b?.durum === 'hazir' && !!t && !ilkHafta;
   // Gönderilmiş programda değişiklik hemen öğrenciye geçer, bu yüzden internet ister.
   const degisir = !(b?.gonderim && p.cevrimdisi);
   const ac = (a: Acik) => {
@@ -63,7 +64,7 @@ export function Program({ oturum, ogrenci }: { oturum: Oturum; ogrenci: string }
     setAcik(null);
     islem.calistir(() => p.sunucuda((x) => servis.programGeriCek(oturum, ogrenci, x.hafta)), (yeni) => bildir(yeni.gonderim ? `${yeni.ogrenci.ad} bir göreve başladı. Program geri alınamaz.` : `Geri alındı. ${yeni.ogrenci.ad} programı görmüyor.`));
   };
-  const karar = (k: BaslangicKarari) => islem.calistir(() => p.sunucuda(() => servis.baslangicKarar(oturum, ogrenci, k)), () => {});
+  const karar = (k: IlkHaftaKarari) => islem.calistir(() => p.sunucuda(() => servis.ilkHaftaKarari(oturum, ogrenci, k)), () => {});
   const sirada = () =>
     islem.calistir(() => servis.programListesi(oturum), ({ kisiler }) => {
       const k = kisiler.find((x) => x.id !== ogrenci);
@@ -101,22 +102,14 @@ export function Program({ oturum, ogrenci }: { oturum: Oturum; ogrenci: string }
           <div aria-hidden="true" className="iskelet" />
         </>
       )}
-      {p.hal === 'hazir' && b?.durum === 'sorularYanitsiz' && (
+      {p.hal === 'hazir' && b?.durum === 'gunlerYok' && (
         <section className="bilgi">
           <h2>Öneri hazırlanamadı.</h2>
-          <p>{b.ogrenci.ad} başlangıç sorularını henüz yanıtlamadı.</p>
-          <Dugme onClick={() => { mesajlar.taslakYaz(ogrenci, (t) => ({ yazi: t.yazi || 'Başlangıç soruların bekliyor. Uygun olunca yanıtlar mısın?' })); git('mesajlar/' + ogrenci); }}>Öğrenciye hatırlat</Dugme>
-          <Dugme bos onClick={() => bildir('Birlikte doldurma, öğrenci sayfasıyla birlikte gelecek.')}>Birlikte dolduralım</Dugme>
+          <p>{b.ogrenci.ad} ilk haftasının günlerini henüz göndermedi.</p>
+          <Dugme onClick={() => { mesajlar.taslakYaz(ogrenci, (t) => ({ yazi: t.yazi || 'İlk programın için günlerini bekliyorum. Uygun olunca bakar mısın?' })); git('mesajlar/' + ogrenci); }}>Öğrenciye hatırlat</Dugme>
         </section>
       )}
-      {p.hal === 'hazir' && b?.durum === 'dersProgramiYok' && (
-        <section className="bilgi">
-          <h2>Dershane programı girilmemiş.</h2>
-          <p>Bir kez girmen yeter. Tekrar günlerini buna göre ayarlarız, değişince düzeltirsin.</p>
-          <Dugme onClick={() => bildir('Dershane programı ekranı henüz hazır değil.')}>Programı gir</Dugme>
-        </section>
-      )}
-      {yanitlar && <BaslangicYanitlari ad={b!.ogrenci.ad} {...yanitlar} islem={islem} karar={karar} bildir={bildir} />}
+      {ilkHafta && <IlkHafta b={b} islem={islem} karar={karar} bildir={bildir} />}
       {duzenlenir && <Hafta b={b} t={t} ac={ac} uygula={uygula} />}
     </KocDuzeni>
   );
@@ -125,14 +118,17 @@ export function Program({ oturum, ogrenci }: { oturum: Oturum; ogrenci: string }
 function Hafta({ b, t, ac, uygula }: { b: ProgramBilgisi; t: ProgramTaslagi; ac: (a: Acik) => void; uygula: (y: ProgramTaslagi, m: string) => void }) {
   const ilk = ilkBosGun(b, t);
   const { verilen, yapilan } = b.son2Hafta;
+  const fark = gunFarki(b, t);
   return (
     <>
       <div className="oneri">
         <strong>{b.gonderim ? `Programda ${t.gorevler.length} görev var` : `${onerilenSayi(b, t)} görev öneriliyor`}</strong>
-        <p>{b.baslangic ? 'İlk hafta hafif başlar.' : verilen < b.ayar.enAzKayit ? 'Son 2 haftada yeterli kayıt yok, hafif başlanır.' : `Son 2 hafta: ${verilen} görevin ${sayiIyelik(yapilan)} yapıldı.`}</p>
+        <p>{b.ilkHafta ? 'İlk hafta hafif başlar.' : verilen < b.ayar.enAzKayit ? 'Son 2 haftada yeterli kayıt yok, hafif başlanır.' : `Son 2 hafta: ${verilen} görevin ${sayiIyelik(yapilan)} yapıldı.`}</p>
         <p>Bu hafta en çok {tavan(b, t)} görev sığar.</p>
+        {fark && <p>{fark}.</p>}
         {b.satirlar.map((s) => <p key={s}>{s}</p>)}
       </div>
+      {!!t.sigmayan?.length && <p className="uyari">Bu haftaya sığmayan {t.sigmayan.length} görev: {t.sigmayan.map(gorevAdi).join(', ')}. Yer açılırsa geri gelir, yoksa gelecek hafta karar ver.</p>}
 
       {bekleyenVar(b, t) && (
         <section className="oncelikli">
@@ -164,7 +160,7 @@ function Hafta({ b, t, ac, uygula }: { b: ProgramBilgisi; t: ProgramTaslagi; ac:
 
       <section className="gerekce">
         <div className="iki-uc"><h2>Bu hafta neden böyle?</h2><Bag className="kucuk" onClick={() => ac({ tur: 'gerekce' })}>Düzenle</Bag></div>
-        <p>{t.gerekce || otomatikGerekce(b, t)}</p>
+        <p>{t.gerekce || otomatikGerekce(b)}</p>
         {t.gerekce && t.gerekceEski && <p className="dikkat">Haftayı değiştirdin. Açıklamayı kontrol et.</p>}
         <small>Öğrenci ve velisi görür.</small>
       </section>
@@ -182,11 +178,11 @@ function Gun({ b, t, g, ac }: { b: ProgramBilgisi; t: ProgramTaslagi; g: number;
   const notu = tatil
     ? 'Resmî tatil'
     : [
-        dersVar(b, t, g) ? `Ders: ${b.dersler[g].join(', ')}` : t.derssiz.includes(g) ? 'Bu hafta dershane yok' : '',
-        t.ozel[g] === 'yogun' ? 'Yoğun gün' : t.ozel[g] === 'yok' ? 'Çalışamayacak' : '',
+        dersVar(b, t, g) ? `Ders: ${b.dersler[g].join(', ')}` : b.dersler[g] ? 'Bu hafta dershane yok' : t.gunler[g] === 'dershane' ? 'Dershane günü, dersi girilmedi' : '',
+        t.gunler[g] === 'az' || t.gunler[g] === 'calisamaz' ? KOC_HAL_ADI[t.gunler[g]] : '',
       ].filter(Boolean).join(' · ');
   const sayi =
-    !n ? (g === t.dinlenme ? 'Dinlenme günü' : gecti ? 'Geçti' : tatil || !enCok ? 'Görev yok' : `0/${enCok} görev`)
+    !n ? (t.gunler[g] === 'dinlenme' ? 'Dinlenme günü' : gecti ? 'Geçti' : tatil || !enCok ? 'Görev yok' : `0/${enCok} görev`)
     : gecti && !asti ? `${n} görev, geçti`
     : asti ? `${n}/${enCok} görev, fazla`
     : n > enCok ? `${n} görev, başlandı`

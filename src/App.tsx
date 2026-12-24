@@ -2,6 +2,7 @@ import { Bugun } from './bugun/Bugun';
 import { DenemeSayfasi } from './deneme/DenemeSayfasi';
 import { Davet } from './giris/Davet';
 import { Giris } from './giris/Giris';
+import { Haftam } from './hafta/Haftam';
 import { Koc } from './koc/Koc';
 import { Kamplar } from './kamp/Kamplar';
 import { Kitaplar } from './kitap/Kitaplar';
@@ -51,6 +52,7 @@ function Ekranlar({ yol, oturum }: { yol: string; oturum: Oturum }) {
   // Öğrenci, velisinin gördüğü ekranı önizler.
   const velim = /^velim(\/denemeler)?$/.exec(yol);
   if (oturum.rol === 'ogrenci' && velim) return <Veli oturum={oturum} denemeler={!!velim[1]} />;
+  if (oturum.rol === 'ogrenci' && (yol === 'haftam' || yol === 'haftam/gelecek')) return <Haftam key={yol} oturum={oturum} gelecek={yol !== 'haftam'} />;
   const kitaplarim = /^kitaplarim(?:\/([\w-]+))?$/.exec(yol);
   if (oturum.rol === 'ogrenci' && kitaplarim) return <Kitaplarim key={oturum.kullaniciAdi} oturum={oturum} sayfa={kitaplarim[1]} />;
   const denemelerim = /^denemelerim(?:\/([\w-]+)(?:\/(\w+))?)?$/.exec(yol);

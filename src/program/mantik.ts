@@ -1,33 +1,23 @@
-import type { KonuBilgisi, ProgramBilgisi, ProgramGorevi, ProgramTaslagi } from '../servis';
+import { farkYazisi, gorevleriTasi, gunAdi, gune, GUNLER, gunSec, gunSiniri, HEPSI, tasimaSinirlari, type Tasima } from '../hafta/mantik';
+import type { GunHali, KonuBilgisi, ProgramBilgisi, ProgramGorevi, ProgramTaslagi } from '../servis';
 
 // Haftalık programın kuralları: sınır, öneri, sıra ve gönderme şartı.
 
-export const GUNLER = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
-const GUNE = ['pazartesiye', 'salıya', 'çarşambaya', 'perşembeye', 'cumaya', 'cumartesiye', 'pazara'];
-export const gunAdi = (g: number) => GUNLER[g].toLocaleLowerCase('tr');
-export const gune = (g: number, buyuk = false) => (buyuk ? GUNE[g][0].toLocaleUpperCase('tr') + GUNE[g].slice(1) : GUNE[g]);
+export { gunAdi, gune, GUNLER };
 /** Geçen gün ya da başlanan görev değişmez. */
 export const kilitli = (b: ProgramBilgisi, x: ProgramGorevi) => b.baslayan.includes(x.id) || (!!b.gonderim && x.gun < b.ilkGun);
 
-const HEPSI = [0, 1, 2, 3, 4, 5, 6];
-
 export const yeniTaslak = (b: ProgramBilgisi): ProgramTaslagi => {
-  const bos: ProgramTaslagi = { gorevler: [], dinlenme: b.dinlenme ?? 6, derssiz: [], ozel: {}, silinen: [], kararVerildi: !b.bekleyen, gerekce: '', gerekceEski: false };
+  const bos: ProgramTaslagi = { gorevler: [], gunler: b.gunler, silinen: [], kararVerildi: !b.bekleyen, gerekce: '', gerekceEski: false };
   return { ...bos, gorevler: oneriKur(b, bos) };
 };
 
 export const bekleyenVar = (b: ProgramBilgisi, t: ProgramTaslagi) => !!b.bekleyen && !t.kararVerildi;
-export const dersVar = (b: ProgramBilgisi, t: ProgramTaslagi, g: number) => !!b.dersler[g] && !t.derssiz.includes(g);
-
-/** Öğrencinin dinlenme günü 0 yazılıdır; koç dinlenmeyi taşıyınca o gün sınıra döner. */
-const dinlenmeTasindi = (b: ProgramBilgisi, t: ProgramTaslagi) => b.dinlenme !== undefined && t.dinlenme !== b.dinlenme;
+/** Az çalıştığı ya da çalışamadığı ders gününde de derse gider. */
+export const dersVar = (b: ProgramBilgisi, t: ProgramTaslagi, g: number) => !!b.dersler[g] && t.gunler[g] !== 'calisir' && t.gunler[g] !== 'dinlenme';
 
 /** O güne en çok kaç görev konur? Resmî tatilde koç isterse ekleyebilir. */
-export function sinir(b: ProgramBilgisi, t: ProgramTaslagi, g: number) {
-  if (g < b.ilkGun || g === t.dinlenme || t.ozel[g] === 'yok') return 0;
-  const tam = dersVar(b, t, g) ? b.sinir.ders : g > 4 ? b.sinir.haftasonu : b.sinir.okul;
-  return Math.min(tam, dinlenmeTasindi(b, t) && g === b.dinlenme ? tam : b.gunSayilari?.[g] ?? tam, t.ozel[g] === 'yogun' ? 1 : tam);
-}
+export const sinir = (b: ProgramBilgisi, t: ProgramTaslagi, g: number) => (g < b.ilkGun ? 0 : gunSiniri(b.sinir, t.gunler, g));
 
 /** Haftaya sığan en çok görev. */
 export const tavan = (b: ProgramBilgisi, t: ProgramTaslagi) => HEPSI.reduce((n, g) => n + (b.tatiller.includes(g) ? 0 : sinir(b, t, g)), 0);
@@ -49,7 +39,9 @@ export const ilkBosGun = (b: ProgramBilgisi, t: ProgramTaslagi) => HEPSI.find((g
 export function oneriKur(b: ProgramBilgisi, t: ProgramTaslagi, enCok = Infinity): ProgramGorevi[] {
   const hedef = Math.min(enCok, onerilenSayi(b, t) - (bekleyenVar(b, t) ? 1 : 0));
   const sonuc = t.gorevler.filter((x) => x.elle || kilitli(b, x));
-  for (const a of b.adaylar) {
+  // Dersi bilinmeyen dershane gününde site dersi uydurmaz.
+  const genel = HEPSI.filter((g) => t.gunler[g] === 'dershane' && !b.dersler[g]).map((g): ProgramGorevi => ({ id: 'ders-' + g, gun: g, ders: 'Dershane', konu: 'Bugün işlediğin ders', is: 'not', dersGunu: g, genel: true }));
+  for (const a of [...genel, ...b.adaylar]) {
     if (sonuc.length >= hedef) break;
     if (t.silinen.includes(a.id) || sonuc.some((x) => x.id === a.id)) continue;
     const once = a.once ? sonuc.find((x) => x.id === a.once) : undefined;
@@ -113,32 +105,40 @@ export function gonderEngeli(b: ProgramBilgisi, t: ProgramTaslagi) {
   const g = asanGun(b, t);
   if (g !== undefined && g < b.ilkGun) return `${GUNLER[g]} geçti. Görevlerini taşı ya da sil.`;
   if (g !== undefined) return `${GUNLER[g]} ${gundekiler(t, g).length}/${sinir(b, t, g)}. Birini taşı ya da sil.`;
-  return t.gorevler.length ? '' : 'Programda görev yok. En az 1 görev ekle.';
+  // Öğrencinin hiç çalışamadığı hafta boş gidebilir.
+  return t.gorevler.length || !tavan(b, t) ? '' : 'Programda görev yok. En az 1 görev ekle.';
 }
 
-export type Farkli = 'yogun' | 'yok' | 'derssiz' | 'dinlenme' | 'normal';
-
-export function farkliUygula(b: ProgramBilgisi, t: ProgramTaslagi, g: number, ne: Farkli): ProgramTaslagi {
-  const { [g]: _, ...ozel } = t.ozel;
-  const yeni: ProgramTaslagi = {
-    ...t,
-    ozel: ne === 'yogun' || ne === 'yok' ? { ...ozel, [g]: ne } : ozel,
-    derssiz: ne === 'derssiz' ? [...t.derssiz, g] : ne === 'normal' ? t.derssiz.filter((x) => x !== g) : t.derssiz,
-    dinlenme: ne === 'dinlenme' ? g : t.dinlenme,
-    gerekceEski: !!t.gerekce,
-  };
-  // Hafifleyen gün haftanın toplamını büyütmez.
-  return { ...yeni, gorevler: oneriKur(b, yeni, ne === 'yogun' || ne === 'yok' ? t.gorevler.length : undefined) };
+/**
+ * Koçun "Bu hafta farklı"sı, öğrencinin haftasıyla aynı kaydı değiştirir. Taslakta öneri yeniden kurulur,
+ * gönderilmiş programda sığmayan görev taşınır. Uygun dinlenme günü kalmıyorsa null.
+ */
+export function farkliUygula(b: ProgramBilgisi, t: ProgramTaslagi, g: number, hal: GunHali): { taslak: ProgramTaslagi; tasima?: Tasima } | null {
+  const s = gunSec(t, g, hal, b.ilkGun, b.tatiller);
+  if (!s) return null;
+  const yeni: ProgramTaslagi = { ...t, gunler: s.gunler, gerekceEski: !!t.gerekce };
+  if (!b.gonderim) {
+    // Hafifleyen gün haftanın toplamını büyütmez.
+    const hafifledi = sinir(b, yeni, g) < sinir(b, t, g);
+    return { taslak: { ...yeni, gorevler: oneriKur(b, yeni, hafifledi ? t.gorevler.length : undefined) } };
+  }
+  return gunlereUydur(b, yeni);
 }
 
-export function otomatikGerekce(b: ProgramBilgisi, t: ProgramTaslagi) {
-  const gunler = [
-    ...b.tatiller.map((g) => [g, 'tatil'] as const),
-    [t.dinlenme, 'dinlenme'] as const,
-    ...Object.entries(t.ozel).map(([g, x]) => [Number(g), x === 'yogun' ? 'hafif' : 'boş'] as const),
-  ].map(([g, x]) => `${gunAdi(g)} ${x}`).join(', ');
-  return `${b.haftaninKonusu} sürüyor. ${gunler[0].toLocaleUpperCase('tr')}${gunler.slice(1)}.`;
+/** Gönderilmiş programı yeni günlere yerleştirir. */
+export function gunlereUydur(b: ProgramBilgisi, t: ProgramTaslagi) {
+  const tasima = gorevleriTasi(t.gorevler, t.sigmayan ?? [], tasimaSinirlari(b.sinir, { gunler: t.gunler, tatiller: b.tatiller }, t.gorevler), b.ilkGun, (x) => kilitli(b, x));
+  return { taslak: { ...t, gorevler: tasima.gorevler, sigmayan: tasima.sigmayan }, tasima };
 }
+
+/** Veli de okur, bu yüzden öğrencinin günlerini söylemez. */
+export function otomatikGerekce(b: ProgramBilgisi) {
+  const tatil = b.tatiller.map(gunAdi).join(', ');
+  return `${b.haftaninKonusu} sürüyor.${tatil && ` ${tatil[0].toLocaleUpperCase('tr')}${tatil.slice(1)} tatil.`}`;
+}
+
+/** Öğrencinin ya da koçun, alışılmış günlerden farklı bıraktığı günler. */
+export const gunFarki = (b: ProgramBilgisi, t: ProgramTaslagi) => farkYazisi(HEPSI.map((g): GunHali => (b.dersler[g] ? 'dershane' : 'calisir')), t.gunler);
 
 export function dakika(b: ProgramBilgisi, x: ProgramGorevi) {
   if (x.is === 'not') return b.ayar.notDakika;
@@ -148,7 +148,7 @@ export function dakika(b: ProgramBilgisi, x: ProgramGorevi) {
 }
 
 export function kaynakYazisi(b: ProgramBilgisi, x: ProgramGorevi) {
-  if (x.is === 'not') return 'Ders notunu gözden geçir';
+  if (x.is === 'not') return x.genel ? 'Defterinden notunu gözden geçir' : 'Ders notunu gözden geçir';
   if (x.is === 'video') return `Kamp, ${x.no}. video`;
   if (x.is === 'ogren') return 'Kitaptan konuyu öğren';
   return `${b.konular[x.ders]?.find((k) => k.ad === x.konu)?.kitap ?? 'Kitap'}, Test ${x.no}`;
@@ -163,7 +163,7 @@ export function soruYazisi(x: ProgramGorevi) {
 /** Görev taşınınca nedeni de yeni güne uyar. */
 export function nedenYazisi(t: ProgramTaslagi, x: ProgramGorevi) {
   if (x.dersGunu === undefined) return x.neden ?? '';
-  if (t.derssiz.includes(x.dersGunu)) return 'Son dersin tekrarı';
+  if (t.gunler[x.dersGunu] === 'calisir' || t.gunler[x.dersGunu] === 'dinlenme') return 'Son dersin tekrarı';
   const fark = x.gun - x.dersGunu;
   if (fark === 0) return 'Bugünkü dersin tekrarı';
   if (fark === 1) return 'Dünkü dersin tekrarı';

@@ -31,6 +31,7 @@ export function haftaSonucu({ biten, suren }: Pick<VeliBilgisi, 'suren' | 'biten
     kutular: SIRA.flatMap((s) => Array.from({ length: say(s) }, () => s)),
     durumlar: SIRA.filter((s) => s !== 'yapildi' && say(s)).map((s) => ({ son: s, yazi: `${sayiIyelik(say(s))} ${yazi[s]}` })),
     sonucNotu: say('sonucsuz') > 0,
+    onceki: biten.oncekiPlan === undefined ? '' : `Bir önceki hafta ${biten.oncekiPlan} görev planlanmıştı.`,
   };
 }
 

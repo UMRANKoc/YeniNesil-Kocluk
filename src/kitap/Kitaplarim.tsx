@@ -62,7 +62,7 @@ export function Kitaplarim({ oturum, sayfa }: { oturum: Oturum; sayfa?: string }
         {v && !kitap && (v.kitaplar.length > 0 || v.onay.length > 0) && <Liste oturum={oturum} v={v} ac={setAcik} />}
         {v && kitap && <KitapIci key={kitap.id} v={v} k={kitap} ac={setAcik} kaydet={kaydet} />}
       </main>
-      <OgrenciMenusu bolum="Kitaplarım" bildir={bildir} />
+      <OgrenciMenusu bolum="Kitaplarım" />
       {v && acik && <OgrenciPenceresi v={v} acik={acik} ac={setAcik} kaydet={kaydet} bildir={bildir} />}
       {bildirim}
     </div>

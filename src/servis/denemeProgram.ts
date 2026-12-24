@@ -1,5 +1,6 @@
 import { gunEkle, haftaninGunu, programHaftasi } from '../ortak/tarih';
 import { dakika, gundekiler, kaynakYazisi, nedenYazisi, soruYazisi } from '../program/mantik';
+import { hazirGunler } from '../hafta/mantik';
 import type { Gorev, KonuBilgisi, ProgramBilgisi, ProgramGorevi, ProgramListesi, ProgramTaslagi } from './tipler';
 
 // Bütün adlar, kitaplar ve sayılar uydurmadır.
@@ -66,18 +67,34 @@ export const PROGRAMLAR: Record<string, Ogrenci> = {
       { id: 'o3', gun: 5, ders: 'İnkılap Tarihi', konu: 'Millî Uyanış', is: 'ogren', neden: TAKVIM },
     ],
   },
-  yagmur: { ogrenci: { id: 'yagmur', ad: 'Yağmur', sinif: '8. sınıf · Dershaneye gitmiyor' }, durum: 'sorularYanitsiz', dersler: {}, son2Hafta: { verilen: 0, yapilan: 0 }, satirlar: [], konular: {}, adaylar: [] },
-  ege: { ogrenci: { id: 'ege', ad: 'Ege', sinif: '8/C · Dershaneli' }, durum: 'dersProgramiYok', dersler: {}, son2Hafta: { verilen: 0, yapilan: 0 }, satirlar: [], konular: {}, adaylar: [] },
+  yagmur: { ogrenci: { id: 'yagmur', ad: 'Yağmur', sinif: '8. sınıf · Dershaneye gitmiyor' }, durum: 'gunlerYok', dersler: {}, son2Hafta: { verilen: 0, yapilan: 0 }, satirlar: [], konular: {}, adaylar: [] },
+  // Ders programı girilmedi, dershane günlerini kendi işaretledi.
+  ege: {
+    ogrenci: { id: 'ege', ad: 'Ege', sinif: '8/C · Dershaneli' },
+    dersler: {},
+    son2Hafta: { verilen: 14, yapilan: 9 },
+    satirlar: ['Dershanenin ders programı girilmedi. O günlere “işlediğin dersin notu” konur.'],
+    konular: konular([1, 1, 2, 1, 1, 2, 1, 1, 1, 1]),
+    adaylar: [
+      test('e1', 0, 'Fen', 'Basınç', 1, { neden: EKSIK }),
+      test('e2', 2, 'Türkçe', 'Paragraf', 2, { neden: EKSIK }, 10),
+      { id: 'e3', gun: 0, ders: 'Matematik', konu: 'Kareköklü İfadeler', is: 'ogren', neden: TAKVIM },
+      test('e4', 2, 'Matematik', 'Kareköklü İfadeler', 1, { neden: 'Öğrendiğin konunun testi', once: 'e3' }),
+      test('e5', 5, 'Matematik', 'Üslü İfadeler', 1, { neden: EKSIK }),
+    ],
+  },
 };
 
 export const PROGRAM_KISILERI: ProgramListesi['kisiler'] = [
   { id: 'elif.n27', ad: 'Elif Naz', sinif: '8/A', not: '1 iş karar bekliyor' },
   { id: 'kerem.a27', ad: 'Kerem', sinif: '8. sınıf', not: 'Bugün 19.30 görüşme' },
-  { id: 'yagmur', ad: 'Yağmur', sinif: '8. sınıf', not: 'Başlangıç soruları eksik' },
-  { id: 'ege', ad: 'Ege', sinif: '8/C', not: 'Dershane programı eksik' },
+  { id: 'yagmur', ad: 'Yağmur', sinif: '8. sınıf', not: 'Günlerini bekliyor' },
+  { id: 'ege', ad: 'Ege', sinif: '8/C', not: 'Dershane ders programı girilmedi' },
 ];
 
 export const programAnahtari = (id: string, hafta: string) => id + '|' + hafta;
+
+export const tatiller = (hafta: string) => [0, 1, 2, 3, 4, 5, 6].filter((g) => SABIT_TATIL.includes(gunEkle(hafta, g).slice(5)));
 
 export function programTemeli(id: string, tarih: string): ProgramBilgisi {
   const o = PROGRAMLAR[id];
@@ -87,8 +104,9 @@ export function programTemeli(id: string, tarih: string): ProgramBilgisi {
     durum: o.durum ?? 'hazir',
     hafta,
     ilkGun: hafta > tarih ? 0 : haftaninGunu(tarih),
-    tatiller: [0, 1, 2, 3, 4, 5, 6].filter((g) => SABIT_TATIL.includes(gunEkle(hafta, g).slice(5))),
-    sinir: { ders: 2, okul: 3, haftasonu: 3 },
+    tatiller: tatiller(hafta),
+    sinir: { dershaneli: { ders: 2, okul: 3, haftasonu: 3 }, dershanesiz: { ders: 2, okul: 3, haftasonu: 3 } },
+    gunler: hazirGunler(Object.keys(o.dersler).map(Number)),
     son7GunEksiksiz: false,
     haftaninKonusu: 'Kareköklü İfadeler',
     baslayan: [],
@@ -107,7 +125,7 @@ export function gununGorevleri(b: ProgramBilgisi, t: ProgramTaslagi, g: number):
       test: { gorev: `${x.konu}, ${soruYazisi(x)}`, kisa: `${x.soru} soru` },
       video: { gorev: `${x.konu} videosunu izle`, kisa: 'konu videosu' },
       ogren: { gorev: `${x.konu}: konuyu öğren`, kisa: 'konu öğren' },
-      not: { gorev: `${x.konu}: ders notunu gözden geçir`, kisa: 'ders notu' },
+      not: { gorev: x.genel ? 'Bugün işlediğin dersin notunu gözden geçir' : `${x.konu}: ders notunu gözden geçir`, kisa: 'ders notu' },
     }[x.is],
     kaynak: kaynakYazisi(b, x),
     sure: dakika(b, x),

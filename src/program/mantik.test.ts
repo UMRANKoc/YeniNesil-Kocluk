@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { programTemeli } from '../servis/denemeProgram';
-import type { ProgramTaslagi } from '../servis';
+import type { GunHali, ProgramTaslagi } from '../servis';
 import { asanGun, dakika, farkliUygula, gonderEngeli, gorevSil, ilkBosGun, nedenYazisi, onerilenSayi, oneriKur, otomatikGerekce, sinir, siradaki, siraHatasi, tavan, yeniTaslak } from './mantik';
 
 const elif = programTemeli('elif.n27', '2026-12-24');
@@ -44,19 +44,20 @@ describe('öneri', () => {
 });
 
 describe('sınır', () => {
-  it('ders günü 2, öbür günler 3; öğrencinin söylediği küçükse o', () => {
+  it('ders günü 2, öbür günler 3; az çalışılan gün yarısı', () => {
     const t = yeniTaslak(elif);
     expect([0, 1, 5, 6].map((g) => sinir(elif, t, g))).toEqual([3, 2, 2, 0]);
-    expect(sinir({ ...elif, gunSayilari: [1, 2, 3, 2, 2, 2, 0] }, t, 0)).toBe(1);
+    expect(sinir(elif, { ...t, gunler: t.gunler.map((x, g) => (g ? x : 'az')) }, 0)).toBe(1);
   });
 
-  it('"Yoğun gün" haftayı büyütmez, dershane yoksa sınır çıkar', () => {
+  it('"Az çalışır" haftayı büyütmez, dershane yoksa sınır çıkar', () => {
     const t = karar(yeniTaslak(elif));
-    const y = farkliUygula(elif, t, 2, 'yogun');
+    const uygula = (g: number, hal: GunHali) => farkliUygula(elif, t, g, hal)!.taslak;
+    const y = uygula(2, 'az');
     expect(y.gorevler.filter((x) => x.gun === 2).length).toBe(1);
     expect(y.gorevler.length).toBeLessThanOrEqual(t.gorevler.length);
-    expect(sinir(elif, farkliUygula(elif, t, 1, 'derssiz'), 1)).toBe(3);
-    const d = farkliUygula(elif, t, 2, 'dinlenme');
+    expect(sinir(elif, uygula(1, 'calisir'), 1)).toBe(3);
+    const d = uygula(2, 'dinlenme');
     expect([sinir(elif, d, 2), sinir(elif, d, 6)]).toEqual([0, 3]);
   });
 
@@ -64,7 +65,7 @@ describe('sınır', () => {
     const t = yeniTaslak(elif);
     expect(gonderEngeli(elif, t)).toBe('Önce karar ver: Fiilimsiler, kalan 5 soru');
     expect(gonderEngeli(elif, karar(t))).toBe('');
-    const fazla = { ...karar(t), ozel: { 2: 'yogun' as const } };
+    const fazla = { ...karar(t), gunler: t.gunler.map((x, g): GunHali => (g === 2 ? 'az' : x)) };
     expect(gonderEngeli(elif, fazla)).toBe('Çarşamba 3/1. Birini taşı ya da sil.');
     expect(asanGun({ ...elif, baslayan: ['h', 'i', 'j'] }, fazla)).toBeUndefined();
     expect(gonderEngeli(elif, { ...t, kararVerildi: true, gorevler: [] })).toContain('görev yok');
@@ -103,5 +104,6 @@ it('yazılar güne uyar', () => {
   const t = yeniTaslak(elif);
   const a = t.gorevler.find((x) => x.id === 'a')!;
   expect([1, 2, 3, 0].map((gun) => nedenYazisi(t, { ...a, gun }))).toEqual(['Bugünkü dersin tekrarı', 'Dünkü dersin tekrarı', 'Salı dersinin tekrarı', 'Salı dersine hazırlık']);
-  expect(otomatikGerekce(elif, { ...t, ozel: { 2: 'yogun' } })).toBe('Kareköklü İfadeler sürüyor. Cuma tatil, pazar dinlenme, çarşamba hafif.');
+  // Veli de okur: öğrencinin günleri yazmaz.
+  expect(otomatikGerekce(elif)).toBe('Kareköklü İfadeler sürüyor. Cuma tatil.');
 });
