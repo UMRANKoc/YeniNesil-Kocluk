@@ -28,6 +28,7 @@ bash supabase/test/calistir.sh
 | Haftalık yoklama | Kendisi | Göremez | Her bakış kaydedilerek | Yalnız kimin baktığını |
 | Koçun özel notu | Göremez | Göremez | Yalnız yazan | Göremez |
 | Başlangıç yanıtları | Kendisi | Göremez | Kendi öğrencileri | Hepsi |
+| Kurumun arayacağı kişiler | Göremez | Göremez | Göremez | Hepsi |
 | Fiyat ve paketler | Göremez | Göremez | Göremez | Hepsi |
 
 Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici ikinci adımı geçmeden hiçbir şey göremez. Koçu değişen öğrencide eski koç erişimini, yeni koç eski yazışma ve notları kaybeder.
@@ -42,9 +43,10 @@ Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici 
 | `migrations/…700_yetkiler` | İlk tabloların **erişim kuralları** |
 | `migrations/…800_karne` | Karne yükleme, geri alma, itiraz, izli düzeltme ve bunların erişim kuralları |
 | `migrations/…900_mesaj_ve_kitap` | Yanıt sözü, geri çekme, ek, duyuru, kitap testleri ve bunların erişim kuralları |
+| `migrations/…1000_veli_dogrulama` | Veli kodu, numara doğrulama, yedek kod, kısıtlı veli hesabı |
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
 | `test/01` | Bütün tablolar x bütün kişiler |
-| `test/02` - `10` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap |
+| `test/02` - `11` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama |
 
 Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` listesine satır ekler. Eklemezse test kalır. Yeni tablo ve işlem kendiliğinden kapalı başlar.
 
@@ -57,6 +59,16 @@ Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` lis
 5. Geri alma: `karne_kaydini_geri_al` (son toplu kayıt, 24 saat), `karne_geri_al` (tek karne, süresiz; ayırma dosya durdukça).
 6. İtiraz: `itiraz_et` veli saatini durdurur, `itiraz_sonuclandir` ya da `itirazi_geri_cek` kaldığı yerden sürdürür. Koç karar verdikten sonra aynı karneye yeniden itiraz edilemez.
 7. Eğilime, nete ve programa yalnız `deneme_neti.sayilir` olanlar girer.
+
+## Veli kodu ve şifre yenileme
+
+Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum verir.
+
+1. İlk giriş: koç `davet_uret` ile bağlantıyı gönderir. Yönetici numarayı yazar, arar, `numara_dogrula` ve `veli_kodu_ver` çağırır, kodu telefonda okur. Kod yalnız son bağlantıda işler.
+2. Şifre yenilemenin üç yolu: yedek kod (`yedek_kod_dogrula`), açık kalan telefon (`cihazdan_yenile`), koçun bağlantısı. Son ikisinde veli hesabı **kısıtlı** açılır: özet, denemeler ve onayı geri alma açık; yazışma, randevu, yeni onay, veri talebi ve yedek kod kapalı.
+3. Kısıtı yedek kod ya da kurumun araması kaldırır. Veli `beni_ara` der, ekranında 4 haneli sayı çıkar; yönetici sayıyı sorup `arama_dogrula` ile yazar. Yönetici sayıyı göremez.
+4. "Ben değiştirmedim" veliyi kısıtlıya döndürür ve yöneticiye düşer. Yönetici `hesabi_koru` ile içeridekini çıkarır; hesap yeni bağlantı ve yeni kurum koduyla açılır.
+5. Öğrencide kısıt yoktur, bildirimler ve yedek kod aynıdır.
 
 ## LGS konuları
 
@@ -78,10 +90,13 @@ Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` lis
 10. Karne ve mesaj ekleri için iki kapalı depo açılır. Dosyalar yalnız sunucunun verdiği kısa süreli adresle açılır; sunucu önce isteyenin ilgili satırı gördüğünü denetler ve dosya türünü, boyutunu kendisi ölçer. Fotoğraftan konum bilgisini siler.
 11. Zamanlanmış iş: `sunucu.silinecek_karne_dosyalari()` listesini depodan siler, her biri için `sunucu.karne_dosyasi_silindi()` çağırır; günde bir `sunucu.silinen_denemeleri_temizle()` çalıştırır.
 12. `tatil` tablosuna resmî tatiller girilir. Boşsa yanıt sözü tatilde de işler.
+13. Yedek kod sırası: `giris_dene` → `yedek_kod_dogrula` → `davet_tut` → şifreyi yaz → `davet_bitir`. `yedek_kod_uret` öncesi şifre yeniden sorulur. `cihazdan_yenile` öncesi oturum doğrulanır; cihaz "Yalnız ben" değilse çağrılmaz.
+14. Yanlış şifrede `eski_sifre_oku` özetiyle karşılaştırılır; uyarsa "Bu şifre … değişti" yazar, "Ben değiştirmedim" `degistirmedim` çağırır.
 
 ## Bilerek bırakılanlar
 
-- **Koça güvenilen yer:** Öğrencinin bağlantısını ve velinin kodunu koç üretir ve iletir. Kötü niyetli bir koç bunlarla öğrenci adına girebilir ya da veli yerine onay verebilir. Bağlantı üretimi ve şifre değişimi kayda geçer, ama engellenmez. Engellemek için kodun veliye doğrudan gitmesi gerekir.
+- **Koça güvenilen yer:** Koç artık veli yerine onay veremez, yazışamaz. Açık kalanlar: koç, öğrencinin bağlantısını kendisi açıp onun adına girebilir (öğrenci fark eder, engellenmez); velinin bağlantısını açan kişi özeti ve denemeleri görür, onayı geri alabilir. Yönetici koçla aynı kişiyse kurum araması korumaz. Var olan bir veliyi kardeşe bağlamayı koç hâlâ kendisi yapar.
+- Kısıtlı velinin randevusu ve duyuruları da kapalıdır. Tasarımda yazmıyordu; veli adına iş yapıldığı için kapatıldı.
 - Özetteki sayılar açılınca donmaz; koç geçmiş haftayı düzeltirse değişir.
 - Karnenin kendisini okuyan program, 3 konu önerisi ve gecikme uyarıları burada yok; burada yalnız kayıtları ve kuralları var. Günlük görev sınırı (2 ve 3) da yok.
 - Karne dosyası silinince (öğrencide en geç 24 saat, koçta 7 gün) kaydedilmemiş okumalar da silinir.

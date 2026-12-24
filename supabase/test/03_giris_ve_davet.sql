@@ -5,11 +5,12 @@ create function test.uret(p text) returns text language plpgsql as $$
 declare d record;
 begin
   select * into d from public.davet_uret(test.k(p));
-  perform test.yaz(p, d.jeton, d.veli_kodu);
+  perform test.yaz(p, d.jeton, null);
   return d.tur;
 end $$;
 create function test.yaz(p text, j text, k text) returns void language sql security definer as $$
   insert into test.j values (p, j, k) on conflict (ad) do update set jeton = excluded.jeton, kod = excluded.kod $$;
+create function test.kod_yaz(p text, k text) returns void language sql security definer as $$ update test.j set kod = k where ad = p $$;
 create function test.jeton(p text) returns text language sql stable as $$ select jeton from test.j where ad = p $$;
 
 insert into test.kisi (ad, rol) values ('mert', 'ogrenci'), ('aylin', 'veli'), ('elif2', 'ogrenci');
@@ -37,11 +38,24 @@ select test.ret('veli onayından önce hesap sunucudan da açılmaz', $$update p
 select test.ol('deniz');
 select test.deger('veli bağlantısı', $$select test.uret('aylin')$$, 'veli');
 select test.sahne();
+select test.deger('kurum kodu vermeden bağlantı ilerlemez', $$select sonuc from sunucu.davet_dogrula(test.jeton('aylin'), '123456')$$, 'kod_bekliyor');
+select test.ol('deniz');
+select test.yetkisiz('koç velinin numarasını yazamaz', $$insert into public.iletisim (hesap_id, telefon) values (test.k('aylin'), '+905000000021')$$);
+select test.yetkisiz('koç numarayı doğrulayamaz', $$select public.numara_dogrula(test.k('aylin'), '+905000000021')$$);
+select test.yetkisiz('koç veli kodunu alamaz', $$select public.veli_kodu_ver(test.k('aylin'))$$);
+select test.ol('yonetici');
+select test.ret('numara yokken kod verilmez', $$select public.veli_kodu_ver(test.k('aylin'))$$);
+select test.olur('yönetici numarayı yazar', $$insert into public.iletisim (hesap_id, telefon) values (test.k('aylin'), '+905000000021')$$);
+select test.ret('numara doğrulanmadan kod verilmez', $$select public.veli_kodu_ver(test.k('aylin'))$$);
+select test.ret('başka numara doğrulanmaz', $$select public.numara_dogrula(test.k('aylin'), '+905000000022')$$);
+select test.olur('yönetici aradığı numarayı doğrular', $$select public.numara_dogrula(test.k('aylin'), '+905000000021')$$);
+select test.olur('yönetici kodu verir', $$select test.kod_yaz('aylin', public.veli_kodu_ver(test.k('aylin')))$$);
+select test.sahne();
 select test.satir('bağlantının kendisi saklanmaz', $$select 1 from sunucu.davet d where d::text like '%' || test.jeton('aylin') || '%'$$, 0);
 select test.deger('kod 6 hanelidir', $$select (kod ~ '^[0-9]{6}$')::text from test.j where ad = 'aylin'$$, 'true');
 select test.ret('kod girilmeden onay verilemez', $$select sunucu.veli_onayla(test.jeton('aylin'), (select id from public.metin where tur = 'hesap_acma' and surum = 1))$$);
 select test.deger('kod girilmeden şifre belirlenemez', $$select sunucu.davet_tut(test.jeton('aylin'))::text$$, null);
-select test.deger('yanlış kod', $$select sonuc from sunucu.davet_dogrula(test.jeton('aylin'), 'abc')$$, 'uymadi');
+select test.deger('yanlış kod', $$select sonuc || kalan from sunucu.davet_dogrula(test.jeton('aylin'), 'abc')$$, 'uymadi4');
 select test.deger('doğru kod', $$select sonuc from sunucu.davet_dogrula(test.jeton('aylin'), (select kod from test.j where ad = 'aylin'))$$, 'tamam');
 select test.deger('yayımlanmamış metne onay yazılmaz', $$select count(*)::text from public.riza where ogrenci_id = test.k('mert') and sunucu.veli_onayla(test.jeton('aylin'), (select id from public.metin where surum = 2)) is null$$, '0');
 select test.olur('veli onaylar', $$select sunucu.veli_onayla(test.jeton('aylin'), (select id from public.metin where tur = 'hesap_acma' and surum = 1))$$);

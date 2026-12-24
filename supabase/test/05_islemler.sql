@@ -37,6 +37,14 @@ insert into test.islem values
   ($$select public.veli_ayir(test.k('sevgi'), test.k('elif'))$$,        '{elif,sevgi,murat,mine}'),
   ($$select * from public.davet_uret(test.k('elif'))$$,                 '{elif,kerem,sevgi,mine}'),
   ($$select * from public.davet_uret(test.k('mine'))$$,                 '{elif,sevgi,deniz,mine}'),
+  ($$select public.veli_kodu_ver(test.k('sevgi'))$$,                    '{elif,sevgi,deniz,mine}'),
+  ($$select public.numara_dogrula(test.k('sevgi'), '+905000000000')$$,  '{elif,sevgi,deniz,mine}'),
+  ($$select public.yenilemeyi_istemedim()$$,                            '{deniz,yonetici}'),
+  ($$select public.beni_ara()$$,                                        '{elif,sevgi,deniz,yonetici}'),
+  ($$select public.arama_dogrula(null, '1234')$$,                       '{elif,sevgi,deniz,mine}'),
+  ($$select public.arama_kapat(null)$$,                                 '{elif,sevgi,deniz,mine}'),
+  ($$select public.hesabi_koru(test.k('sevgi'))$$,                      '{elif,sevgi,deniz,mine}'),
+  ($$select public.hesabi_koru(test.k('deniz'))$$,                      '{deniz,yonetici}'),
   ($$select public.riza_ver(test.k('elif'), test.n('metin'))$$,         '{elif,kerem,nur,deniz,yonetici}'),
   ($$select public.riza_ver(test.k('irmak'), test.n('metin'))$$,        '{sema,sevgi,mine,yonetici}'),
   ($$select public.riza_geri_al(test.k('elif'), 'hesap_acma')$$,        '{elif,kerem,nur,deniz,yonetici}'),
@@ -112,5 +120,5 @@ select test.sonuc('public altındaki her işlem denendi', count(*) = 0, string_a
 from pg_proc p where p.pronamespace = 'public'::regnamespace
   and p.proname not in ('durumum', 'tum_cihazlardan_cik', 'giris_istekleri', 'acik_paketler', 'baglantili_paket',
     'veli_haftalik_plan', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen',
-    'karne_bilgisi', 'karneye_bak', 'mesaj_ilk_hali', 'duyuru_sayisi', 'kitapta_yerimi_hatirlamiyorum')
+    'karne_bilgisi', 'karneye_bak', 'mesaj_ilk_hali', 'duyuru_sayisi', 'kitapta_yerimi_hatirlamiyorum', 'hesap_durumum')
   and not exists (select 1 from test.islem where cagri like '%public.' || p.proname || '(%');
