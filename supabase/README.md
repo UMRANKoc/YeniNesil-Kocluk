@@ -70,6 +70,7 @@ Ziyaretçi veritabanına hiç ulaşamaz; yayındaki paketleri, bilgi formunu ve 
 | `migrations/…2800_kendi_izinlerim` | 18 yaşını doldurmuş öğrencinin kendi izinleri |
 | `migrations/…2900_toplu_isler` | Koçun Toplu işler ekranı: eksik işaretler, toplu soru, veliye açıklama sırası |
 | `migrations/…3000_ayt` | AYT: öğrencinin alan seçimi |
+| `migrations/…3100_hatirlatma` | Hatırlatma ayarı, telefonların bildirim adresi, sırası gelenlerin listesi |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
 | `functions/videolar` | YouTube bağlantısındaki videoları getirir. YouTube anahtarı yalnız burada durur |
 | `functions/dosya` | Mesaja eklenen fotoğraf ve PDF'i depoya koyar, açar, siler |
@@ -175,6 +176,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 21. Her gece `sunucu.yonetim_gunluk()` çalışır: günü gelen hesabı kapatır; 90 günlük bilgi isteğini, 30 günlük çöpü, süresi dolan karne okumalarını ve 30 günü geçen silinmiş denemeleri siler. `sunucu.silinecekler()` yarıda kalmış kalıcı silmeleri ve kullanılmamış davetleri de listeler.
 22. Zamanlanmış işler `pg_cron` ile taşıma sırasında kurulur. İki işlevin çağrılabilmesi için SQL ekranında bir kez kasaya yazılır: `select vault.create_secret('https://<proje>.supabase.co/functions/v1', 'islev_adresi'); select vault.create_secret('<gizli anahtar>', 'islev_anahtari');` Anahtar koda ya da dosyaya yazılmaz. Çalışıp çalışmadığı `select * from cron.job_run_details order by start_time desc` ile görülür.
 22. Koç Meet ya da Zoom adresini Randevular ekranında yazar. Yazmazsa katılma düğmesi "Bağlantı hazır değil" der. Bekleme odası açık olmalı: aynı adresi günün bütün görüşmeleri kullanır. Kurum ayarlarında koç izindeyken sorumlu olacak yönetici seçilir.
+23. Hatırlatma bildirimleri için bir kez anahtar çifti üretilir: `npx web-push generate-vapid-keys`. `hatirlat` işlevi yüklenir (`supabase functions deploy hatirlat --no-verify-jwt`); gizli ayarlarına `BILDIRIM_ACIK`, `BILDIRIM_GIZLI` ve `BILDIRIM_SAHIBI` (`mailto:` ile başlayan kurum adresi) yazılır. Site `VITE_BILDIRIM_ANAHTARI` (açık anahtar) ile derlenir; verilmezse ekran "Hatırlatmalar daha açılmadı" der. Anahtar çifti sonradan değişirse herkesin hatırlatmayı yeniden açması gerekir. 08.00 - 21.00 arası her 10 dakikada bir çağrılır (22). Gerçek telefonda denenmedi.
 
 ## Bilerek bırakılanlar
 
@@ -183,7 +185,8 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 - Koçun şifre bağlantısında kurum kodu yoktur, kullanıcı adı sorulur. Bağlantıyı yönetici koçun kendisine verir.
 - Şifre değiştiği saniyede açılmış eski oturum kapanmış sayılmaz (an saniyeyle tutulur).
 - **Koça güvenilen yer:** Koç artık veli yerine onay veremez, yazışamaz; kurum kodunu bilmediği için öğrencinin adına da giremez. Açık kalanlar: öğrenci kodu kendisi koça söylerse korumaz (ekran söylememesini yazar); velinin bağlantısını açan kişi özeti ve denemeleri görür, onayı geri alabilir. Yönetici koçla aynı kişiyse kurum araması ve kurum kodu korumaz. Var olan bir veliyi kardeşe bağlamayı koç hâlâ kendisi yapar.
-- Randevu tablolarına doğrudan ulaşılmaz: `randevularim()` kişiye görebileceği kadarını verir, `randevu_yap()` yazar. Her hafta ya da iki haftada bir aynı saatte olan görüşmeyi koç `sabit_gorusme_yaz()` ile kurar; randevular iki hafta öncesinden yazılır, günlük iş sürdürür. Dolu saatin üstüne yazılmaz, o hafta atlanır. Hatırlatma ve "yer açıldı" bildirimi yok, istek `randevu_bekleyen` tablosunda durur.
+- Randevu tablolarına doğrudan ulaşılmaz: `randevularim()` kişiye görebileceği kadarını verir, `randevu_yap()` yazar. Her hafta ya da iki haftada bir aynı saatte olan görüşmeyi koç `sabit_gorusme_yaz()` ile kurar; randevular iki hafta öncesinden yazılır, günlük iş sürdürür. Dolu saatin üstüne yazılmaz, o hafta atlanır. "Yer açılınca haber ver" isteği içinde bulunulan hafta geçerlidir.
+- Hatırlatmayı kişi kendi telefonunda açar; koça ve ortak cihaza gönderilmez (koçun oturumu 30 dakikada kapanır). 21.00 - 08.00 arası gitmez. Kilit ekranında ad, ders ve mesaj metni yazmaz. Duyuru, koçun daveti, saat değişikliği ve çarşamba sorusu için ayrı bildirim yok. Gönderilemeyen hatırlatma yeniden denenmez.
 - Yoklama ve ekran kilidi açılırken sorulan parmak izi ya da telefon şifresini cihaz denetler, sunucu bakışı kaydeder. Ekran kilidi olmayan cihazda yoklama okunamaz.
 - Paneldeki "Eski programda olup burada görünmeyen konu" sorusu gerçek veride çıkmaz: `konu_esleme` boştur, ünite düzeyinde bağ yoktur. Açık oturumlar tek tek listelenmez, hepsi birden kapatılır. Yöneticinin yedek kodu yoktur; tek yönetici telefonunu kaybederse Supabase panelinden doğrulaması silinir.
 - Sınavın soru sayısı değişirse eski denemenin doğrusu ve neti korunur, boş sayısı yeni sayıya göre yazılır.

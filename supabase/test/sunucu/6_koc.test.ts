@@ -41,7 +41,7 @@ const satiri = (v: KocVerisi, id: string) => v.satirlar.find((s) => s.id === id)
 const liste = (v: KocVerisi) => listeyiKur(v, v.isaretler, () => false, 'Yarın');
 
 describe('koçun listesi', () => {
-  it('yarım işi yarına koyar, geri alır', async () => {
+  it('yarım işi ilk uygun güne koyar, geri alır', async () => {
     const h = await gir('deniz');
     let v = await servis.kocVerisi(h);
     expect(v).toMatchObject({ tarih: bugun, mesajlarEksik: false, ayar: { enCokOgrenci: 5 } });
@@ -50,7 +50,8 @@ describe('koçun listesi', () => {
     expect(s).toMatchObject({ ad: 'Elif Naz', sinif: '8/A', neden: 'Fiilimsiler testi yarım: 12 sorunun 7\'si yapıldı. Neden: Zaman yetmedi' });
     if (s.is.tur !== 'plan') throw new Error('plan değil');
     const [koy] = s.is.secenekler;
-    expect(koy.kod).toBe('koy ' + gunEkle(bugun, 1));
+    // İlk uygun gün: yarın doluysa sonraki.
+    expect([1, 2, 3].map((n) => 'koy ' + gunEkle(bugun, n))).toContain(koy.kod);
     const karar: KocIsareti = { is: 'secim', secim: koy.ad, sonuc: koy.sonuc, kod: koy.kod };
     await servis.kocIsaretGonder(h, bugun, id, karar);
     v = await servis.kocVerisi(h);

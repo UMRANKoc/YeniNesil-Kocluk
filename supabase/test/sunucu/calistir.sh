@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 yer=supabase/test/sunucu
 gecici=/tmp/kocluk-deneme
-ISLEVLER="giris videolar dosya"
+ISLEVLER="giris videolar dosya hatirlat"
 chmod 755 "$gecici" 2>/dev/null || mkdir -p "$gecici"; for ad in $ISLEVLER; do mkdir -p "$gecici/$ad"; chmod 755 "$gecici/$ad"; done
 
 export GIZLI=yalniz-yerel-deneme-icin-uydurma-anahtar ISLEV="$gecici"
@@ -16,6 +16,9 @@ jeton() { node -e '
   const g = b({ alg: "HS256", typ: "JWT" }) + "." + b({ role: process.argv[1], iss: "deneme", exp: 4102444800 });
   console.log(g + "." + c.createHmac("sha256", process.env.GIZLI).update(g).digest("base64url"))' "$1"; }
 export SUNUCU_ANAHTARI="$(jeton service_role)" ACIK_ANAHTAR="$(jeton anon)"
+# Bildirim anahtarları da her denemede yeniden üretilir.
+eval "$(node -e 'const k = require("crypto").generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" }); const b = (s) => Buffer.from(s, "base64url");
+  console.log(`export BILDIRIM_GIZLI=${k.d} BILDIRIM_ACIK=${Buffer.concat([Buffer.from([4]), b(k.x), b(k.y)]).toString("base64url")}`)')"
 dc() { docker compose -f "$yer/docker-compose.yml" "$@"; }
 
 kapat() {

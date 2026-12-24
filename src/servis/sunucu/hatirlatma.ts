@@ -1,0 +1,8 @@
+import type { HatirlatmaAyari, Servis } from '../tipler';
+import { al, vt } from './baglanti';
+
+export const hatirlatma = {
+  hatirlatmaOku: () => al<HatirlatmaAyari>(vt.rpc('hatirlatmalarim')),
+  hatirlatmaYaz: (_hesap, ayar) => al<HatirlatmaAyari>(vt.rpc('hatirlatma_yaz', { p_is: { tur: 'ayar', ...ayar } })),
+  hatirlatmaCihazi: async (_hesap, cihaz) => void (await al(vt.rpc('hatirlatma_yaz', { p_is: { tur: 'cihaz', ...cihaz } }))),
+} satisfies Partial<Servis>;

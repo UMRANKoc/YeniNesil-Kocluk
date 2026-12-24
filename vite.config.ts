@@ -15,7 +15,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2}'],
         // PDF okuyucu yalnız karne yüklerken, internetten iner.
-        globIgnores: ['**/pdf*'],
+        globIgnores: ['**/pdf*', 'bildirim.js'],
+        // Hatırlatma bildirimini gösterir (public/bildirim.js).
+        importScripts: ['bildirim.js'],
       },
       manifest: {
         id: './',

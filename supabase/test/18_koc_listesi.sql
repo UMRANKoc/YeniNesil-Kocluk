@@ -31,7 +31,7 @@ create function test.hafta_ac() returns void language sql security definer as $$
   delete from public.gorev_isareti; delete from public.randevu; delete from public.konusma_istegi; delete from public.takip $$;
 create function test.yaz_no() returns text language sql security definer as $$ select id::text from public.yazisma where ogrenci_id = test.k('elif') and veli_id is null and koc_id = test.k('deniz') $$;
 create function test.bekleyen() returns text language sql security definer as $$ select count(*)::text from public.konusma_istegi where kapandi_at is null $$;
-create function test.yeri() returns text language sql security definer as $$ select id::text from public.uygun_saat where koc_id = test.k('deniz') and not dolu and baslangic > now() order by baslangic limit 1 $$;
+create function test.yeri() returns text language sql security definer as $$ select id::text from public.uygun_saat where koc_id = test.k('deniz') and kime = 'koc' and not dolu and baslangic > now() order by baslangic limit 1 $$;
 create function test.davet() returns text language sql security definer as $$ select count(*)::text from public.randevu where durum = 'davet' $$;
 create table test.yer (gun1 text, gun2 text);
 grant select, insert on test.yer to authenticated;

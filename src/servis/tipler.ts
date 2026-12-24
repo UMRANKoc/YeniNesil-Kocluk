@@ -78,6 +78,18 @@ export interface KendiIzinleri {
   /** gorur: özetini ve denemelerini görebilir. */
   veliler: { id: string; ad: string; gorur: boolean }[];
 }
+/** Hangi hatırlatmalar gelsin. Öğrencide ozet, velide gorev kullanılmaz. */
+export interface HatirlatmaAyari {
+  gorev: boolean;
+  /** Görevler bu saatte hatırlatılır: 15 - 20. */
+  saat: number;
+  gorusme: boolean;
+  mesaj: boolean;
+  ozet: boolean;
+}
+/** Tarayıcının bu telefon için verdiği adres ve şifreleme anahtarı. */
+export interface BildirimCihazi { adres: string; p256dh: string; auth: string }
+
 export type KendiIzinIsi = { tur: 'yoklama'; ver: boolean } | { tur: 'veli'; veli: string; ver: boolean };
 
 /** cikis: şifre başka yerden değişti, bu oturum kapanır. */
@@ -1305,6 +1317,10 @@ export interface Servis {
   /** null: izinlerini velisi veriyor. */
   kendiIzinleri(hesap: Hesap): Promise<KendiIzinleri | null>;
   kendiIzniYaz(hesap: Hesap, is: KendiIzinIsi): Promise<KendiIzinleri | null>;
+  hatirlatmaOku(hesap: Hesap): Promise<HatirlatmaAyari>;
+  hatirlatmaYaz(hesap: Hesap, ayar: HatirlatmaAyari): Promise<HatirlatmaAyari>;
+  /** Hatırlatmalar bu telefona da gelsin. Telefon tek hesabındır. */
+  hatirlatmaCihazi(hesap: Hesap, cihaz: BildirimCihazi): Promise<void>;
   /** Kod yalnız burada, bir kez döner. Yenisi alınınca eskisi geçersizdir. */
   yedekKodAl(hesap: Hesap, sifre: string): Promise<{ tur: 'tamam'; kod: string } | { tur: 'uymadi' } | { tur: 'bekle'; bekleme: Bekleme }>;
   cikisYap(): Promise<void>;

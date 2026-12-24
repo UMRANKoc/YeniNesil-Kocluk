@@ -3,11 +3,13 @@ import './stil.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { hatirlatmayiDinle } from './ortak/bildirim';
 import { kurulumuDinle } from './ortak/kurulum';
 import { oturumuIzle } from './ortak/oturum';
 
 kurulumuDinle();
 oturumuIzle();
+hatirlatmayiDinle();
 
 createRoot(document.getElementById('kok')!).render(
   <StrictMode>
