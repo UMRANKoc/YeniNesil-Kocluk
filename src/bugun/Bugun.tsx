@@ -1,0 +1,243 @@
+import { useState } from 'react';
+import { oturumDeposu, oturumKapat, type Oturum } from '../ortak/oturum';
+import { Bag, Dugme, Ekran, Kutu, useBildirim } from '../ortak/parcalar';
+import { bugunTarihi, uzunTarih } from '../ortak/tarih';
+import { DENEME, type BugunVerisi, type Gorev, type Isaret, type Isaretler, type Program } from '../servis';
+import { denemeAyari } from '../servis/deneme';
+import { durumYazisi, engel, ENGEL_YAZISI, gunSonu, gunuOzetle, sonucEksik } from './mantik';
+import { OlmadiPenceresi, Pencere, SonucPenceresi, VideoPenceresi } from './Pencere';
+import { useBugun } from './useBugun';
+
+const BILGI = {
+  dinlenme: ['Bugün dinlenme günün.', 'Görev yok.'],
+  programYok: ['Programın henüz hazır değil.', 'Koçuna haber verdik.'],
+  hata: ['Görevlerini şu\u00a0an açamadık.', 'İşaretlediklerin duruyor.'],
+};
+
+const MENU = [
+  ['Bugün', 'M5 12l5 5L20 7'],
+  ['Haftam', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
+  ['Kitaplarım', 'M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14'],
+  ['Denemelerim', 'M4 20V4M4 20h16M8 15l4-4 3 2 5-6'],
+];
+
+export function Bugun({ oturum }: { oturum: Oturum }) {
+  const b = useBugun(oturum);
+  const [bildirim, bildir] = useBildirim();
+  const [cikis, setCikis] = useState(false);
+  const { veri } = b;
+
+  if (b.hal === 'hazir' && veri?.durum === 'onayBekliyor') return <OnayBekliyor oturum={oturum} yenile={b.yenile} />;
+
+  const bilgi = b.hal === 'hata' ? 'hata' : b.hal === 'hazir' && (veri?.durum === 'dinlenme' || veri?.durum === 'programYok') ? veri.durum : null;
+  const program = b.hal === 'hazir' && veri?.durum === 'hazir' ? veri.program : undefined;
+
+  return (
+    <div className="sayfa bugun menulu">
+      <header>
+        <h1>Bugün<span>{uzunTarih(veri?.tarih ?? bugunTarihi())}</span></h1>
+        <button type="button" className="mesajlar" onClick={() => bildir('Mesaj kutusu henüz hazır değil.')}>
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4z" /></svg>
+          {veri?.yeniMesaj ? 'Yeni mesaj' : 'Mesajlar'}
+          {veri?.yeniMesaj && <i aria-hidden="true" />}
+        </button>
+      </header>
+
+      <main>
+        {b.cevrimdisi && program && <p className="uyari">İnternet yok. İşaretlemeye devam et, bağlanınca göndeririz.</p>}
+
+        {/* Görüşme her hâlde görünür, saati kaçmasın. */}
+        {veri?.gorusme && (
+          <section className="gorusme">
+            <div><strong>Koçunla görüşme</strong><span className="soluk">Bugün {veri.gorusme.saat}</span></div>
+            <Dugme bos onClick={() => bildir('Deneme sürümünde görüşme bağlantısı yok.')}>Görüşmeye katıl</Dugme>
+          </section>
+        )}
+
+        {bilgi && (
+          <section className="bilgi">
+            <h2>{BILGI[bilgi][0]}</h2>
+            <p>{BILGI[bilgi][1]}</p>
+            {bilgi === 'hata' && <Dugme onClick={b.yenile}>Yeniden dene</Dugme>}
+          </section>
+        )}
+
+        {b.hal === 'yukleniyor' && (
+          <>
+            <p role="status" className="satir"><strong>Görevlerin geliyor…</strong></p>
+            <div aria-hidden="true" className="iskelet kart" />
+            <div aria-hidden="true" className="iskelet" />
+            <div aria-hidden="true" className="iskelet" />
+          </>
+        )}
+
+        {program && <Gorevler oturum={oturum} veri={veri!} program={program} isaretler={b.isaretler} gonderilmedi={b.gonderilmedi} cevrimdisi={b.cevrimdisi} isaretle={b.isaretle} bildir={bildir} />}
+
+        <Bag className="kucuk duz cikis" onClick={() => (oturum.cihaz === 'ortak' ? oturumKapat() : setCikis(true))}>Çıkış yap</Bag>
+      </main>
+
+      <nav aria-label="Ana menü">
+        {MENU.map(([ad, ikon], i) => (
+          <button type="button" key={ad} aria-current={i === 0 ? 'page' : undefined} onClick={() => i > 0 && bildir(`${ad} ekranı henüz hazır değil.`)}>
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={i ? 2 : 3} strokeLinecap="round" strokeLinejoin="round"><path d={ikon} /></svg>
+            {ad}
+          </button>
+        ))}
+      </nav>
+      {bildirim}
+
+      {cikis && (
+        <Pencere baslik="Çıkış yapılsın mı?" kapat={() => setCikis(false)}>
+          <p>Yeniden girerken kullanıcı adını ve şifreni yazman gerekir.</p>
+          <Dugme onClick={oturumKapat}>Çıkış yap</Dugme>
+          <Bag className="duz" onClick={() => setCikis(false)}>Vazgeç</Bag>
+        </Pencere>
+      )}
+    </div>
+  );
+}
+
+type Acik = { tur: 'sonuc' | 'video' | 'olmadi'; gorev: Gorev; sonradan: boolean };
+
+function Gorevler({ oturum, veri, program, isaretler, gonderilmedi, cevrimdisi, isaretle, bildir }: {
+  oturum: Oturum;
+  veri: BugunVerisi;
+  program: Program;
+  isaretler: Isaretler;
+  gonderilmedi: (id: string) => boolean;
+  cevrimdisi: boolean;
+  isaretle: (id: string, i: Isaret | null) => void;
+  bildir: (m: string) => void;
+}) {
+  const [one, setOne] = useState<string | null>(null);
+  const [acik, setAcik] = useState<Acik | null>(null);
+  const [videoAcildi, setVideoAcildi] = useState(false);
+  const [yoklama, setYoklama] = useState(() => program.yoklama && oturumDeposu(oturum).oku('yoklama-kapali') !== veri.tarih);
+
+  const ozet = gunuOzetle(program.gorevler, isaretler, one);
+  const { simdi: g } = ozet;
+  const son = gunSonu(ozet, { ...program, yoklama }, veri.gorusme?.saat);
+  const video = g?.tur === 'video';
+
+  function bitirdim(gorev: Gorev) {
+    // Tek dokunuşla kaydolur, soru sonra gelir.
+    isaretle(gorev.id, { durum: 'yapildi' });
+    if (gorev.tur !== 'not') setAcik({ tur: gorev.tur === 'test' ? 'sonuc' : 'video', gorev, sonradan: false });
+  }
+
+  const pencere = acik && {
+    gorev: acik.gorev,
+    isaret: isaretler[acik.gorev.id] ?? { durum: 'yapildi' as const },
+    sonradan: acik.sonradan,
+    kapat: () => setAcik(null),
+    kaydet: (i: Isaret) => {
+      isaretle(acik.gorev.id, i);
+      setAcik(null);
+      if (i.takildi) bildir((cevrimdisi ? 'Bağlanınca koçuna haber vereceğiz.' : 'Koçuna haber verdik.') + ' Sıradaki göreve geçebilirsin.');
+    },
+    geriAl: () => {
+      isaretle(acik.gorev.id, null);
+      setAcik(null);
+    },
+  };
+
+  return (
+    <>
+      <p className="satir">{program.satir[0]} <strong>{program.satir[1]}</strong></p>
+
+      {g ? (
+        <section className="simdi">
+          <div className="ust"><span>Şimdi bunu yap</span><span>yaklaşık {g.sure} dk</span></div>
+          <div>
+            <h2>{g.ders}</h2>
+            <p className="gorev">{g.gorev}</p>
+            <p className="kaynak">{g.kaynak}</p>
+            <p className="neden">{g.devir && 'Devredildi. '}{g.neden}</p>
+          </div>
+          {video && (
+            <Dugme bos onClick={() => { setVideoAcildi(true); bildir('Deneme sürümünde video yok.'); }}>{videoAcildi ? 'Devam et' : 'Videoyu aç'}</Dugme>
+          )}
+          <div className="iki">
+            <Dugme bos={!video} onClick={() => bitirdim(g)}>Bitirdim</Dugme>
+            <Dugme className="sessiz" onClick={() => setAcik({ tur: 'olmadi', gorev: g, sonradan: false })}>Olmadı</Dugme>
+          </div>
+          {program.dershane && <Bag onClick={() => isaretle(g.id, { durum: 'yapildi', dershane: true })}>Dershanede yaptım</Bag>}
+        </section>
+      ) : (
+        <section className="buyuk"><h2>{son.baslik}</h2><p>{son.metin}</p></section>
+      )}
+
+      {ozet.sonra.length > 0 && (
+        <section className="liste">
+          <h2>Sonra</h2>
+          {ozet.sonra.map((s) => {
+            const e = engel(s, isaretler);
+            return (
+              <button type="button" className="sonra" key={s.id} aria-disabled={!!e || undefined} onClick={() => !e && setOne(s.id)}>
+                <span><strong>{s.ders}: {s.kisa}</strong><span className="soluk">{e ? ENGEL_YAZISI[e] : `yaklaşık ${s.sure} dk${s.devir ? ' · Devredildi' : ''}`}</span></span>
+                {!e && <span className="one">Öne al</span>}
+              </button>
+            );
+          })}
+        </section>
+      )}
+
+      {ozet.kocta.length > 0 && (
+        <section className="liste">
+          <h2>Koçunda</h2>
+          {ozet.kocta.map((s) => <div className="biten" key={s.id}><strong>{s.ders}: {s.kisa}</strong><span>Koçun yanıt verince açılacak.</span></div>)}
+        </section>
+      )}
+
+      {ozet.isaretli.length > 0 && (
+        <section className="liste">
+          <h2>İşaretlediklerin</h2>
+          {ozet.isaretli.map((s) => {
+            const i = isaretler[s.id];
+            const videoSorusu = s.tur === 'video' && i.durum === 'yapildi' && !i.anladi && !i.takildi;
+            return (
+              <div className="biten" key={s.id}>
+                <strong>{s.ders}: {s.kisa}</strong>
+                <span>{durumYazisi(s, i, gonderilmedi(s.id))}</span>
+                <div>
+                  {s.tur === 'test' && i.durum === 'yapildi' && <Bag className="kucuk" onClick={() => setAcik({ tur: 'sonuc', gorev: s, sonradan: true })}>{sonucEksik(s, i) ? 'Sonucu gir' : 'Sonucu düzelt'}</Bag>}
+                  {videoSorusu && <Bag className="kucuk" onClick={() => setAcik({ tur: 'video', gorev: s, sonradan: true })}>Yanıtla</Bag>}
+                  <Bag className="kucuk duz" onClick={() => isaretle(s.id, null)}>Geri al</Bag>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {yoklama && (
+        <section className="yoklama">
+          <strong>Haftan nasıl gidiyor?</strong>
+          <span className="soluk">Uyku, stres, odak, motivasyon. Yanıtlarını koçun görür.</span>
+          <div>
+            <Bag className="kucuk" onClick={() => bildir('4 soruluk yoklama henüz hazır değil.')}>4 soruyu yanıtla</Bag>
+            <Bag className="kucuk duz" onClick={() => { setYoklama(false); oturumDeposu(oturum).yaz('yoklama-kapali', veri.tarih); }}>Şimdi değil</Bag>
+          </div>
+        </section>
+      )}
+
+      <p role="status" className="soluk">{ozet.sayac}</p>
+
+      {pencere && acik.tur === 'sonuc' && <SonucPenceresi {...pencere} />}
+      {pencere && acik.tur === 'video' && <VideoPenceresi {...pencere} />}
+      {pencere && acik.tur === 'olmadi' && <OlmadiPenceresi {...pencere} dershane={program.dershane} />}
+    </>
+  );
+}
+
+function OnayBekliyor({ oturum, yenile }: { oturum: Oturum; yenile: () => Promise<void> }) {
+  return (
+    <Ekran baslik="Bugün" metin="Koçun hesabını onaylayınca görevlerin burada görünecek. Şimdilik bekleyebilirsin.">
+      <Kutu baslik="Neden bekliyorum?">Koçun, hesabı açanın sen olduğunu bir kez onaylar. Böylece hesabı senin açtığından emin oluruz.</Kutu>
+      <div className="dugmeler">
+        {DENEME && <Dugme bos onClick={() => { denemeAyari.kocOnayla(oturum.kullaniciAdi); void yenile(); }}>Deneme: koç onayladı say</Dugme>}
+        <Bag onClick={oturumKapat}>Çıkış yap</Bag>
+      </div>
+    </Ekran>
+  );
+}
