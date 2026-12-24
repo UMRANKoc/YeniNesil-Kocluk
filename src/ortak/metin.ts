@@ -1,5 +1,5 @@
 const HARF: Record<string, string> = { ı: 'i', ş: 's', ğ: 'g', ü: 'u', ö: 'o', ç: 'c', â: 'a', î: 'i', û: 'u' };
-const kucuk = (s: string) => s.normalize('NFC').trim().toLocaleLowerCase('tr');
+export const kucuk = (s: string) => s.normalize('NFC').trim().toLocaleLowerCase('tr');
 
 /** "ELİF.N27", "Elif.n27 " ve "elıf.n27" aynı kullanıcı adıdır. */
 export const kullaniciAdiDuzelt = (s: string) => kucuk(s).replace(/[ışğüöçâîû]/g, (h) => HARF[h]);
@@ -47,8 +47,13 @@ export function yonelme(ad: string) {
 }
 
 const SAYI_EKI = { on: ['', 'u', 'si', 'u', 'ı', 'si', 'ı', 'i', 'i', 'ı'], bir: ['', 'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u'] };
-/** 17 → "17'si", 13 → "13'ü", 20 → "20'si". 0-99 arası. */
-export const sayiIyelik = (n: number) => `${n}'${n === 0 ? 'ı' : n % 10 ? SAYI_EKI.bir[n % 10] : SAYI_EKI.on[n / 10]}`;
+/** 17 → "17'si", 13 → "13'ü", 20 → "20'si". 0-999 arası. */
+export const sayiIyelik = (n: number) => `${n}'${n === 0 ? 'ı' : n % 10 ? SAYI_EKI.bir[n % 10] : n % 100 === 0 ? 'ü' : SAYI_EKI.on[(n % 100) / 10]}`;
+
+/** 7 → "7'sini" */
+export const sayiBelirtme = (n: number) => sayiIyelik(n) + 'n' + sayiIyelik(n).at(-1);
+/** 2 → "2'sine" */
+export const sayiYonelme = (n: number) => `${sayiIyelik(n)}n${'ıu'.includes(sayiIyelik(n).at(-1)!) ? 'a' : 'e'}`;
 
 /** "24 Aralık" → "24 Aralık'ta", "5 Eylül" → "5 Eylül'de" */
 export function bulunma(ad: string) {

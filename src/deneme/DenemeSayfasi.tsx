@@ -20,6 +20,7 @@ export function DenemeSayfasi() {
     yerineGit(yol);
   };
   const veli = (kullaniciAdi: string, hal: DenemeHali = 'normal') => gir(kullaniciAdi, hal, '', denemeAyari.paylasimSil);
+  const kamp = (yol: string, bos = false) => gir('deniz.koc', 'normal', yol, () => { denemeAyari.kampSifirla(bos); denemeAyari.programSil(); });
   const program = (id: string, once: () => void = () => {}) => () => {
     once();
     gir('deniz.koc', 'normal', id ? 'program/' + id : 'program')();
@@ -78,6 +79,15 @@ export function DenemeSayfasi() {
           ['Dershane programı eksik', program('ege')],
         ]}
       />
+      <Liste
+        baslik="Video ve kamp (koç)"
+        liste={[
+          ['Kamplar', kamp('kamplar')],
+          ['Kerem’in kampı', kamp('kamplar/kerem')],
+          ['Henüz kamp yok', kamp('kamplar', true)],
+        ]}
+      />
+      <Kutu baslik="Kamp bağlantısı">https://www.youtube.com/playlist?list=ORNEK yazınca örnek liste gelir. Sonu GIZLI olursa liste açılmaz, HATA olursa videolar gelmez.</Kutu>
       <Liste
         baslik="Giriş bağlantıları"
         liste={[

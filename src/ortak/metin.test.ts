@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { bulunma, saatte, adUyar, iyelik, kolayTahmin, kullaniciAdiDuzelt, sayiIyelik, yonelme } from './metin';
+import { bulunma, saatte, sayiBelirtme, sayiYonelme, adUyar, iyelik, kolayTahmin, kullaniciAdiDuzelt, sayiIyelik, yonelme } from './metin';
 import { bugunTarihi, programHaftasi, uzunTarih } from './tarih';
 
 it('kullanıcı adı Türkçe klavyeyle de tanınır', () => {
@@ -28,6 +28,10 @@ it('yönelme eki ünlüye uyar', () => {
 
 it('sayı eki okunuşa uyar', () => {
   expect([17, 13, 6, 20, 40, 9].map(sayiIyelik)).toEqual(["17'si", "13'ü", "6'sı", "20'si", "40'ı", "9'u"]);
+});
+
+it('sayı ekleri', () => {
+  expect([sayiBelirtme(7), sayiBelirtme(3), sayiYonelme(2), sayiYonelme(9), sayiIyelik(100), sayiIyelik(120)]).toEqual(["7'sini", "3'ünü", "2'sine", "9'una", "100'ü", "120'si"]);
 });
 
 it('bulunma eki okunuşa uyar', () => {

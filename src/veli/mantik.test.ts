@@ -6,7 +6,7 @@ import { oneriKur, yeniTaslak } from '../program/mantik';
 import { anYazisi, bekleyenOzet, egilimYazisi, haftaSonucu, kocYazisi } from './mantik';
 
 const kur = (id: string, hal = 'normal', ek: Partial<Parameters<typeof veliKur>[0]> = {}) =>
-  veliKur({ id, kisiler: [id], onizleme: false, bugun: '2026-12-24', hal, paylasilan: [], baslangicta: false, program: () => undefined, ...ek });
+  veliKur({ id, kisiler: [id], onizleme: false, bugun: '2026-12-24', hal, paylasilan: [], baslangicta: false, kamplar: [], program: () => undefined, ...ek });
 const elif = kur('elif.n27');
 const kerem = kur('kerem.a27');
 const sonuc = (v: VeliBilgisi) => {
