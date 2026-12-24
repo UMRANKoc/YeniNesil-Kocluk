@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { oturumDeposu, type Oturum } from '../ortak/oturum';
 import { useCevrimdisi } from '../ortak/useCevrimdisi';
-import { servis, UlasilamadiHatasi, type KampVerisi } from '../servis';
+import { KuralHatasi, servis, UlasilamadiHatasi, type KampVerisi } from '../servis';
 
 /** Koçun kampları. İnternet yokken son hâl okunur ama değiştirilemez. */
 export function useKamplar(oturum: Oturum, bildir: (m: string) => void) {
@@ -55,8 +55,8 @@ export function useKamplar(oturum: Oturum, bildir: (m: string) => void) {
       al(sonuc(t));
       sonra(t);
     } catch (e) {
-      if (!(e instanceof UlasilamadiHatasi)) console.error(e);
-      if (benim === istek.current) bildir('Kaydedilemedi. Biraz sonra yeniden dene.');
+      if (!(e instanceof UlasilamadiHatasi || e instanceof KuralHatasi)) console.error(e);
+      if (benim === istek.current) bildir(e instanceof KuralHatasi ? e.message : 'Kaydedilemedi. Biraz sonra yeniden dene.');
     } finally {
       kaydediyor.current = false;
       setMesgul(false);

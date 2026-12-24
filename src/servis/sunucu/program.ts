@@ -1,4 +1,5 @@
 import { ayniGunler } from '../../hafta/mantik';
+import { suruyor } from '../../kamp/mantik';
 import { bugunTarihi, gunEkle, haftaninGunu, programHaftasi } from '../../ortak/tarih';
 import { dakika, gonderEngeli, gorevMetni, gunlereUydur, kaynakYazisi, nedenYazisi, oneriKur, otomatikGerekce } from '../../program/mantik';
 import { oneriAdaylari, type KonuAdi } from '../../program/oneri';
@@ -6,6 +7,7 @@ import { KuralHatasi, type GunHali, type KonuBilgisi, type OgrenciHaftasi, type 
 import { nedenAdi } from './bugun';
 import { al, vt } from './baglanti';
 import { baslangicOku } from './hafta';
+import { bitisleriYenile, kampAdaylari, kampVerisi } from './kamp';
 import { degisenGunler, dershaneDersleri, GOREV, gorevleriOku, haftaOku, ilkMi, OGRENCI, programGorevi, sinavYazisi, sinifAdi, sinirlar, tek, type GorevSatiri, type HaftaSatirlari, type OgrenciSatiri } from './ortak';
 
 const AYAR = { enAzGorev: 4, enAzKayit: 6, baslangicOrani: 0.7, notDakika: 10, ogrenDakika: 25, videoDakika: 25 };
@@ -34,6 +36,8 @@ async function konulariOku(o: OgrenciSatiri) {
 /** Geçen haftadan yarım kalan, daha karar verilmemiş son iş. */
 function bekleyenIs(l: GorevSatiri[], tarih: string, simdiki: GorevSatiri[]): ProgramBilgisi['bekleyen'] {
   const g = l.find((x) => {
+    // Kampın işini kamp kendisi yeniden önerir.
+    if (/^k[vt]-/.test(x.anahtar ?? '')) return false;
     const i = tek(x.gorev_isareti);
     // Bu programa zaten konduysa karar verilmiştir ve taslakta görünür.
     return i?.durum === 'yarim' && !i.kontrol_at && x.gun < tarih && x.gun >= gunEkle(tarih, -10) && x.devir_sayisi < 2 && !l.some((y) => y.onceki_id === x.id && !simdiki.includes(y));
@@ -67,7 +71,7 @@ async function oku(id: string, hafta = programHaftasi(bugunTarihi())): Promise<O
   const [o] = await al<OgrenciSatiri[]>(vt.from('ogrenci').select(OGRENCI).eq('id', id));
   if (!o) throw new KuralHatasi('Bu öğrenci sana bağlı değil');
   const ilkKez = await ilkMi(id);
-  const [h, onceki, dersler, sinir, baslangic, konular, gecmis, takvim, [deneme], [taslak]] = await Promise.all([
+  const [h, onceki, dersler, sinir, baslangic, konular, gecmis, takvim, [deneme], [taslak], kampta] = await Promise.all([
     haftaOku(id, hafta, tarih, ilkKez),
     haftaOku(id, gunEkle(hafta, -7), tarih, ilkKez),
     dershaneDersleri(id),
@@ -79,6 +83,7 @@ async function oku(id: string, hafta = programHaftasi(bugunTarihi())): Promise<O
     // Öğrenci konularını seçtiyse yalnız seçtikleri, daha seçmediyse yanlış çıkanların hepsi.
     al<{ deneme_eksigi: { programa: boolean; konu: KonuSatiri }[] }[]>(vt.from('deneme').select('deneme_eksigi(programa, konu(ad, ders(ad)))').eq('ogrenci_id', id).is('silindi_at', null).is('itiraz_at', null).order('tarih', { ascending: false }).limit(1)),
     al<{ taslak: ProgramTaslagi }[]>(vt.from('program_taslagi').select('taslak').eq('ogrenci_id', id).eq('hafta_basi', hafta)),
+    kampVerisi(id),
   ]);
   const suren = h.program ? await gorevleriOku(h.program.id) : [];
   const biten = gecmis.filter((g) => g.gun < tarih && !g.sigmadi);
@@ -90,6 +95,14 @@ async function oku(id: string, hafta = programHaftasi(bugunTarihi())): Promise<O
   const calisilan = tekrarsiz(biten.flatMap((g) => (g.ders && g.konu ? [{ ders: g.ders.ad, konu: g.konu.ad }] : [])));
   const { gunler, tatiller } = h.hafta;
   const suGun = tarih >= hafta && tarih <= gunEkle(hafta, 6) ? haftaninGunu(tarih) : 0;
+  for (const k of kampta.kamplar.filter(suruyor))
+    for (const x of k.videolar.filter((y) => !y.bitti && !y.programda && !y.acilmiyor)) {
+      const konu = konular[k.ders]?.find((y) => y.ad === x.konu);
+      if (konu) konu.siradakiVideo = Math.min(konu.siradakiVideo ?? Infinity, x.no);
+    }
+  // Kampın konusuna o hafta başka öneri konmaz, sıra videodadır.
+  const kamptan = kampAdaylari(kampta, id, hafta, konular);
+  const kampKonusu = (a: { ders: string; konu: string }) => kamptan.some((x) => x.ders === a.ders && x.konu === a.konu);
   const b: ProgramBilgisi = {
     ogrenci: { id, ad: o.hesap.ad, sinif: `${sinifAdi(o)} · ${Object.keys(dersler).length || h.kendi.includes('dershane') ? 'Dershaneli' : 'Dershaneye gitmiyor'}` },
     hafta,
@@ -104,7 +117,7 @@ async function oku(id: string, hafta = programHaftasi(bugunTarihi())): Promise<O
     son7GunEksiksiz: son7.length > 0 && son7.every(yapildi),
     satirlar: ogrencininSozu(h.hafta, onceki.hafta, tarih, Object.keys(dersler).length > 0, ilkKez),
     haftaninKonusu: (takvimKonulari[0] ?? calisilan[0])?.konu ?? '',
-    adaylar: oneriAdaylari({ gunler, dersler, konular, takvim: takvimKonulari, eksikler: eksikler.flatMap((x) => konuAdi(x.konu)), calisilan }),
+    adaylar: [...kamptan, ...oneriAdaylari({ gunler, dersler, konular, takvim: takvimKonulari, eksikler: eksikler.flatMap((x) => konuAdi(x.konu)), calisilan }).filter((a) => !kampKonusu(a))],
     konular,
     bekleyen: bekleyenIs(gecmis, tarih, gecmis.filter((x) => suren.some((y) => y.id === x.id))),
     baslayan: h.hafta.baslayan,
@@ -183,6 +196,8 @@ export const program = {
   programKaydet: (_hesap, id, hafta, taslak) => yaz(id, hafta, taslak, false),
   async programGonder(_hesap, id, hafta, taslak) {
     await yaz(id, hafta, taslak, true);
+    // Program gitti; velinin gördüğü bitiş tarihi yenilenemezse sonraki programda yenilenir.
+    await bitisleriYenile(id).catch((e) => console.error(e));
     return programOku(id);
   },
   async programGeriCek(_hesap, id, hafta) {

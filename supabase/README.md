@@ -60,12 +60,14 @@ Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici 
 | `migrations/…1800_mesaj_ekrani` | Kutuyu tek seferde okuma, okundu, yanıt gerekmiyor, konuşma isteği, duyuru |
 | `migrations/…1900_koc_listesi` | "Bugün kime bakmalıyım": bekleyenleri tek seferde okuma, koçun kararını uygulama ve geri alma |
 | `migrations/…2000_kitap_ekrani` | Kitaplığı tek seferde okuma, değişen hâli yazma, koçun son işini geri alma, kütüphaneye kitap ekleme |
+| `migrations/…2100_kamp_ekrani` | Kampı kurma ve değiştirme, videonun programdaki göreve bağlanması, YouTube listesinin saklanması ve yenilenmesi |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
+| `functions/videolar` | YouTube bağlantısındaki videoları getirir. YouTube anahtarı yalnız burada durur |
 | `functions/_shared/sifre.ts` | Şifre kuralı, site de bunu kullanır |
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
 | `test/01` | Bütün tablolar x bütün kişiler |
 | `test/sunucu` | Gerçek parçalarla deneme |
-| `test/02` - `13` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu |
+| `test/02` - `20` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu, sonra ekran ekran okuma ve yazma |
 
 Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` listesine satır ekler. Eklemezse test kalır. Yeni tablo ve işlem kendiliğinden kapalı başlar.
 
@@ -97,6 +99,16 @@ Kural sitededir (`src/kitap/mantik.ts`), kayıt buradadır. `kitaplarim` öğren
 - Koçun her işinden önceki hâl bir gün saklanır. `kitap_geri_al`, öğrenci arada bir şey yazdıysa geri almaz.
 - Kitabı ekleyen koç düzeltir. Konusu belli olmayan test, konusu yazılınca kitabın sonuna eklenir ki numaralar kaymasın.
 - Sayılar ve sınav günü `ayar` tablosunda `kitap`tır.
+
+## Kamplar
+
+Tempo, bitiş ve kayma hesabı sitededir (`src/kamp/mantik.ts`), kayıt buradadır. Videonun bittiği ayrıca yazılmaz: programdaki görevin (`gorev.video_id`) işaretinden bulunur.
+
+- Koç bağlantı yapıştırır, `videolar` işlevi listeyi ortak kampa (`kamp`, `kamp_video`) yazar, site başlıktan konuyu bulur (`src/kamp/esle.ts`). Anlaşılmayanı koç seçer.
+- Kamp ilk videosu programla gidince öğrenciye ve veliye açılır. Gönderilmiş programda duran video yeniden önerilmez; bittiği hâlde testi hiçbir programda olmayan video yeniden test alır.
+- Veli yalnız kampın adını, bitişini, kaydıysa ilk tarihini ve nedenini görür (`veli_kamplari`). Tarih, program gidince ve koç kampı değiştirince yenilenir.
+- Kitabında boş test kalmayan konuda videodan sonra not gözden geçirilir.
+- Sayılar `ayar` tablosunda `kamp`tır, sınav günü `kitap` ayarındaki `sinavlar`dan, tatiller `tatil` tablosundan gelir.
 
 ## Veli kodu ve şifre yenileme
 
@@ -137,11 +149,12 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 17. Site `VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANAHTARI` (herkese açık anahtar) ile derlenir. Adres verilmezse uydurma verilerle çalışır. Gizli anahtar siteye hiç yazılmaz.
 18. API'ye açılan şemalar: `public` ve `sunucu`.
 19. Her sınav yılı için yayında bir şablon girilir (`sinav_sablonu`, dersleri ve `bolum` sütunu). Şablon yoksa öğrencinin denemeleri ve velinin özeti açılmaz.
-20. Koçun Meet ya da Zoom adresi `gorusme_odasi` tablosuna yazılır (yedeğiyle). Yazılmazsa katılma düğmesi "Bağlantı hazır değil" der. Bekleme odası açık olmalı: aynı adresi günün bütün görüşmeleri kullanır.
+20. `videolar` işlevi yüklenir (`supabase functions deploy videolar --no-verify-jwt`), `YOUTUBE_ANAHTARI` gizli ayarına YouTube Data API anahtarı yazılır. Yazılmazsa koç "YouTube bağlantısı daha kurulmadı" görür, kayıtlı kamplar çalışır. Günde bir `{"is": "yenile"}` gizli anahtarla çağrılır: YouTube bilgisi 30 günden eski tutulamaz, silinen video da böyle bulunur.
+21. Koçun Meet ya da Zoom adresi `gorusme_odasi` tablosuna yazılır (yedeğiyle). Yazılmazsa katılma düğmesi "Bağlantı hazır değil" der. Bekleme odası açık olmalı: aynı adresi günün bütün görüşmeleri kullanır.
 
 ## Bilerek bırakılanlar
 
-- Koçun listesindeki satırları site kurar (`src/koc/satirlar.ts`), veritabanı yalnız bekleyen kayıtları verir. Veli başka yolla şifresini yenilerse bağlantı isteği sessizce kalkar, "yenilendi" satırı çıkmaz. Geciken kamp listede yoktur. İzinliyken haber gidecek kurum sorumlusu daha girilmez, ekran "kimseye haber gitmez" der.
+- Koçun listesindeki satırları site kurar (`src/koc/satirlar.ts`), veritabanı yalnız bekleyen kayıtları verir. Veli başka yolla şifresini yenilerse bağlantı isteği sessizce kalkar, "yenilendi" satırı çıkmaz. Geciken kamp listede yoktur, Kamplar ekranında görünür. İzinliyken haber gidecek kurum sorumlusu daha girilmez, ekran "kimseye haber gitmez" der.
 - Koçun şifre bağlantısında kurum kodu yoktur, kullanıcı adı sorulur. Bağlantıyı yönetici koçun kendisine verir.
 - Şifre değiştiği saniyede açılmış eski oturum kapanmış sayılmaz (an saniyeyle tutulur).
 - **Koça güvenilen yer:** Koç artık veli yerine onay veremez, yazışamaz; kurum kodunu bilmediği için öğrencinin adına da giremez. Açık kalanlar: öğrenci kodu kendisi koça söylerse korumaz (ekran söylememesini yazar); velinin bağlantısını açan kişi özeti ve denemeleri görür, onayı geri alabilir. Yönetici koçla aynı kişiyse kurum araması ve kurum kodu korumaz. Var olan bir veliyi kardeşe bağlamayı koç hâlâ kendisi yapar.
@@ -152,6 +165,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 - Özetteki sayılar açılınca donmaz; koç geçmiş haftayı düzeltirse değişir.
 - Karnenin kendisini okuyan program, 3 konu önerisi ve gecikme uyarıları burada yok; burada yalnız kayıtları ve kuralları var. `program_yaz` günlük sınırı aşan programı reddeder; koçun tek tek eklediği görevde sınır aranmaz.
 - YKS öğrencisinin Denemelerim ekranı yalnız TYT şablonunu gösterir; AYT için ekranda sınav seçimi gerekir.
+- Video YouTube'da açılır ve öğrenci kendisi işaretler. Sitede gömülü oynatma ve izlemeyi ölçme yok; `video_ilerleme` tablosu bunun için hazır durur.
 - Koça düşecek iki uyarı (2 hafta dershanesiz, çok "Çalışamam") ile "kaldığı konu" kaydı da yoktur.
 - Karne dosyası silinince (öğrencide en geç 24 saat, koçta 7 gün) kaydedilmemiş okumalar da silinir.
 - Öğrenci açılmamış denemesini silerse veli hiç görmez, koç görür.

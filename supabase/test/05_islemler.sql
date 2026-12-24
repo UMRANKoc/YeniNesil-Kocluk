@@ -7,6 +7,7 @@ create table test.not_ (ad text primary key, id uuid);
 create function test.n(p text) returns uuid language sql stable security definer as $$ select id from test.not_ where ad = p $$;
 insert into test.not_
 select 'taslak', id from public.haftalik_program where ogrenci_id = test.k('elif') and gonderildi_at is null
+union all select 'kamp', id from public.ogrenci_kamp where ogrenci_id = test.k('elif')
 union all select 'gonderilmis', min(id::text)::uuid from public.haftalik_program where ogrenci_id = test.k('elif') and gonderildi_at is not null
 union all select 'gorev', min(gorev_id::text)::uuid from public.gorev_isareti where ogrenci_id = test.k('elif') and durum = 'yapilmadi'
 union all select 'yoklama', min(id::text)::uuid from public.yoklama where ogrenci_id = test.k('elif')
@@ -86,6 +87,12 @@ insert into test.islem values
   ($$select public.kitap_yaz(test.k('elif'), 'x', '{}')$$,              '{kerem,sevgi,mine,yonetici}'),
   ($$select public.kitap_yaz(null, null, null, '{"ekle": {}}')$$,       '{elif,sevgi,yonetici}'),
   ($$select public.kitap_geri_al(gen_random_uuid())$$,                  '{elif,sevgi,yonetici}'),
+  ($$select public.kamplarim(date_trunc('week', gizli.bugun())::date)$$, '{elif,sevgi,yonetici}'),
+  ($$select public.kamplarim(date_trunc('week', gizli.bugun())::date, test.k('elif'))$$, '{elif,kerem,sevgi,mine,yonetici}'),
+  ($$select public.kamp_listesi((select kamp_id from public.ogrenci_kamp limit 1))$$, '{elif,sevgi,yonetici}'),
+  ($$select public.kamp_kur(jsonb_build_object('ogrenci', test.k('elif')))$$, '{elif,kerem,sevgi,mine,yonetici}'),
+  ($$select public.kamp_sil(test.n('kamp'))$$,                         '{elif,kerem,sevgi,mine,yonetici}'),
+  ($$select public.kamp_yaz(test.n('kamp'), '{}')$$,                   '{elif,kerem,sevgi,mine,yonetici}'),
   ($$select public.yazisma_ac(test.k('elif'))$$,                        '{kerem,nur,mine,yonetici}'),
   ($$select public.yazisma_ac(test.k('elif'), test.k('hakan'))$$,       '{kerem,nur,deniz,mine,yonetici}'),
   ($$select public.yazisma_ac(null)$$,                                  '{elif,sevgi,deniz,yonetici}'),
@@ -134,6 +141,6 @@ select test.satir('izinsiz denemeler hiçbir şeyi değiştirmedi', $$select 1 f
 select test.sonuc('public altındaki her işlem denendi', count(*) = 0, string_agg(p.proname, ', '))
 from pg_proc p where p.pronamespace = 'public'::regnamespace
   and p.proname not in ('durumum', 'tum_cihazlardan_cik', 'giris_istekleri', 'acik_paketler', 'baglantili_paket',
-    'veli_haftalik_plan', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen', 'randevularim', 'yoklamam', 'mesajlarim',
+    'veli_haftalik_plan', 'veli_kamplari', 'koc_kimligi', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen', 'randevularim', 'yoklamam', 'mesajlarim',
     'karne_bilgisi', 'karneye_bak', 'mesaj_ilk_hali', 'duyuru_sayisi', 'hesap_durumum', 'haftanin_gunleri', 'kitap_konulari', 'kod_bekleyenler')
   and not exists (select 1 from test.islem where cagri like '%public.' || p.proname || '(%');

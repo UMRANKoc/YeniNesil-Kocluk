@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { Bag, Dugme } from '../ortak/parcalar';
+import type { Oturum } from '../ortak/oturum';
+import { Bag, Dugme, useIslem } from '../ortak/parcalar';
 import { Pencere } from '../ortak/Pencere';
 import { kisaTarih } from '../ortak/tarih';
-import type { Kamp, KampVerisi, KampVideosu, KaymaNedeni } from '../servis';
+import { servis, type Kamp, type KampVerisi, type KampVideosu, type KaymaNedeni } from '../servis';
 import { Uyari } from '../koc/Cerceve';
 import type { KampYaz } from './Kamplar';
-import { baglantiTuru, durum, enCokTempo, oburleri, ogrencisi, tempoDegistir } from './mantik';
+import { baglantiTuru, durum, enCokTempo, oburleri, ogrencisi, sinavi, tempoDegistir } from './mantik';
 
 interface P { v: KampVerisi; k: Kamp; yaz: KampYaz; kapat: () => void }
 
@@ -41,21 +42,25 @@ export function SorPenceresi({ v, k, kapat, gonder }: Omit<P, 'yaz'> & { gonder:
   );
 }
 
-export function YerinePenceresi({ v, k, video, yaz, kapat }: P & { video: KampVideosu }) {
+export function YerinePenceresi({ oturum, v, k, video, yaz, kapat }: P & { oturum: Oturum; video: KampVideosu }) {
   const [baglanti, setBaglanti] = useState('');
-  const [uyari, setUyari] = useState('');
+  const islem = useIslem();
   const kaydet = () => {
-    if (baglantiTuru(baglanti) !== 'tek') return setUyari(baglanti.trim() ? 'Bu tek bir YouTube videosunun bağlantısı değil.' : 'Önce bağlantıyı yapıştır.');
-    // Gerçek sunucu süreyi YouTube'dan alır.
-    yaz({ ...k, videolar: k.videolar.map((x) => (x.id === video.id ? { ...x, acilmiyor: undefined, dk: 18 } : x)) }, 'Yeni video kondu, 18 dk.');
-    kapat();
+    if (baglantiTuru(baglanti) !== 'tek') return islem.uyar(baglanti.trim() ? 'Bu tek bir YouTube videosunun bağlantısı değil.' : 'Önce bağlantıyı yapıştır.');
+    void islem.calistir(() => servis.videolariGetir(oturum, { baglanti: baglanti.trim() }), (l) => {
+      const yeni = l && (l.videolar[0] ?? l.konusuz[0]);
+      if (!yeni) return islem.uyar('Bu video açılmıyor. Başka bir bağlantı dene.');
+      const { dk, id } = yeni;
+      yaz({ ...k, videolar: k.videolar.map((x) => (x.id === video.id ? { ...x, id, dk, izleme: 'izleme' in yeni ? yeni.izleme : undefined, acilmiyor: undefined } : x)) }, `Yeni video kondu, ${dk} dk.`);
+      kapat();
+    });
   };
   return (
     <Pencere ust={ogrencisi(v, k).ad} baslik={`${video.konu} ${video.no}. videonun yerine`} kapat={kapat} gonder={kaydet}>
       <p>Aynı konudan bir videonun bağlantısını yapıştır. Sırası ve testi değişmez.</p>
-      <label className="yazi">Yeni videonun bağlantısı<input type="url" autoComplete="off" placeholder="Buraya yapıştır" value={baglanti} onChange={(e) => { setBaglanti(e.target.value); setUyari(''); }} /></label>
-      <Uyari>{uyari}</Uyari>
-      <Dugme type="submit">Kaydet</Dugme>
+      <label className="yazi">Yeni videonun bağlantısı<input type="url" autoComplete="off" placeholder="Buraya yapıştır" value={baglanti} onChange={(e) => { setBaglanti(e.target.value); islem.temizle(); }} /></label>
+      <Uyari>{islem.uyari?.metin ?? ''}</Uyari>
+      <Dugme type="submit" kapali={islem.mesgul}>{islem.mesgul ? 'Getiriliyor…' : 'Kaydet'}</Dugme>
       <Vazgec kapat={kapat} />
     </Pencere>
   );
@@ -83,6 +88,7 @@ export function NedenPenceresi({ v, k, yaz, kapat }: P) {
 export function TempoPenceresi({ v, k, yaz, kapat }: P) {
   const o = ogrencisi(v, k);
   const enCok = enCokTempo(v.ayar, o, oburleri(v, o.id, k.id));
+  const sinav = sinavi(v, o);
   const [tempo, setTempo] = useState(Math.min(k.tempo, enCok));
   const bitis = (t: number) => {
     const yeni = { ...k, tempo: t, durdu: undefined };
@@ -102,8 +108,8 @@ export function TempoPenceresi({ v, k, yaz, kapat }: P) {
         sec={setTempo}
         liste={[1, 2, 3, 4].map((t) => {
           const b = t <= enCok ? bitis(t) : null;
-          const gec = !!b && b >= v.ayar.sinav;
-          return { deger: t, yazi: `${t} video, ${t} test`, alt: !b ? 'Haftaya sığmıyor' : gec ? `${v.ayar.sinavAdi}’den sonraya kalır` : `Tahmini bitiş ${kisaTarih(b)}`, kapali: !b || gec };
+          const gec = !!b && b >= sinav.gun;
+          return { deger: t, yazi: `${t} video, ${t} test`, alt: !b ? 'Haftaya sığmıyor' : gec ? `${sinav.ad}’den sonraya kalır` : `Tahmini bitiş ${kisaTarih(b)}`, kapali: !b || gec };
         })}
       />
       <Dugme type="submit" kapali={tempo < 1}>Kaydet</Dugme>

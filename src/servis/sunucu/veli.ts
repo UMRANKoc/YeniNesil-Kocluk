@@ -58,7 +58,7 @@ async function veliOku(hesap: Hesap, cocuk?: string): Promise<VeliBilgisi> {
   const gelecek = gunEkle(buHafta, 7);
   // Koç araya program göndermediği hafta girebilir, son açılan özet biraz geride kalır.
   const gecen = [1, 2, 3, 4, 5].map((n) => gunEkle(buHafta, -7 * n));
-  const [suren, sonraki, gecmis, [aciklama], r, s, izin] = await Promise.all([
+  const [suren, sonraki, gecmis, [aciklama], r, s, izin, kamplar] = await Promise.all([
     ozetAl(buHafta),
     ozetAl(gelecek),
     Promise.all(gecen.map(ozetAl)),
@@ -66,6 +66,7 @@ async function veliOku(hesap: Hesap, cocuk?: string): Promise<VeliBilgisi> {
     kisininRandevulari(),
     sablonOku(o.id),
     kocunIzni(o.koc_id),
+    al<{ ad: string; bitis: string; ilk: string; neden: string }[]>(vt.rpc('veli_kamplari', { p_ogrenci: o.id })),
   ]);
   const [plan, gelecekPlan, sinavlar] = await Promise.all([suren && planAl(buHafta), sonraki && planAl(gelecek), sinavlariOku(o.id, s, !onizleme)]);
 
@@ -103,7 +104,7 @@ async function veliOku(hesap: Hesap, cocuk?: string): Promise<VeliBilgisi> {
     },
     suren: { hafta: buHafta, neden: suren?.aciklama ?? undefined, plan, gecGun: gecikme > 0 ? gecikme : undefined },
     gelecek: { hafta: gelecek, plan: gelecekPlan },
-    kamplar: [],
+    kamplar: kamplar.map((k) => ({ ad: k.ad, bitis: k.bitis, ...(k.bitis > k.ilk && { ilk: k.ilk, neden: k.neden }) })),
     aciklama: aciklama && { tarih: yazildi!, metin: yazildi! >= (son ? ozetGunu : buHafta) ? aciklama.govde : undefined },
     aciklamaEnGec: gunEkle(yazildi ?? ilkHafta, ACIKLAMA_ARASI),
     sinav: { dersler: s.dersler.map(({ ad, soru, bolum }) => ({ ad, soru, bolum })), goturme: s.goturme, esik: s.esik, sinavlar: veliyeGiden(s, hepsi, an) },

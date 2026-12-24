@@ -95,6 +95,8 @@ export interface Gorev {
   devir?: boolean;
   /** Kitaptaki hangi test. İşaretlenince kitaba da işlenir. */
   test?: { konu: string; no: number };
+  /** Videonun YouTube adresi. Deneme sürümünde yoktur. */
+  baglanti?: string;
   /** Bu dersten kitabı yok, bir kez sorulur. */
   kitapSor?: boolean;
 }
@@ -325,6 +327,8 @@ export interface ProgramGorevi {
   neden?: string;
   /** Hangi günkü dershane dersinin tekrarı. Neden bundan yazılır. */
   dersGunu?: number;
+  /** Videonun not almayla süresi. Yazılmazsa ayardaki süre sayılır. */
+  dk?: number;
   /** Önce bitmesi gereken görev: videonun testi videodan önce gelmez. */
   once?: string;
   /** Dersi programda olmayan dershane günü: o gün işlenen dersin notu. */
@@ -416,6 +420,8 @@ export interface KampVideosu {
   takildi?: number;
   /** Koç açıkladı, testi yeniden verilecek. */
   testAcildi?: boolean;
+  /** Gönderilmiş programda duruyor, günü daha gelmedi. Yeniden önerilmez. */
+  programda?: boolean;
   /** YouTube'dan silinmiş ya da gizlenmiş. */
   acilmiyor?: boolean;
 }
@@ -463,6 +469,8 @@ export interface KampOgrencisi {
   eksik?: string[];
   /** Programı gönderilmemiş ilk hafta. */
   ilkHafta: string;
+  /** Yazılmazsa ayardaki sınav. */
+  sinav?: { ad: string; gun: string };
 }
 
 /** Panelden değişen sayılar. */
@@ -485,8 +493,11 @@ export interface KampAyari {
 export interface VideoListesi {
   ad: string;
   kanal: string;
+  /** Hiçbir videonun konusu anlaşılmadıysa boş, koçun seçtiği konudan bulunur. */
   ders: string;
   videolar: KampVideosu[];
+  /** Koçun seçebileceği konular. Yazılmazsa listedekiler. */
+  konular?: { ders: string; ad: string }[];
   /** Site konusunu bulamadı, koç karar verir. */
   konusuz: { id: string; ad: string; dk: number }[];
 }

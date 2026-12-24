@@ -80,6 +80,7 @@ export function Kamplar({ oturum, sayfa }: { oturum: Oturum; sayfa?: string }) {
     ic = (
       <KampSayfasi
         key={kamp.id}
+        oturum={oturum}
         v={v}
         k={kamp}
         yaz={yaz}
