@@ -50,6 +50,8 @@ export const DAVETLER: Record<string, { tur: DavetTuru; kullaniciAdi: string; du
   ogrenci: { tur: 'ogrenci', kullaniciAdi: 'elif.n27' },
   veli: { tur: 'veli', kullaniciAdi: 'sevgi.v27' },
   yenileme: { tur: 'yenileme', kullaniciAdi: 'elif.n27' },
+  /** Yönetici panelinden kod verilince açılır. */
+  'ogrenci-kod': { tur: 'yenileme', kullaniciAdi: 'toprak.s27' },
   'veli-yenileme': { tur: 'veliYenileme', kullaniciAdi: 'sevgi.v27' },
   'veli-dolmus': { tur: 'veliYenileme', kullaniciAdi: 'sevgi.v27', durum: 'dolmus' },
   'veli-kullanilmis': { tur: 'veliYenileme', kullaniciAdi: 'sevgi.v27', durum: 'kullanilmis' },

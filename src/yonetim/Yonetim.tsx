@@ -7,7 +7,7 @@ import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
 import { gunFarki, uzunTarih } from '../ortak/tarih';
 import { yerineGit } from '../ortak/yol';
 import { AramaPenceresi } from './AramaPenceresi';
-import { BaglantiPenceresi, ErisimKes, HesabiKapat, HesapEkle, HesapPenceresi, KayitYenile, KocSec, KocuAyir, Oturumlar, Silindi, VeriSil, YenilemeYazisi } from './HesapPencereleri';
+import { BaglantiPenceresi, ErisimKes, HesabiKapat, HesapEkle, HesapPenceresi, KayitYenile, KocSec, KocuAyir, OgrenciKodu, Oturumlar, Silindi, VeriSil, YenilemeYazisi } from './HesapPencereleri';
 import { AYAR, bul, donusGunu, gunYaz, isler, kayitli, tekYonetici, tl, TUR_ADI, type YonetimSatiri } from './mantik';
 import { CopPenceresi, KURAL_DURUMU, KuralPenceresi, SayilarPenceresi, UnitePenceresi } from './KuralPencereleri';
 import { FiyatYazisi, IstekPenceresi, IstekSil, PaketPenceresi, yayinDurumu, ZiyaretciOnizleme } from './PaketPencereleri';
@@ -85,7 +85,7 @@ export function Yonetim({ oturum, yol }: { oturum: Oturum; yol: string }) {
       default: {
         const h = bul(v, a.id);
         if (!h) return null;
-        const P = { hesap: HesapPenceresi, arama: AramaPenceresi, giris: BaglantiPenceresi, baglanti: BaglantiPenceresi, koc: KocSec, yenile: YenilemeYazisi, kayitYenile: KayitYenile, oturum: Oturumlar, kapat: HesabiKapat, silme: VeriSil, kes: ErisimKes, ayir: KocuAyir }[a.tur];
+        const P = { hesap: HesapPenceresi, arama: AramaPenceresi, kod: OgrenciKodu, giris: BaglantiPenceresi, baglanti: BaglantiPenceresi, koc: KocSec, yenile: YenilemeYazisi, kayitYenile: KayitYenile, oturum: Oturumlar, kapat: HesabiKapat, silme: VeriSil, kes: ErisimKes, ayir: KocuAyir }[a.tur];
         return <P key={a.tur + a.id} {...x} h={h} {...(a.tur === 'giris' ? { kocGirisi: true } : {})} />;
       }
     }
@@ -206,7 +206,7 @@ function Hesaplar({ v, ac, ekle }: { v: YonetimVerisi; ac: (h: YonetimHesabi) =>
   const koc = (h: YonetimHesabi) => bul(v, h.kocu)?.ad ?? '';
   const l = v.hesaplar.filter((h) => (tur === 'Hepsi' || TUR_ADI[h.tur] === tur) && kucuk(`${h.ad} ${h.sinif ?? ''} ${koc(h)}`).includes(kucuk(ara)));
   const isaret = (h: YonetimHesabi) =>
-    h.kapali ? 'Kapalı' : h.davet ? 'Davet bekliyor' : h.kapanacak ? `${gunYaz(h.kapanacak, v.tarih)} günü kapanacak` : h.girisBekler ? 'Giriş yapamıyor' : h.korundu ? 'Korumada' : h.arama && h.arama !== 'istemedim' ? 'Aranmayı bekliyor' : h.girisIstegi ? 'Giriş isteği bekliyor' : h.gecici ? 'Koçu geçici' : '';
+    h.kapali ? 'Kapalı' : h.davet ? 'Davet bekliyor' : h.kapanacak ? `${gunYaz(h.kapanacak, v.tarih)} günü kapanacak` : h.girisBekler ? 'Giriş yapamıyor' : h.korundu ? 'Korumada' : h.arama && h.arama !== 'istemedim' ? 'Aranmayı bekliyor' : h.girisKodu === 'bekliyor' ? 'Giriş kodunu bekliyor' : h.girisIstegi ? 'Giriş isteği bekliyor' : h.gecici ? 'Koçu geçici' : '';
   const grup = (turler: HesapTuru[]) => l.filter((h) => turler.includes(h.tur)).map((h) => ({
     id: h.id, ad: h.ad, yan: h.sinif ?? (h.tur === 'veli' ? undefined : TUR_ADI[h.tur]), isaret: isaret(h), sec: () => ac(h),
     alt: h.tur === 'ogrenci' ? koc(h) + (h.kayit ? '' : ' · Paket seçilmedi') : h.tur === 'veli' ? `Öğrencisi: ${bul(v, h.ogr)?.ad}` : h.brans + (h.tur === 'yonetici' && h.koc ? ', koçluk da yapıyor' : ''),

@@ -40,6 +40,7 @@ insert into test.islem values
   ($$select public.veli_kodu_ver(test.k('sevgi'))$$,                    '{elif,sevgi,deniz,mine}'),
   ($$select public.numara_dogrula(test.k('sevgi'), '+905000000000')$$,  '{elif,sevgi,deniz,mine}'),
   ($$select public.yenilemeyi_istemedim()$$,                            '{deniz,yonetici}'),
+  ($$select public.ogrenci_kodu_ver(test.k('elif'), 'yuz_yuze')$$,       '{elif,kerem,sevgi,murat,sema,deniz,mine}'),
   ($$select public.beni_ara()$$,                                        '{elif,sevgi,deniz,yonetici}'),
   ($$select public.arama_dogrula(null, '1234')$$,                       '{elif,sevgi,deniz,mine}'),
   ($$select public.arama_kapat(null)$$,                                 '{elif,sevgi,deniz,mine}'),
@@ -109,6 +110,7 @@ select test.satir('başka koç bekleyen yoklamayı görmez', $$select 1 from pub
 select test.satir('koç kendi öğrencilerinin bekleyen yoklamasını görür', 'select 1 from public.yoklama_bekleyen()', 2);
 select test.satir('başka koç özeti göremez', $$select 1 from public.veli_haftalik_ozet(test.k('elif'), date_trunc('week', gizli.bugun())::date)$$, 0);
 select test.ol('yonetici');
+select test.satir('kod bekleyen yokken liste boş', 'select 1 from public.kod_bekleyenler()', 0);
 select test.satir('yönetici bekleyen yoklamayı görmez', 'select 1 from public.yoklama_bekleyen()', 0);
 select test.ol('kerem');
 select public.deneme_paylas(test.n('yeni_deneme')), public.program_acildi(test.n('gonderilmis'));
@@ -123,5 +125,5 @@ select test.sonuc('public altındaki her işlem denendi', count(*) = 0, string_a
 from pg_proc p where p.pronamespace = 'public'::regnamespace
   and p.proname not in ('durumum', 'tum_cihazlardan_cik', 'giris_istekleri', 'acik_paketler', 'baglantili_paket',
     'veli_haftalik_plan', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen',
-    'karne_bilgisi', 'karneye_bak', 'mesaj_ilk_hali', 'duyuru_sayisi', 'kitapta_yerimi_hatirlamiyorum', 'hesap_durumum', 'haftanin_gunleri')
+    'karne_bilgisi', 'karneye_bak', 'mesaj_ilk_hali', 'duyuru_sayisi', 'kitapta_yerimi_hatirlamiyorum', 'hesap_durumum', 'haftanin_gunleri', 'kod_bekleyenler')
   and not exists (select 1 from test.islem where cagri like '%public.' || p.proname || '(%');

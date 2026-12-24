@@ -45,9 +45,10 @@ Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici 
 | `migrations/…900_mesaj_ve_kitap` | Yanıt sözü, geri çekme, ek, duyuru, kitap testleri ve bunların erişim kuralları |
 | `migrations/…1000_veli_dogrulama` | Veli kodu, numara doğrulama, yedek kod, kısıtlı veli hesabı |
 | `migrations/…1100_haftalik_gunler` | Haftalık çalışma günleri |
+| `migrations/…1200_ogrenci_kodu` | Öğrencinin kurum kodu: koç, öğrencinin adına giremez |
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
 | `test/01` | Bütün tablolar x bütün kişiler |
-| `test/02` - `12` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler |
+| `test/02` - `13` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu |
 
 Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` listesine satır ekler. Eklemezse test kalır. Yeni tablo ve işlem kendiliğinden kapalı başlar.
 
@@ -79,6 +80,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 3. Kısıtı yedek kod ya da kurumun araması kaldırır. Veli `beni_ara` der, ekranında 4 haneli sayı çıkar; yönetici sayıyı sorup `arama_dogrula` ile yazar. Yönetici sayıyı göremez.
 4. "Ben değiştirmedim" veliyi kısıtlıya döndürür ve yöneticiye düşer. Yönetici `hesabi_koru` ile içeridekini çıkarır; hesap yeni bağlantı ve yeni kurum koduyla açılır.
 5. Öğrencide kısıt yoktur, bildirimler ve yedek kod aynıdır.
+6. Öğrenciye giden **her** bağlantı, ilk giriş ve şifre yenileme, kurumun kodunu ister. Koç `davet_uret` ile bağlantıyı gönderir; yönetici `kod_bekleyenler` listesinden `ogrenci_kodu_ver` çağırır ve kodu öğrencinin kendisine söyler: `yuz_yuze` (görüntülü görüşme de olur) ya da `veli_telefonu` (numara önceden doğrulanmış olmalı). Nasıl verdiği kayda geçer. Koç yeni bağlantı üretirse kod düşer. Yedek kod ve açık kalan telefon koçtan geçmez, kod istemez.
 
 ## LGS konuları
 
@@ -105,7 +107,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 
 ## Bilerek bırakılanlar
 
-- **Koça güvenilen yer:** Koç artık veli yerine onay veremez, yazışamaz. Açık kalanlar: koç, öğrencinin bağlantısını kendisi açıp onun adına girebilir (öğrenci fark eder, engellenmez); velinin bağlantısını açan kişi özeti ve denemeleri görür, onayı geri alabilir. Yönetici koçla aynı kişiyse kurum araması korumaz. Var olan bir veliyi kardeşe bağlamayı koç hâlâ kendisi yapar.
+- **Koça güvenilen yer:** Koç artık veli yerine onay veremez, yazışamaz; kurum kodunu bilmediği için öğrencinin adına da giremez. Açık kalanlar: öğrenci kodu kendisi koça söylerse korumaz (ekran söylememesini yazar); velinin bağlantısını açan kişi özeti ve denemeleri görür, onayı geri alabilir. Yönetici koçla aynı kişiyse kurum araması ve kurum kodu korumaz. Var olan bir veliyi kardeşe bağlamayı koç hâlâ kendisi yapar.
 - Kısıtlı velinin randevusu ve duyuruları da kapalıdır. Tasarımda yazmıyordu; veli adına iş yapıldığı için kapatıldı.
 - Özetteki sayılar açılınca donmaz; koç geçmiş haftayı düzeltirse değişir.
 - Karnenin kendisini okuyan program, 3 konu önerisi ve gecikme uyarıları burada yok; burada yalnız kayıtları ve kuralları var. Günlük görev sınırı hesaplanır (`haftanin_gunleri`), ama aşan görev reddedilmez.

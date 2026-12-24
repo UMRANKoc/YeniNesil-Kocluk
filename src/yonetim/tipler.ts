@@ -44,6 +44,8 @@ export interface YonetimHesabi {
   sonraki?: PaketKaydi;
   teklif?: Teklif;
   /** Koçundan giriş bağlantısı istediğinden beri geçen saat. */
+  /** Öğrencinin giriş bağlantısı açık. bekliyor: kurum kodu daha vermedi. */
+  girisKodu?: 'bekliyor' | 'verildi';
   girisIstegi?: number;
   /** Veli: öğrencisi. */
   ogr?: string;
@@ -207,6 +209,8 @@ export interface KuralSayilari {
 export type YonetimIsi =
   | { tur: 'dosyaAc' | 'baglanti' | 'girisYenile' | 'oturumKapat' | 'davetIptal' | 'kapatmaIptal' | 'yenidenAc' | 'kes'; id: string }
   | { tur: 'veliArama'; id: string; ne: AramaIsi; sayi?: string }
+  /** Öğrencinin giriş kodu. Yönetici kendisine söyler: yüz yüze ya da velisinin kayıtlı numarasından. */
+  | { tur: 'ogrenciKodu'; id: string; nasil: 'yuz' | 'veli' }
   | { tur: 'hesapAc'; hesap: YeniHesap }
   | { tur: 'kocSec'; id: string; koc: string }
   | { tur: 'yenilemeYazildi' | 'kayitYenile'; id: string; paket: string }
@@ -234,6 +238,8 @@ export interface YonetimSonucu {
   veliLink?: string;
   /** Velinin ilk girişte yazacağı 6 haneli kod. Kurum verir, koç görmez. */
   veliKod?: string;
+  /** Öğrencinin giriş kodu. */
+  kod?: string;
   arama?: AramaSonucu['hal'];
   kul?: string;
   /** Açılan hesap. */

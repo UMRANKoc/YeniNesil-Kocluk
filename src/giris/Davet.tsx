@@ -6,7 +6,7 @@ import { Bag, Dugme, Ekran, HazirMesaj, kopyala, Kutu, useBildirim, useIslem } f
 import { yerineGit } from '../ortak/yol';
 import { servis, type Cihaz, type DavetDurumu, type DavetTuru } from '../servis';
 import { VeliBaglantisi } from './VeliSifre';
-import { Alan, cihazEksik, CihazSorusu, KodAlani, SifreAlani } from './alanlar';
+import { cihazEksik, CihazSorusu, KodAlani, SifreAlani } from './alanlar';
 
 const BAGLANTI_MESAJI = 'Hocam, giriş bağlantım çalışmıyor. Yenisini gönderir misiniz?';
 
@@ -162,43 +162,36 @@ function Aciliyor({ davet, tamam }: { davet: string; tamam: (d: Awaited<ReturnTy
   );
 }
 
-const DOGRULA: Record<Exclude<DavetTuru, 'veliYenileme'>, { adim: string; baslik: string; metin: string; bos: string; uymadi: string }> = {
-  ogrenci: { adim: 'Adım 2 / 3', baslik: 'Hoş geldin', metin: 'Bağlantının sana geldiğinden emin olalım.', bos: 'Adını ve soyadını yaz.', uymadi: 'Yazdığın ad bu bağlantıyla uyuşmadı. Bir daha bakar mısın?' },
-  yenileme: { adim: 'Adım 2 / 3', baslik: 'Yeni şifre belirle', metin: 'Bağlantının sana geldiğinden emin olalım.', bos: 'Kullanıcı adını yaz.', uymadi: 'Yazdığın kullanıcı adı bu bağlantıyla uyuşmadı. Bir daha bakar mısın?' },
-  veli: { adim: 'Adım 2 / 5', baslik: 'Hoş geldiniz', metin: 'Kurumunuzun size söylediği 6 haneli kodu yazın.', bos: 'Kod 6 haneli olmalı.', uymadi: 'Kod uymadı. Bir daha bakar mısınız?' },
+const DOGRULA: Record<Exclude<DavetTuru, 'veliYenileme'>, { adim: string; baslik: string; metin: string; bos: string; uymadi: string; yok: string }> = {
+  ogrenci: { adim: 'Adım 2 / 3', baslik: 'Hoş geldin', metin: 'Kurumunun sana söylediği 6 haneli kodu yaz.', bos: 'Kod 6 haneli olmalı.', uymadi: 'Kod uymadı. Bir daha bakar mısın?', yok: 'Kodun daha hazır değil. Kurumundan iste, sonra aynı bağlantıyı yeniden aç.' },
+  yenileme: { adim: 'Adım 2 / 3', baslik: 'Yeni şifre belirle', metin: 'Kurumunun sana söylediği 6 haneli kodu yaz.', bos: 'Kod 6 haneli olmalı.', uymadi: 'Kod uymadı. Bir daha bakar mısın?', yok: 'Kodun daha hazır değil. Kurumundan iste, sonra aynı bağlantıyı yeniden aç.' },
+  veli: { adim: 'Adım 2 / 5', baslik: 'Hoş geldiniz', metin: 'Kurumunuzun size söylediği 6 haneli kodu yazın.', bos: 'Kod 6 haneli olmalı.', uymadi: 'Kod uymadı. Bir daha bakar mısınız?', yok: 'Kodunuz daha hazır değil. Kurumunuz sizi arayıp söyleyecek. Sonra aynı bağlantıyı yeniden açın.' },
 };
 
 function Dogrula({ davet, tur, tamam, kapandi, degil }: { davet: string; tur: Exclude<DavetTuru, 'veliYenileme'>; tamam: (k: Kimlik) => void; kapandi: () => void; degil: () => void }) {
   const [yazilan, setYazilan] = useState('');
   const is = useIslem(tur === 'veli');
-  const [bildirim, bildir] = useBildirim();
   const M = DOGRULA[tur];
   const yaz = (v: string) => { setYazilan(v); is.temizle(); };
 
   function gonder() {
-    if (tur === 'veli' ? yazilan.length < 6 : !yazilan.trim()) return is.uyar(M.bos);
+    if (yazilan.length < 6) return is.uyar(M.bos);
     is.calistir(
       () => servis.davetDogrula(davet, yazilan),
-      (s) => (s.tur === 'tamam' ? tamam(s) : s.tur === 'kapandi' ? kapandi() : is.uyar(M.uymadi)),
+      (s) => (s.tur === 'tamam' ? tamam(s) : s.tur === 'kapandi' ? kapandi() : is.uyar(s.tur === 'kodBekliyor' ? M.yok : M.uymadi)),
     );
   }
 
   return (
-    <Ekran adim={M.adim} baslik={M.baslik} metin={M.metin} uyari={is.uyari} bildirim={bildirim}>
+    <Ekran adim={M.adim} baslik={M.baslik} metin={M.metin} uyari={is.uyari}>
       <form noValidate onSubmit={(e) => { e.preventDefault(); gonder(); }}>
-        {tur === 'veli' ? (
-          <KodAlani deger={yazilan} yaz={yaz} />
-        ) : tur === 'yenileme' ? (
-          <Alan id="ad" ad="Kullanıcı adın" autoComplete="username" deger={yazilan} yaz={yaz} />
-        ) : (
-          <Alan id="isim" ad="Adın ve soyadın" autoComplete="name" autoCapitalize="words" deger={yazilan} yaz={yaz} />
-        )}
+        <KodAlani deger={yazilan} yaz={yaz} />
         <div className="dugmeler">
           <Dugme type="submit" kapali={is.mesgul}>{is.mesgul ? 'Kontrol ediyoruz…' : is.tekrar ? 'Yeniden dene' : 'Devam et'}</Dugme>
           <Bag onClick={() => is.calistir(() => servis.davetKapat(davet), degil)}>Bu bağlantı bana ait değil</Bag>
         </div>
       </form>
-      {tur === 'yenileme' && <HazirMesaj bildir={bildir} mesaj="Hocam, kullanıcı adımı unuttum. Beni arayıp söyler misiniz?" ust="Kullanıcı adını unuttuysan koçuna yaz:" />}
+      {tur !== 'veli' && <Kutu baslik="Kodu kimseye söyleme">Koçuna da. Koçun kodu bilmez ve sana sormaz.</Kutu>}
     </Ekran>
   );
 }
@@ -253,8 +246,7 @@ function SifreBelirle({ davet, tur, kimlik, tamam }: { davet: string; tur: Davet
       uyari={is.uyari}
     >
       <form noValidate onSubmit={(e) => { e.preventDefault(); gonder(); }}>
-        {/* Yenilemede kullanıcı adı ekrana yazılmaz, bağlantı yanlış kişide olabilir. */}
-        {tur !== 'yenileme' && <p className="kullanici">Kullanıcı {siz ? 'adınız' : 'adın'}: <strong>{kimlik.kullaniciAdi}</strong></p>}
+        <p className="kullanici">Kullanıcı {siz ? 'adınız' : 'adın'}: <strong>{kimlik.kullaniciAdi}</strong></p>
         {/* Telefonun şifre kaydetme penceresi doğru adı görsün diye. */}
         <input type="text" name="username" autoComplete="username" value={kimlik.kullaniciAdi} readOnly hidden />
         <SifreAlani

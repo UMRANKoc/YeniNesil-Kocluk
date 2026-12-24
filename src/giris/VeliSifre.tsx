@@ -101,6 +101,7 @@ export function VeliBaglantisi({ davet, durum }: { davet: string; durum: DavetDu
             const s = await servis.davetDogrula(davet, ad);
             if (s.tur === 'tamam') return servis.sifreBelirle(davet, sifre);
             setUymadi(true);
+            // Velinin yenilemesinde kurum kodu istenmez.
             if (s.tur === 'uymadi') return `Kullanıcı adı uyuşmadı. ${s.kalan} deneme kaldı. Unuttuysanız durun, koçunuza sorun. Bağlantınız duruyor.`;
             setEkran('kapali');
             return null;

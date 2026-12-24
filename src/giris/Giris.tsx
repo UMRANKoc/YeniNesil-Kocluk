@@ -159,7 +159,7 @@ function Yardim({ ad, setAd, donus, tamam }: { ad: string; setAd: (v: string) =>
   return (
     <Ekran
       baslik="Koçundan yeni bağlantı iste"
-      metin="Yeni bağlantıyla şifreni yeniden belirlersin."
+      metin="Koçun bağlantıyı, kurumun 6 haneli bir kod verir. İkisiyle yeni şifreni belirlersin."
       uyari={is.uyari}
       bildirim={bildirim}
     >
@@ -189,6 +189,7 @@ function IstekAlindi({ donus }: { donus: () => void }) {
     >
       <Kutu baslik="Ne zaman yanıt gelir?">Hafta içi 24 saat içinde. Yeniden istemene gerek yok.</Kutu>
       <Kutu baslik="Bağlantı nereye gelir?">Koçunda kayıtlı numarana.</Kutu>
+      <Kutu baslik="Kodu kim verir?">Kurumun. Yüz yüze ya da velinin telefonundan söyler. Koçun bu kodu bilmez.</Kutu>
       <Dugme bos onClick={donus}>Girişe dön</Dugme>
       <HazirMesaj bildir={bildir} mesaj={YARDIM_MESAJI} ust="Acelen varsa koçuna yaz:" />
     </Ekran>

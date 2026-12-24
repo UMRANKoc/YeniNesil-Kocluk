@@ -219,12 +219,13 @@ select test.olur('yönetici aramada sorun görmez', $$select public.arama_kapat(
 select test.sahne();
 select test.deger('... bu tek başına kısıtı kaldırmaz', $$select test.kisitli('sevgi')::text$$, 'true');
 
--- Öğrencide kısıt yoktur
+-- Öğrencide kısıt yoktur, her bağlantı kurum kodu ister
 select test.ol('deniz');
 select test.yaz('koc', jeton) from public.davet_uret(test.k('elif'));
+select test.ol('yonetici');
+select test.yaz('okod', public.ogrenci_kodu_ver(test.k('elif'), 'yuz_yuze'));
 select test.sahne();
-select test.deger('kullanıcı adında 5 deneme var', $$select kalan::text from sunucu.davet_dogrula(test.al('koc'), 'yanlis')$$, '4');
-select sunucu.davet_dogrula(test.al('koc'), 'elif.n27'), test.bitir('elif', test.al('koc'), 'ozet-2');
+select sunucu.davet_dogrula(test.al('koc'), test.al('okod')), test.bitir('elif', test.al('koc'), 'ozet-2');
 select test.deger('öğrenci kısıtlanmaz', $$select test.kisitli('elif')::text$$, 'false');
 select test.olur('öğrenci "Ben değiştirmedim" der', $$select sunucu.degistirmedim(test.k('elif'))$$);
 select test.deger('... yine kısıtlanmaz', $$select test.kisitli('elif')::text$$, 'false');
@@ -242,8 +243,10 @@ update public.hesap set durum = 'acik' where id = test.k('elif');
 select test.ol('deniz');
 select public.ogrenci_reddet(test.k('elif'));
 select test.yaz('koc', jeton) from public.davet_uret(test.k('elif'));
+select test.ol('yonetici');
+select test.yaz('okod', public.ogrenci_kodu_ver(test.k('elif'), 'yuz_yuze'));
 select test.sahne();
-select sunucu.davet_dogrula(test.al('koc'), 'Elif Naz Nalbant');
+select sunucu.davet_dogrula(test.al('koc'), test.al('okod'));
 select test.deger('hesap baştan verilir', $$select test.bitir('elif', test.al('koc'), 'ozet-3')$$, 'bitti');
 select test.deger('... önceki sahibinin yedek kodu işlemez', $$select sunucu.yedek_kod_dogrula('elif.n27', test.al('kod'))$$, null);
 select test.yaz('kod', sunucu.yedek_kod_uret(test.k('elif')));

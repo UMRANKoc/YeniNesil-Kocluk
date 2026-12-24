@@ -10,6 +10,7 @@ LGS ve YKS öğrencileri için koçluk sitesinin ilk hâli. Önce telefon için 
 - Öğrencinin Bugün ekranı: dershaneye giden ve gitmeyen iki hâliyle
 - Koçun ana ekranı: “Bugün kime bakmalıyım”, telefonda ve bilgisayarda
 - “Bu haftan nasıl?”: öğrenci dershane, az çalışacağı ve çalışamayacağı günleri söyler, her hafta tek kartla onaylar, Haftam'dan değiştirir; görevler yeni günlere kendiliğinden yerleşir
+- Öğrencinin bağlantısını koç gönderir, 6 haneli kodunu kurum söyler: ikisini tek kişi bilmez, koç öğrencinin adına giremez
 - Velinin şifre yenilemesi: yedek kodla kendisi, açık kalan telefonundan ya da gelen bağlantıyla. Yedek kodsuz yenilenen hesapta yazışma ve randevu, kurum arayıp ekrandaki sayıyı doğrulayana dek kapalıdır
 - Koçun haftalık programı: öneriyle açılır, koç düzeltip gönderir
 - Koçun video kampları: bitiş tarihi haftadaki boş görev yerinden hesaplanır, videolar programın önerisine girer

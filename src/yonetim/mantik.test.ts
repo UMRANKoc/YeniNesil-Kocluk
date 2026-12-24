@@ -29,8 +29,21 @@ it('para, ay, iş günü ve program yılı', () => {
 });
 
 it('ana ekranda önem sırası', () => {
-  expect(isler(V).map((x) => x.id)).toEqual(['mert', 'kerem', 'istekler', 'ada', 'toprak', 'fen7', 'fiil']);
-  expect(isler(yap(V, { tur: 'girisYenile', id: 'mert' }))[0].id).toBe('kerem');
+  expect(isler(V).map((x) => x.id)).toEqual(['mert', 'toprak', 'kerem', 'istekler', 'ada', 'toprak', 'fen7', 'fiil']);
+  expect(isler(yap(V, { tur: 'girisYenile', id: 'mert' }))[0].id).toBe('toprak');
+});
+
+it('öğrencinin kodu ancak bağlantıdan sonra çıkar, yeni bağlantı eskisini düşürür', () => {
+  const kod = (v: YonetimVerisi, id: string, nasil: 'yuz' | 'veli' = 'yuz') => yonet(v, { tur: 'ogrenciKodu', id, nasil }, ortam);
+  expect(olmaz(V, { tur: 'ogrenciKodu', id: 'elif', nasil: 'yuz' })).toMatch(/^Önce öğrenciye/);
+  expect(olmaz(V, { tur: 'ogrenciKodu', id: 'sevgi', nasil: 'yuz' })).toMatch(/^Önce öğrenciye/);
+  const { veri, sonuc } = kod(yap(V, { tur: 'baglanti', id: 'elif' }), 'elif', 'veli');
+  expect(sonuc.kod).toMatch(/^\d{6}$/);
+  expect(veri.kayit[0].yazi).toBe('giriş kodu verildi, velisinin numarasından');
+  expect(isler(veri).some((x) => x.id === 'elif')).toBe(false);
+  expect(isler(yap(veri, { tur: 'baglanti', id: 'elif' })).find((x) => x.id === 'elif')?.ac).toBe('kod');
+  const velisiz = { ...V, hesaplar: V.hesaplar.filter((h) => h.ogr !== 'toprak') };
+  expect(olmaz(velisiz, { tur: 'ogrenciKodu', id: 'toprak', nasil: 'veli' })).toMatch(/^Velisinin/);
 });
 
 it('taslak yayındaki fiyatı değiştirmez, tarihli fiyat kayıtlıyı etkilemez', () => {
@@ -65,7 +78,7 @@ it('yazılı söz korunur, zamdan önce yenileyen bugünkü fiyatı öder', () =
   expect(yenilemeTeklifi(V, bul(V, 'toprak')!, 'donem')).toMatchObject({ fiyat: 13500, son: '2027-01-22' });
   expect(yenilemeTeklifi(V, bul(V, 'elif')!, 'donem')).toMatchObject({ fiyat: 13500, son: '2027-01-31' });
   const yazildi = yap(V, { tur: 'yenilemeYazildi', id: 'toprak', paket: 'donem' });
-  expect(isler(yazildi).some((x) => x.id === 'toprak')).toBe(false);
+  expect(isler(yazildi).some((x) => x.id === 'toprak' && x.ac === 'yenile')).toBe(false);
   const v = yap({ ...yazildi, paketler: zam.paketler }, { tur: 'kayitYenile', id: 'toprak', paket: 'donem' });
   expect([bul(v, 'toprak')!.kayit!.ucret, bul(v, 'toprak')!.sonraki]).toMatchObject([12000, { ucret: 13500, bas: '2027-01-22', bit: '2027-06-22' }]);
 });
@@ -76,7 +89,7 @@ it('hesap açılınca veli de açılır, söz taşınır, istek kapanır', () =>
   const { veri, sonuc } = yonet(zam, { tur: 'hesapAc', hesap: h }, ortam);
   const [o, a] = veri.hesaplar.slice(-2);
   expect(o).toMatchObject({ kul: 'ececinar.s27', kayit: { ucret: 13500, bit: '2027-05-24' } });
-  expect([a.tur, a.ogr, veri.istekler[2].durum, kayitli(veri, 'donem'), !!sonuc.veliLink]).toEqual(['veli', o.id, 'Kapandı', 5, true]);
+  expect([a.tur, a.ogr, veri.istekler[2].durum, kayitli(veri, 'donem'), !!sonuc.veliLink, sonuc.link]).toEqual(['veli', o.id, 'Kapandı', 5, true, undefined]);
   const ac = (f: object) => olmaz(V, { tur: 'hesapAc', hesap: { ...h, istek: undefined, ...f } });
   expect(ac({ kocu: 'burcu' })).toBe('Koçunu seç.');
   expect(ac({ paket: undefined })).toMatch(/^Paketini/);
