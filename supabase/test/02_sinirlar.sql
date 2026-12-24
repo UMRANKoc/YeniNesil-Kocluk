@@ -90,13 +90,13 @@ select test.ret('öğrenci koç onayını yazamaz', $$update public.ogrenci set 
 select test.ret('öğrenci hesap kapatamaz', $$select public.hesap_kapat(test.k('kerem'))$$);
 select test.ret('öğrenci bağlantı üretemez', $$select * from public.davet_uret(test.k('kerem'))$$);
 select test.ret('öğrenci deneme saatini erteleyemez', $$update public.deneme set veliye_acik_at = now() + interval '1 year'$$);
-select test.ret('öğrenci denemeyi saklı ekleyemez', $$insert into public.deneme (ogrenci_id, sablon_id, ad, tarih, veliye_acik_at) values (test.k('elif'), test.n('sablon'), 'x', current_date, now() + interval '1 year')$$);
+select test.ret('öğrenci denemeyi saklı ekleyemez', $$insert into public.deneme (ogrenci_id, sablon_id, ad, tarih, veliye_acik_at) values (test.k('elif'), test.n('sablon'), 'x', gizli.bugun(), now() + interval '1 year')$$);
 select test.ret('öğrenci denemeyi silemez', $$update public.deneme set silindi_at = now()$$);
 select test.ret('öğrenci veliye açılmış neti değiştiremez', $$update public.deneme_ders set dogru = 20, yanlis = 0, bos = 0 where deneme_id = test.n('eski_deneme')$$);
 select test.olur('öğrenci yeni denemesini düzeltir', $$update public.deneme_ders set dogru = 15, bos = 2 where deneme_id = test.n('yeni_deneme')$$);
-select test.olur('öğrenci deneme girer', $$select public.deneme_kaydet(test.k('elif'), test.n('sablon'), 'Üçüncü deneme', current_date, jsonb_build_array(jsonb_build_object('ders_id', test.n('ders'), 'dogru', 10, 'yanlis', 5, 'bos', 5)))$$);
-select test.ret('öğrenci başkasına deneme giremez', $$select public.deneme_kaydet(test.k('kerem'), test.n('sablon'), 'x', current_date, jsonb_build_array(jsonb_build_object('ders_id', test.n('ders'), 'dogru', 10, 'yanlis', 5, 'bos', 5)))$$);
-select test.ret('soru sayısı tutmayan deneme girilemez', $$select public.deneme_kaydet(test.k('elif'), test.n('sablon'), 'x', current_date, jsonb_build_array(jsonb_build_object('ders_id', test.n('ders'), 'dogru', 10, 'yanlis', 5, 'bos', 6)))$$);
+select test.olur('öğrenci deneme girer', $$select public.deneme_kaydet(test.k('elif'), test.n('sablon'), 'Üçüncü deneme', gizli.bugun(), jsonb_build_array(jsonb_build_object('ders_id', test.n('ders'), 'dogru', 10, 'yanlis', 5, 'bos', 5)))$$);
+select test.ret('öğrenci başkasına deneme giremez', $$select public.deneme_kaydet(test.k('kerem'), test.n('sablon'), 'x', gizli.bugun(), jsonb_build_array(jsonb_build_object('ders_id', test.n('ders'), 'dogru', 10, 'yanlis', 5, 'bos', 5)))$$);
+select test.ret('soru sayısı tutmayan deneme girilemez', $$select public.deneme_kaydet(test.k('elif'), test.n('sablon'), 'x', gizli.bugun(), jsonb_build_array(jsonb_build_object('ders_id', test.n('ders'), 'dogru', 10, 'yanlis', 5, 'bos', 6)))$$);
 select test.ret('öğrenci koçun baktığını yazamaz', $$update public.baslangic_yaniti set koc_bakti_at = now()$$);
 select test.olur('izin varken yoklama gider', $$insert into public.yoklama (ogrenci_id, hafta_basi, uyku, stres, odak, motivasyon) values (test.k('elif'), test.hafta(0), 1, 2, 3, 4)$$);
 select test.olur('öğrenci yeni denemesini veliyle paylaşır', $$select public.deneme_paylas(test.n('yeni_deneme'))$$);

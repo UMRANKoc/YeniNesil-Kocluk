@@ -39,8 +39,8 @@ insert into test.islem values
   ($$select public.baslangic_bakildi(test.k('elif'))$$,                 '{elif,kerem,sevgi,mine}'),
   ($$select public.program_gonder(test.n('taslak'))$$,                  '{elif,sevgi,mine}'),
   ($$select public.program_geri_al(test.n('gonderilmis'))$$,            '{elif,sevgi,mine}'),
-  ($$select public.gorev_devret(test.n('gorev'), current_date + 1)$$,   '{elif,sevgi,mine}'),
-  ($$select public.deneme_kaydet(test.k('elif'), test.n('sablon'), 'x', current_date, '[]')$$, '{kerem,sevgi,mine}'),
+  ($$select public.gorev_devret(test.n('gorev'), gizli.bugun() + 1)$$,   '{elif,sevgi,mine}'),
+  ($$select public.deneme_kaydet(test.k('elif'), test.n('sablon'), 'x', gizli.bugun(), '[]')$$, '{kerem,sevgi,mine}'),
   ($$select public.yazisma_ac(test.k('elif'))$$,                        '{kerem,nur,mine,yonetici}'),
   ($$select public.yazisma_ac(test.k('elif'), test.k('hakan'))$$,       '{kerem,nur,deniz,mine,yonetici}'),
   ($$select public.yazisma_ac(null)$$,                                  '{elif,sevgi,deniz,yonetici}'),
@@ -72,7 +72,7 @@ select test.yetkisiz('ikinci adımsız koç yapamaz: ' || cagri, cagri) from tes
 select test.ol('mine');
 select test.satir('başka koç bekleyen yoklamayı görmez', $$select 1 from public.yoklama_bekleyen() where ogrenci_id in (test.k('elif'), test.k('kerem'))$$, 0);
 select test.satir('koç kendi öğrencilerinin bekleyen yoklamasını görür', 'select 1 from public.yoklama_bekleyen()', 2);
-select test.satir('başka koç özeti göremez', $$select 1 from public.veli_haftalik_ozet(test.k('elif'), date_trunc('week', current_date)::date)$$, 0);
+select test.satir('başka koç özeti göremez', $$select 1 from public.veli_haftalik_ozet(test.k('elif'), date_trunc('week', gizli.bugun())::date)$$, 0);
 select test.ol('yonetici');
 select test.satir('yönetici bekleyen yoklamayı görmez', 'select 1 from public.yoklama_bekleyen()', 0);
 select test.ol('kerem');

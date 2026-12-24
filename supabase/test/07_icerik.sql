@@ -76,3 +76,35 @@ select test.sahne();
 select test.satir('alınan saat dolu', 'select 1 from public.uygun_saat where dolu', 1);
 delete from auth.users where id = test.k('kerem');
 select test.satir('öğrenci silinince saat boşalır', 'select 1 from public.uygun_saat where dolu', 0);
+
+-- Kişi satırı görür ama değiştiremez. Hiçbir iş kuralı araya girmesin diye değer aynı bırakılır.
+create function test.degismez(p_ad text, p_sql text) returns text language plpgsql as $$
+declare n int;
+begin
+  begin
+    execute p_sql;
+    get diagnostics n = row_count;
+    raise exception using errcode = 'TT001';
+  exception
+    when insufficient_privilege then n := 0;
+    when sqlstate 'TT001' then null;
+  end;
+  return test.sonuc(p_ad, n = 0, n || ' satır');
+end $$;
+grant execute on function test.degismez(text, text) to authenticated;
+select test.ol('toprak');
+select test.degismez('öğrenci gördüğünü değiştiremez: ' || t, format('update public.%I set %I = %I', t, s, s))
+from (values ('calisma_gunu', 'blok'), ('dershane_dersi', 'sira'), ('konu_takvimi', 'hafta_basi'), ('ogrenci_kamp', 'hiz'),
+  ('ogrenci_kitap', 'durum'), ('haftalik_program', 'aciklama'), ('program_gunu', 'tur'), ('gorev', 'sira'),
+  ('deneme', 'ad'), ('konusma_istegi', 'kapandi_at'), ('veri_talebi', 'sonuclandi_at'), ('koc_aciklamasi', 'govde'),
+  ('yazisma', 'yanit_gerekmiyor_at'), ('randevu', 'baglanti'), ('ogrenci', 'hedef'), ('hesap', 'ad')) x (t, s);
+select test.degismez('öğrenci açılmış denemenin yanlış nedenini değiştiremez', $$update public.deneme_yanlis_nedeni set neden = neden where deneme_id = (select id from public.deneme where ad = 'Eski deneme')$$);
+select test.degismez('öğrenci koçun okuma saatini değiştiremez', 'update public.mesaj_okundu set okundu_at = okundu_at');
+select test.ol('mine');
+select test.degismez('koç öğrencinin izleme kaydını değiştiremez', 'update public.video_ilerleme set izlenen_yuzde = izlenen_yuzde');
+select test.sahne();
+insert into test.kisi (ad, rol, id) select 'taslak', 'program', id from public.haftalik_program where ogrenci_id = test.k('toprak') and gonderildi_at is null;
+select test.ol('mine');
+select test.olur('koç programı gönderir', $$select public.program_gonder(test.k('taslak'))$$);
+select test.ol('hakan');
+select test.satir('gönderilen plan veliye açılır', $$select 1 from public.veli_haftalik_plan(test.k('toprak'), date_trunc('week', gizli.bugun())::date + 7)$$, 3);

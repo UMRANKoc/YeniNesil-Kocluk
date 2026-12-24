@@ -18,7 +18,7 @@ grant execute on all functions in schema test to anon, authenticated;
 
 -- 1. Hafta içinde olan biten veliye yansımaz.
 select test.ol('sevgi');
-create temp table plan_once as select * from public.veli_haftalik_plan(test.k('elif'), date_trunc('week', current_date)::date);
+create temp table plan_once as select * from public.veli_haftalik_plan(test.k('elif'), date_trunc('week', gizli.bugun())::date);
 select test.satir('veli planı görür', 'select 1 from plan_once', 3);
 select test.sahne();
 insert into public.gorev (program_id, ogrenci_id, gun, tur, ders_id, baslik, soru_sayisi, sure_dk, neden, onceki_id, devir_sayisi)
@@ -26,12 +26,12 @@ select program_id, ogrenci_id, gun, tur, ders_id, 'Kalan 5 soru', 5, 10, neden, 
 update public.gorev set silindi_at = now() where id = test.n('suren_2');
 select test.ol('sevgi');
 select test.satir('devredilen ve silinen iş veli planını değiştirmez',
-  $$(select * from public.veli_haftalik_plan(test.k('elif'), date_trunc('week', current_date)::date) except select * from plan_once)
-    union all (select * from plan_once except select * from public.veli_haftalik_plan(test.k('elif'), date_trunc('week', current_date)::date))$$, 0);
-select test.deger('özetteki sayı da değişmez', $$select planlanan::text from public.veli_haftalik_ozet(test.k('elif'), date_trunc('week', current_date)::date)$$, '3');
-select test.deger('özet veliye pazartesi 18.00 açılır', $$select to_char(acilis at time zone 'Europe/Istanbul', 'ID HH24:MI') from public.veli_haftalik_ozet(test.k('elif'), date_trunc('week', current_date)::date)$$, '1 18:00');
+  $$(select * from public.veli_haftalik_plan(test.k('elif'), date_trunc('week', gizli.bugun())::date) except select * from plan_once)
+    union all (select * from plan_once except select * from public.veli_haftalik_plan(test.k('elif'), date_trunc('week', gizli.bugun())::date))$$, 0);
+select test.deger('özetteki sayı da değişmez', $$select planlanan::text from public.veli_haftalik_ozet(test.k('elif'), date_trunc('week', gizli.bugun())::date)$$, '3');
+select test.deger('özet veliye pazartesi 18.00 açılır', $$select to_char(acilis at time zone 'Europe/Istanbul', 'ID HH24:MI') from public.veli_haftalik_ozet(test.k('elif'), date_trunc('week', gizli.bugun())::date)$$, '1 18:00');
 select test.ol('elif');
-select test.deger('öğrenciye 08.00 açılır', $$select to_char(acilis at time zone 'Europe/Istanbul', 'ID HH24:MI') from public.veli_haftalik_ozet(test.k('elif'), date_trunc('week', current_date)::date)$$, '1 08:00');
+select test.deger('öğrenciye 08.00 açılır', $$select to_char(acilis at time zone 'Europe/Istanbul', 'ID HH24:MI') from public.veli_haftalik_ozet(test.k('elif'), date_trunc('week', gizli.bugun())::date)$$, '1 08:00');
 select test.sahne();
 select test.deger('açıklama gündüz 3 saat sonra', $$select to_char(gizli.veliye_acilis('2026-12-21 10:00+03') at time zone 'Europe/Istanbul', 'DD HH24:MI')$$, '21 13:00');
 select test.deger('akşam yazılan sabaha kalır', $$select to_char(gizli.veliye_acilis('2026-12-21 17:30+03') at time zone 'Europe/Istanbul', 'DD HH24:MI')$$, '22 08:00');
@@ -42,7 +42,7 @@ update public.koc_aciklamasi set govde = 'Eskisi düzeltildi' where govde = 'Esk
 update public.haftalik_program set aciklama = 'Yeni gerekçe' where id = test.n('bugun_hafta');
 select test.ol('sevgi');
 select test.satir('yeni ve düzeltilen açıklama veliye hemen gitmez', 'select 1 from public.koc_aciklamasi', 0);
-select test.deger('düzeltilen hafta gerekçesi veliye hemen gitmez', $$select aciklama from public.veli_haftalik_ozet(test.k('elif'), date_trunc('week', current_date)::date)$$, null);
+select test.deger('düzeltilen hafta gerekçesi veliye hemen gitmez', $$select aciklama from public.veli_haftalik_ozet(test.k('elif'), date_trunc('week', gizli.bugun())::date)$$, null);
 select test.ol('elif');
 select test.satir('öğrenci veliden önce okur', 'select 1 from public.koc_aciklamasi', 3);
 
@@ -61,7 +61,7 @@ select test.ret('öğrenci deneme dersini silemez', $$delete from public.deneme_
 select test.yetkisiz('öğrenci derssiz deneme ekleyemez', $$insert into public.deneme (ogrenci_id, sablon_id, ad, tarih) select ogrenci_id, sablon_id, 'x', tarih from public.deneme limit 1$$);
 select test.ret('açılmış denemenin dersi silinemez', $$delete from public.deneme_ders where deneme_id = test.n('eski_deneme')$$);
 select test.yetkisiz('açılmış denemeye eksik eklenemez', $$insert into public.deneme_eksigi select deneme_id, ogrenci_id, (select id from public.konu k where k.id <> konu_id limit 1) from public.deneme_eksigi where deneme_id = test.n('eski_deneme')$$);
-select test.ret('ileri tarihli deneme girilemez', $$select public.deneme_kaydet(test.k('elif'), (select sablon_id from public.deneme limit 1), 'x', current_date + 5, '[]')$$);
+select test.ret('ileri tarihli deneme girilemez', $$select public.deneme_kaydet(test.k('elif'), (select sablon_id from public.deneme limit 1), 'x', gizli.bugun() + 5, '[]')$$);
 select test.ol('sevgi');
 select test.yetkisiz('veli, var olan bekleyen denemede de genel hata alır', $$insert into public.deneme_ders values (test.n('yeni_deneme'), test.k('elif'), (select id from public.ders where sinav = 'LGS' limit 1), 99, 0, 0)$$);
 select test.yetkisiz('... olmayan denemede aynı hatayı', $$insert into public.deneme_ders values (gen_random_uuid(), test.k('elif'), (select id from public.ders where sinav = 'LGS' limit 1), 99, 0, 0)$$);

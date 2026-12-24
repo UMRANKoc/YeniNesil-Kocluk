@@ -32,7 +32,7 @@ for f in "$kok"/test/[0-9]*.sql; do
   i=$((i + 1))
   "$bin/createdb" -U supabase_admin -T kocluk "t$i"
   echo "# $(basename "$f")" | tee -a "$cikti"
-  calistir postgres "t$i" "$f" 2>&1 | sed "/^$/d" | tee -a "$cikti"
+  calistir postgres "t$i" "$f" 2>&1 | sed -E '/^[tf|]*$/d' | tee -a "$cikti"
 done
 
 gecen="$(grep -c '^tamam' "$cikti" || true)"
