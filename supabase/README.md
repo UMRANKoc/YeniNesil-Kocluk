@@ -35,10 +35,17 @@ Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici 
 | `migrations/…500_sunucu` | Hesap açma, davet, giriş beklemesi. Yalnız sunucu çağırır |
 | `migrations/…600_islemler` | Ekranların çağırdığı işlemler |
 | `migrations/…700_yetkiler` | **Bütün erişim kuralları** |
+| `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
 | `test/01` | Bütün tablolar x bütün kişiler |
-| `test/02` - `07` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik |
+| `test/02` - `08` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi |
 
 Yeni tablo ekleyen, `700_yetkiler` gibi izin ve kural yazar, `test/01` listesine satır ekler. Eklemezse test kalır. Yeni tablo ve işlem kendiliğinden kapalı başlar.
+
+## LGS konuları
+
+2027 LGS için 6 dersin konuları (2018 programı) ve 2028 için Maarif'in 7 ve 8. sınıf temaları. Hepsi onaysız girer; öğrenci ve veli, öğretmen onaylayana kadar görmez. Üst konu ve alt konu ayrı ayrı onaylanır: üst konusu onaysız kalan alt konu tek başına görünür.
+
+`kaynak` sütununda MEB kazanım kodu ve bağlantısı yazar. Bakılan MEB tablolarında ayrıca geçmeyen alt konular orada belli edilir. Eski ve yeni program arasındaki eşleme (`konu_esleme`) boştur, öğretmen kararı ister.
 
 ## Kurarken
 
