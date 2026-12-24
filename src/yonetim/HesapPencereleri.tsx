@@ -32,7 +32,7 @@ export function HesapPenceresi(x: HesapProps) {
     return (
       <PanelPenceresi {...ortak} dip="Bu görüntüleme kaydedildi. Koçun özel notu ve yoklama yanıtları yöneticiye kapalı.">
         {h.kapanacak && !h.kapali && <p className="uyari">{g(h.kapanacak)} günü kapanacak. Neden: {h.neden}. Öğrenciye ve veliye haber verilir.</p>}
-        {h.kapali && <p className="uyari">Kapalı. Verileri duruyor. {g(silmeGunu(h, v.tarih))} günü silmek için sana sorulur.</p>}
+        {h.kapali && <p className="uyari">Kapalı.{h.neden && ` Neden: ${h.neden}.`} Verileri duruyor. {g(silmeGunu(h, v.tarih))} günü silmek için sana sorulur.</p>}
         <Bilgiler satirlar={[
           ['Koçu', `${bul(v, h.kocu)?.ad ?? 'Yok'}${h.gecici ? ', geçici' : ''}`], ['Program', programAdi(h.sinif!, v.tarih)], ['Kullanıcı adı', h.kul],
           ['Velisi', veli ? `${veli.ad}, ${telYaz(veli.tel)}` : 'Eklenmedi'],

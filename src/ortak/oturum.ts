@@ -61,11 +61,11 @@ function kapat(haber?: CikisHaberi) {
   servis.cikisYap().catch(() => {});
 }
 
-export interface CikisHaberi { an: string; yol: YenilemeYolu; islem: string }
+export interface CikisHaberi { an: string; yol: YenilemeYolu; islem: string; ogrenci?: boolean }
 /** Şifre başka yerden değişti: oturum kapanır, giriş ekranı nedenini söyler. */
 export const cikisHaberi = (h: CikisHaberi) => kapat(h);
 /** Sunucu oturumu kapattı. Şifre değiştiyse giriş ekranı söyler. */
-oturumBitince((n) => simdiki && kapat(n));
+oturumBitince((n) => simdiki && kapat(n && { ...n, ogrenci: simdiki.rol === 'ogrenci' }));
 export const cikisOku = () => gecici.oku<CikisHaberi>('cikis');
 export const cikisSil = () => gecici.sil('cikis');
 

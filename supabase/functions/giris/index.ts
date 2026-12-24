@@ -257,6 +257,9 @@ const ISLER: Record<string, (i: Istek) => Promise<unknown>> = {
     // Hukukçunun onayladığı metin yayınlanmadan onay alınmaz.
     if (!p_metin) throw new Error('Yayında onay metni yok');
     await vt('veli_onayla', { p_jeton: metin(govde, 'davet'), p_metin });
+    // Yoklama ayrı izindir. Verilmezse ya da metni yayında değilse hesap yine açılır.
+    const p_yoklama = govde.yoklama === true && (await vt<string | null>('son_metin', { p_tur: 'yoklama' }));
+    if (p_yoklama) await vt('veli_onayla', { p_jeton: metin(govde, 'davet'), p_metin: p_yoklama });
     return {};
   },
 

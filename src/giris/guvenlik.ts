@@ -81,3 +81,6 @@ export const yedekYaz = (v: string) => (v.toLocaleUpperCase('tr').replace(/İ/g,
 export const YEDEK_BOY = 14;
 /** Okurken karışan harf ve sayılar (0/O, 1/I/L) yoktur. */
 export const YEDEK_HARF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+/** Velinin yoklama izninden önce okuduğu açıklama. */
+export const YOKLAMA_IZNI = 'Çocuğunuz haftada bir uykusunu, stresini, odağını ve isteğini 1 ile 10 arasında yazar. Yanıtları yalnız koçu okur, siz görmezsiniz.';

@@ -76,9 +76,12 @@ describe('yönetim paneli', () => {
 
     cik();
     expect(await servis.davetDogrula(davet(s.veliLink), s.veliKod!)).toMatchObject({ tur: 'tamam', ogrenciAdi: 'Can' });
-    await servis.veliOnayla(davet(s.veliLink));
-    const veli = await servis.sifreBelirle(davet(s.veliLink), SIFRE);
+    await servis.veliOnayla(davet(s.veliLink), true);
+    const veli = (await servis.sifreBelirle(davet(s.veliLink), SIFRE))!;
     expect(veli).toMatchObject({ rol: 'veli' });
+    const izin = { ad: 'Can', hesap: true, yoklama: true, yoklamaHazir: true };
+    expect(await servis.veliIzinleri(veli)).toMatchObject([izin]);
+    expect(await servis.veliIzniYaz(veli, ogrenci, 'yoklama', false)).toMatchObject([{ ...izin, yoklama: false }]);
 
     ben = await gir('yonetici');
     const { link } = await yap({ tur: 'baglanti', id: ogrenci });
@@ -86,7 +89,25 @@ describe('yönetim paneli', () => {
     const { kod } = await yap({ tur: 'ogrenciKodu', id: ogrenci, nasil: 'yuz' });
     cik();
     expect(await servis.davetDogrula(davet(link), kod!)).toMatchObject({ tur: 'tamam', kullaniciAdi: 'can.o27' });
-    expect(await servis.sifreBelirle(davet(link), SIFRE)).toMatchObject({ rol: 'ogrenci' });
+    const can = (await servis.sifreBelirle(davet(link), SIFRE))!;
+    expect(can).toMatchObject({ rol: 'ogrenci' });
+    // Onayını geri alan velinin çocuğu giremez, veli yeniden onaylayınca kurum açar.
+    cik();
+    const g = await servis.girisYap(veli.kullaniciAdi, SIFRE);
+    if (g.tur !== 'tamam') throw new Error('veli giremedi');
+    expect(await servis.veliIzniYaz(g.hesap, ogrenci, 'hesap', false)).toMatchObject([{ hesap: false, kapali: true }]);
+    cik();
+    expect(await servis.girisYap(can.kullaniciAdi, SIFRE)).toMatchObject({ tur: 'uymadi' });
+    ben = await gir('yonetici');
+    v = await servis.yonetimVerisi(ben);
+    expect(bul(v, ogrenci)).toMatchObject({ kapali: v.tarih, neden: 'Veli onayını geri aldı' });
+    expect(await servis.yonetimIsi(ben, { tur: 'yenidenAc', id: ogrenci })).toMatchObject({ hal: 'red', neden: expect.stringContaining('Veli onayı') });
+    const g2 = await servis.girisYap(veli.kullaniciAdi, SIFRE);
+    if (g2.tur !== 'tamam') throw new Error('veli giremedi');
+    await servis.veliIzniYaz(g2.hesap, ogrenci, 'hesap', true);
+    ben = await gir('yonetici');
+    await yap({ tur: 'yenidenAc', id: ogrenci });
+    expect(bul(v, ogrenci)!.kapali).toBeUndefined();
   });
 
   it('yeni koç kendi doğrulamasını kurar, girişi yenilenince yeniden kurar', async () => {

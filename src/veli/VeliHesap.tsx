@@ -1,12 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { SifreAlani } from '../giris/alanlar';
 import { useBekleme } from '../giris/bekleme';
+import { YOKLAMA_IZNI } from '../giris/guvenlik';
 import { YeniSifre } from '../giris/YeniSifre';
+import { iyelik } from '../ortak/metin';
 import { cikisHaberi, oturumDeposu, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, Ekran, Kutu, useIslem } from '../ortak/parcalar';
 import { useCevrimdisi } from '../ortak/useCevrimdisi';
 import { git, yerineGit } from '../ortak/yol';
-import { servis, UlasilamadiHatasi, type VeliHesabi, type VeliHesapSonucu } from '../servis';
+import { servis, UlasilamadiHatasi, type VeliHesabi, type VeliHesapSonucu, type VeliIzni } from '../servis';
 import { VeliMenusu } from './VeliMenusu';
 
 const Baglam = createContext<VeliHesabi | null>(null);
@@ -55,7 +57,7 @@ export function VeliKapisi({ oturum, yol, children }: { oturum: Oturum; yol: str
   if (h?.istek && h.istek !== gorulen)
     return <IstekSorusu oturum={oturum} gordum={() => { depo.yaz('gorulen-istek', h.istek!); setGorulen(h.istek!); }} kapat={() => yaz('istemedim').then(() => setIstemedi(true))} />;
 
-  const ozel = /^(sifre-yenilendi|arama|yedek-kod|hesabim)$/.test(yol);
+  const ozel = /^(sifre-yenilendi|arama|yedek-kod|hesabim|izinler)$/.test(yol);
   if (ozel && !h)
     return <Ekran baslik="Açılıyor…">{hata && <><p>Şu an açamadık.</p><Dugme onClick={yenile}>Yeniden deneyin</Dugme></>}</Ekran>;
   if (h?.acildi) return <Acildi gordum={() => yaz('acildiGordum')} />;
@@ -63,6 +65,7 @@ export function VeliKapisi({ oturum, yol, children }: { oturum: Oturum; yol: str
   if (h && yol === 'arama') return h.kisitli ? <Arama h={h} hata={hata} yenile={yenile} ara={() => yaz('aramaIste')} /> : <Tamam />;
   if (h && yol === 'yedek-kod') return h.kisitli ? <Kisitli h={h} ara={() => yaz('aramaIste')} /> : <YedekKod oturum={oturum} var={!!h.yedek} />;
   if (h && yol === 'hesabim') return <Hesabim oturum={oturum} h={h} />;
+  if (h && yol === 'izinler') return <Izinler oturum={oturum} kisitli={!!h.kisitli} />;
   if (h?.kisitli && /^(mesajlar|randevu)/.test(yol)) return <Kapali h={h} bolum={yol === 'randevu' ? 3 : 2} />;
   return <Baglam value={h}>{children}</Baglam>;
 }
@@ -219,8 +222,52 @@ const Hesabim = ({ oturum, h }: { oturum: Oturum; h: VeliHesabi }) => (
     <p className="kullanici">Kullanıcı adınız: <strong>{oturum.kullaniciAdi}</strong></p>
     <Kutu baslik="Yedek kod">{h.kisitli ? 'Kurumunuz sizi arayınca alabilirsiniz.' : h.yedek ? 'Yedek kodunuz var. Kaybettiyseniz yenisini alın.' : 'Yok. Alırsanız şifrenizi unutunca koçunuzu beklemezsiniz.'}</Kutu>
     {h.kisitli ? <Dugme onClick={() => yerineGit(h.sayi || h.bildirdi ? 'arama' : 'sifre-yenilendi')}>{h.sayi ? 'Sayımı göster' : 'Yazışmayı ve randevuyu aç'}</Dugme> : <Dugme bos onClick={() => yerineGit('yedek-kod')}>{h.yedek ? 'Yeni yedek kod al' : 'Yedek kod al'}</Dugme>}
+    <Kutu baslik="İzinleriniz">Çocuğunuzun hesabı ve haftalık yoklama için verdiğiniz izinler.</Kutu>
+    <Dugme bos onClick={() => yerineGit('izinler')}>İzinlerime bak</Dugme>
   </Ekran>
 );
+
+/** Kısıtlı hesapta izin geri alınabilir, yenisi verilemez. */
+function Izinler({ oturum, kisitli }: { oturum: Oturum; kisitli: boolean }) {
+  const [liste, setListe] = useState<VeliIzni[]>();
+  const [soru, setSoru] = useState<VeliIzni>();
+  const is = useIslem(true);
+  const oku = () => is.calistir(() => servis.veliIzinleri(oturum), setListe);
+  useEffect(() => void oku(), []);
+  const yaz = (c: VeliIzni, tur: 'hesap' | 'yoklama', ver: boolean) => is.calistir(() => servis.veliIzniYaz(oturum, c.id, tur, ver), (l) => { setListe(l); setSoru(undefined); });
+  const geri = () => yerineGit('hesabim');
+
+  if (!liste) return <Ekran baslik="İzinleriniz" geri={geri} uyari={is.uyari}>{is.tekrar ? <Dugme onClick={oku}>Yeniden deneyin</Dugme> : <p>Açılıyor…</p>}</Ekran>;
+  if (soru)
+    return (
+      <Ekran key="soru" baslik={`${iyelik(soru.ad)} hesabı kapansın mı?`} metin="Onayınızı geri alınca hemen kapanır." uyari={is.uyari}>
+        <Kutu baslik="Ne olur?">Çocuğunuz giriş yapamaz, koçu yeni program gönderemez.</Kutu>
+        <Kutu baslik="Ne silinmez?">Programı, denemeleri ve yazışmaları durur. Silinmesini de istiyorsanız kurumunuza söyleyin.</Kutu>
+        <div className="dugmeler">
+          <Dugme kapali={is.mesgul} onClick={() => yaz(soru, 'hesap', false)}>Evet, onayımı geri al</Dugme>
+          <Dugme bos onClick={() => { is.temizle(); setSoru(undefined); }}>Vazgeç</Dugme>
+        </div>
+      </Ekran>
+    );
+  const ver = (c: VeliIzni, tur: 'hesap' | 'yoklama', yazi: string) => !kisitli && <Dugme bos kapali={is.mesgul} onClick={() => yaz(c, tur, true)}>{yazi}</Dugme>;
+  return (
+    <Ekran key="liste" baslik="İzinleriniz" geri={geri} uyari={is.uyari}>
+      {!liste.length && <p>Sizin onayınızı bekleyen ya da onayınızla açılmış bir hesap yok.</p>}
+      {kisitli && liste.length > 0 && <Kutu baslik="Şimdilik yeni izin veremezsiniz">Kurumunuz sizi arayınca açılır. Verdiğiniz izni şimdi de geri alabilirsiniz.</Kutu>}
+      {liste.map((c) => (
+        <section key={c.id} className="izin" aria-label={c.ad}>
+          <h2>{c.ad}</h2>
+          <h3>Hesap</h3>
+          <p>{!c.hesap ? 'Onayınızı geri aldınız. Hesap kapalı.' : c.kapali ? 'Onayınız var. Hesap kapalı, kurumunuz yeniden açabilir.' : 'Onayınız var, hesap açık.'}</p>
+          {c.hesap ? <Bag onClick={() => { is.temizle(); setSoru(c); }}>Onayımı geri al</Bag> : ver(c, 'hesap', 'Yeniden onaylıyorum')}
+          <h3>Haftalık yoklama</h3>
+          <p>{c.yoklama ? 'İzniniz var.' : 'İzniniz yok, çocuğunuza sorulmaz.'} {YOKLAMA_IZNI}</p>
+          {c.yoklama ? <Bag onClick={() => yaz(c, 'yoklama', false)}>İzni geri al</Bag> : c.yoklamaHazir ? ver(c, 'yoklama', 'İzin ver') : <p>İzin metni hazırlanıyor.</p>}
+        </section>
+      ))}
+    </Ekran>
+  );
+}
 
 /** Özetin en üstünde durur. */
 export function KisitKarti() {

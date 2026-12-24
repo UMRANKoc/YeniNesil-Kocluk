@@ -59,6 +59,17 @@ export interface VeliHesabi {
   acildi?: boolean;
 }
 
+export interface VeliIzni {
+  id: string;
+  ad: string;
+  hesap: boolean;
+  /** İzin yeniden verildi ama hesabı daha kurum açmadı ya da izin yok. */
+  kapali: boolean;
+  yoklama: boolean;
+  /** Yoklama izninin metni yayında. */
+  yoklamaHazir: boolean;
+}
+
 /** cikis: şifre başka yerden değişti, bu oturum kapanır. */
 export type VeliHesapSonucu = { tur: 'tamam'; hesap: VeliHesabi } | { tur: 'cikis'; an: string; yol: YenilemeYolu; islem: string };
 
@@ -1204,6 +1215,10 @@ export interface Servis {
   sifreBildir(kimden: { islem: string } | { davet: string }): Promise<void>;
   veliHesabi(hesap: Hesap): Promise<VeliHesapSonucu>;
   veliHesapYaz(hesap: Hesap, is: 'aramaIste' | 'istemedim' | 'acildiGordum'): Promise<VeliHesapSonucu>;
+  /** Velinin verdiği izinler, çocuk çocuk. */
+  veliIzinleri(hesap: Hesap): Promise<VeliIzni[]>;
+  /** Hesap izni geri alınınca öğrencinin hesabı hemen kapanır. */
+  veliIzniYaz(hesap: Hesap, cocuk: string, tur: 'hesap' | 'yoklama', ver: boolean): Promise<VeliIzni[]>;
   /** Kod yalnız burada, bir kez döner. Yenisi alınınca eskisi geçersizdir. */
   yedekKodAl(hesap: Hesap, sifre: string): Promise<{ tur: 'tamam'; kod: string } | { tur: 'uymadi' } | { tur: 'bekle'; bekleme: Bekleme }>;
   cikisYap(): Promise<void>;
@@ -1212,7 +1227,8 @@ export interface Servis {
   /** Öğrenci ve ilk kez giren veli, kurumun verdiği 6 haneli kodu yazar; koç bu kodu bilmez. Şifresini yenileyen veli kullanıcı adını yazar. */
   davetDogrula(davet: string, yazilan: string): Promise<DogrulamaSonucu>;
   davetKapat(davet: string): Promise<void>;
-  veliOnayla(davet: string): Promise<void>;
+  /** yoklama: haftalık yoklamaya da izin verdi. Hesap için gerekmez. */
+  veliOnayla(davet: string, yoklama: boolean): Promise<void>;
   /** Bağlantı burada kullanılmış sayılır. null: koç hesabı, girişi ikinci adımla yapar. */
   sifreBelirle(davet: string, sifre: string): Promise<Hesap | null>;
 
