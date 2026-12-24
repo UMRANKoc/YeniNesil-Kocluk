@@ -1,5 +1,7 @@
 // Yönetim panelinin verisi ve işleri. Kurallar mantik.ts içinde, sunucu da aynısını uygular.
 
+import type { AramaIsi, AramaSonucu } from '../giris/guvenlik';
+
 export type HesapTuru = 'yonetici' | 'koc' | 'ogrenci' | 'veli';
 
 /** Kayıt gününde kilitlenir, paket değişse de değişmez. */
@@ -45,6 +47,10 @@ export interface YonetimHesabi {
   girisIstegi?: number;
   /** Veli: öğrencisi. */
   ogr?: string;
+  /** Veli: dogrula: aranmayı bekliyor. bildirim: "Ben değiştirmedim" dedi. istemedim: şifre isteği kendisinin değilmiş. */
+  arama?: 'dogrula' | 'bildirim' | 'istemedim';
+  /** Şifresi iptal, yeni bağlantı gerekiyor. */
+  korundu?: boolean;
   davet?: boolean;
   kapali?: string;
   kapanacak?: string;
@@ -200,6 +206,7 @@ export interface KuralSayilari {
 
 export type YonetimIsi =
   | { tur: 'dosyaAc' | 'baglanti' | 'girisYenile' | 'oturumKapat' | 'davetIptal' | 'kapatmaIptal' | 'yenidenAc' | 'kes'; id: string }
+  | { tur: 'veliArama'; id: string; ne: AramaIsi; sayi?: string }
   | { tur: 'hesapAc'; hesap: YeniHesap }
   | { tur: 'kocSec'; id: string; koc: string }
   | { tur: 'yenilemeYazildi' | 'kayitYenile'; id: string; paket: string }
@@ -225,6 +232,9 @@ export interface YonetimSonucu {
   geriAlinir?: boolean;
   link?: string;
   veliLink?: string;
+  /** Velinin ilk girişte yazacağı 6 haneli kod. Kurum verir, koç görmez. */
+  veliKod?: string;
+  arama?: AramaSonucu['hal'];
   kul?: string;
   /** Açılan hesap. */
   id?: string;

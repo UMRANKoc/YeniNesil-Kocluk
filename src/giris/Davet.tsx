@@ -4,7 +4,8 @@ import { EN_AZ_SIFRE, iyelik, kolayTahmin, ORNEK_SIFRE, uzunluk } from '../ortak
 import { oturumAc } from '../ortak/oturum';
 import { Bag, Dugme, Ekran, HazirMesaj, kopyala, Kutu, useBildirim, useIslem } from '../ortak/parcalar';
 import { yerineGit } from '../ortak/yol';
-import { servis, type Cihaz, type DavetTuru } from '../servis';
+import { servis, type Cihaz, type DavetDurumu, type DavetTuru } from '../servis';
+import { VeliBaglantisi } from './VeliSifre';
 import { Alan, cihazEksik, CihazSorusu, KodAlani, SifreAlani } from './alanlar';
 
 const BAGLANTI_MESAJI = 'Hocam, giriş bağlantım çalışmıyor. Yenisini gönderir misiniz?';
@@ -14,6 +15,7 @@ type Adim =
   | { ekran: 'aciliyor' | 'tarayici' | 'dogrula' | 'dolmus' | 'kullanilmis' }
   | { ekran: 'kapandi'; yanlis: boolean }
   | { ekran: 'bilgi' | 'onay' | 'ret' | 'sifre'; kimlik: Kimlik }
+  | { ekran: 'veliYenileme'; durum: DavetDurumu['durum'] }
   | { ekran: 'hazir' };
 
 /** Koçun gönderdiği tek kullanımlık bağlantı: ilk giriş, veli onayı, şifre yenileme. */
@@ -31,10 +33,12 @@ export function Davet({ davet }: { davet: string }) {
           davet={davet}
           tamam={(d) => {
             setTur(d.tur);
-            setAdim(d.durum === 'gecerli' ? { ekran: 'tarayici' } : d.durum === 'kapali' ? { ekran: 'kapandi', yanlis: true } : { ekran: d.durum });
+            setAdim(d.tur === 'veliYenileme' ? { ekran: 'veliYenileme', durum: d.durum } : d.durum === 'gecerli' ? { ekran: 'tarayici' } : d.durum === 'kapali' ? { ekran: 'kapandi', yanlis: true } : { ekran: d.durum });
           }}
         />
       );
+
+    case 'veliYenileme': return <VeliBaglantisi davet={davet} durum={adim.durum} />;
 
     case 'tarayici':
       return (
@@ -69,7 +73,7 @@ export function Davet({ davet }: { davet: string }) {
       return (
         <Dogrula
           davet={davet}
-          tur={tur}
+          tur={tur as Exclude<DavetTuru, 'veliYenileme'>}
           tamam={(kimlik) => setAdim({ ekran: siz ? 'bilgi' : 'sifre', kimlik })}
           kapandi={kapandi}
           degil={() => setAdim({ ekran: 'kapandi', yanlis: false })}
@@ -158,13 +162,13 @@ function Aciliyor({ davet, tamam }: { davet: string; tamam: (d: Awaited<ReturnTy
   );
 }
 
-const DOGRULA = {
+const DOGRULA: Record<Exclude<DavetTuru, 'veliYenileme'>, { adim: string; baslik: string; metin: string; bos: string; uymadi: string }> = {
   ogrenci: { adim: 'Adım 2 / 3', baslik: 'Hoş geldin', metin: 'Bağlantının sana geldiğinden emin olalım.', bos: 'Adını ve soyadını yaz.', uymadi: 'Yazdığın ad bu bağlantıyla uyuşmadı. Bir daha bakar mısın?' },
   yenileme: { adim: 'Adım 2 / 3', baslik: 'Yeni şifre belirle', metin: 'Bağlantının sana geldiğinden emin olalım.', bos: 'Kullanıcı adını yaz.', uymadi: 'Yazdığın kullanıcı adı bu bağlantıyla uyuşmadı. Bir daha bakar mısın?' },
-  veli: { adim: 'Adım 2 / 5', baslik: 'Hoş geldiniz', metin: 'Koçunuzun size verdiği 6 haneli kodu yazın.', bos: 'Kod 6 haneli olmalı.', uymadi: 'Kod uymadı. Bir daha bakar mısınız?' },
+  veli: { adim: 'Adım 2 / 5', baslik: 'Hoş geldiniz', metin: 'Kurumunuzun size söylediği 6 haneli kodu yazın.', bos: 'Kod 6 haneli olmalı.', uymadi: 'Kod uymadı. Bir daha bakar mısınız?' },
 };
 
-function Dogrula({ davet, tur, tamam, kapandi, degil }: { davet: string; tur: DavetTuru; tamam: (k: Kimlik) => void; kapandi: () => void; degil: () => void }) {
+function Dogrula({ davet, tur, tamam, kapandi, degil }: { davet: string; tur: Exclude<DavetTuru, 'veliYenileme'>; tamam: (k: Kimlik) => void; kapandi: () => void; degil: () => void }) {
   const [yazilan, setYazilan] = useState('');
   const is = useIslem(tur === 'veli');
   const [bildirim, bildir] = useBildirim();
@@ -290,6 +294,6 @@ const VeliHazir = () => (
     <Kutu baslik="Görürsünüz">Haftalık özet, denemeler ve koçla yazışmanız. Yeni deneme 24 saat sonra açılır.</Kutu>
     <Kutu baslik="Göstermiyoruz">Günlük işaretler, giriş saatleri, koçun özel notu ve çocuğunuzun koçla yazışması.</Kutu>
     <Kutu baslik="Neden?">Sürekli izlenmek kaygıyı artırır. Çocuğunuz bu sınırı bilirse koçuna daha açık yazar.</Kutu>
-    <Dugme onClick={() => yerineGit('')}>Anladım</Dugme>
+    <Dugme onClick={() => yerineGit('yedek-kod')}>Anladım</Dugme>
   </Ekran>
 );

@@ -10,6 +10,7 @@ LGS ve YKS öğrencileri için koçluk sitesinin ilk hâli. Önce telefon için 
 - Öğrencinin Bugün ekranı: dershaneye giden ve gitmeyen iki hâliyle
 - Koçun ana ekranı: “Bugün kime bakmalıyım”, telefonda ve bilgisayarda
 - “Bu haftan nasıl?”: öğrenci dershane, az çalışacağı ve çalışamayacağı günleri söyler, her hafta tek kartla onaylar, Haftam'dan değiştirir; görevler yeni günlere kendiliğinden yerleşir
+- Velinin şifre yenilemesi: yedek kodla kendisi, açık kalan telefonundan ya da gelen bağlantıyla. Yedek kodsuz yenilenen hesapta yazışma ve randevu, kurum arayıp ekrandaki sayıyı doğrulayana dek kapalıdır
 - Koçun haftalık programı: öneriyle açılır, koç düzeltip gönderir
 - Koçun video kampları: bitiş tarihi haftadaki boş görev yerinden hesaplanır, videolar programın önerisine girer
 - Öğrencinin kitapları ve koçun kitap kontrolü: sıradaki test, bekleyen sonuç, plan azaltma, kütüphane ve kitap onayı
@@ -71,5 +72,6 @@ Giriş ekranının altındaki **Örnek hesaplar** (`#/deneme`) bütün hâlleri 
    Boş saati ilk alan alır; aynı yere iki kişi düşmemesini sunucu tek işlemde sağlar. Konu, görüşme notu, koçun daveti ve “rahat konuşamıyorum” veliye hiç gönderilmez. Koçun değişikliği karşıya bir dakika sonra bildirilir. Meet ya da Zoom bağlantısı, hatırlatma ve “yer açıldı” bildirimi sunucudan gelir; 18 yaş altıyla görüntülü görüşmeyi önce hukukçu onaylar.
    Yönetim panelinde her işin yetkisini, doğrulama kodunu ve işlem kaydını sunucu denetler; kayıt değiştirilemez, kaydı tutulamayan öğrenci dosyası açılmaz. Fiyatı kapalı paketin fiyatı ziyaretçiye hiç gönderilmez. Koçun özel notu ve yoklama yanıtları yöneticiye gönderilmez. Tarihe kurulan fiyat, kapanacak hesap, sıradaki kayıt, 30 günlük çöp kutusu ve 90 günlük bilgi isteği her gün sunucuda işlenir. Dinî bayramlar her yıl elle girilir. Paketler, fiyatlar, iade koşulu ve 2027 sınav sayıları örnektir.
    Öğrencinin yanıtı ile koçun “Bu hafta farklı”sı aynı kayda yazılır, son yazan geçerlidir. Görevleri sunucu taşır, tarayıcıdaki kural yalnız hemen göstermek içindir. Çarşamba bildirimi sunucudan gider.
+   Velinin kısıtlı hesabını, arama sayısını ve yedek kodu sunucu denetler: kod geri çözülemez saklanır, sayı yöneticiye ve cihazın belleğine yazılmaz, kısıt satır kuralında uygulanır. Şifre değişince eski oturumlar sunucuda kapanır.
    YouTube'dan video bilgisi sunucuda alınır. Yayından önce YouTube'un 18 yaş altı ve toplam izleme süresi kuralları kontrol edilir.
 4. Veli onayı ve aydınlatma metinlerini önce hukukçu onaylar. Metne öğrencinin günleri ve dershane bilgisi eklenir.

@@ -17,12 +17,24 @@ export function DenemeSayfasi() {
   const ogrenci = (id: string) => gir(id, 'normal', '', () => denemeAyari.haftaSil(id));
   const ilkHafta = (id: string) => gir(id, 'normal', '', () => denemeAyari.ilkHaftaAc(id));
   const haftaKarti = (id: string, gunler?: GunHali[]) => gir(id, 'normal', '', () => denemeAyari.haftaKartiAc(id, gunler));
+  /** Şifre yenileme hâlleri. Oturum eski sürümle açılırsa "Şifreniz değişti" çıkar. */
+  const guven = (kim: string, hal: Parameters<typeof denemeAyari.guvenKur>[0], yol = '', cihaz: 'ben' | 'ortak' = 'ben') => () => {
+    gir(kim, 'normal', yol)();
+    const surum = denemeAyari.guvenKur(hal);
+    if (kim === 'sevgi.v27') oturumAc({ kullaniciAdi: kim, rol: 'veli', surum }, cihaz);
+  };
+  const cikis = (hal: Parameters<typeof denemeAyari.guvenKur>[0], yol: string) => () => {
+    denemeAyari.guvenKur(hal);
+    oturumKapat();
+    git(yol)();
+  };
   const MEZUN: GunHali[] = ['calisir', 'calisir', 'az', 'calisir', 'calisir', 'calisir', 'dinlenme'];
   const DERSSIZ: GunHali[] = ['calisir', 'calisir', 'calisir', 'calisir', 'calisir', 'calisir', 'dinlenme'];
   const ZOR: GunHali[] = ['calisamaz', 'calisamaz', 'calisir', 'calisamaz', 'calisamaz', 'calisir', 'dinlenme'];
   const gir = (kullaniciAdi: string, hal: DenemeHali = 'normal', yol = '', once?: () => void, mesajHali?: MesajHali) => () => {
     once?.();
     denemeAyari.halSec(hal);
+    denemeAyari.guvenKur();
     denemeAyari.mesajSifirla(mesajHali);
     denemeAyari.randevuSifirla(randevuHali);
     randevuHali = undefined;
@@ -238,8 +250,29 @@ export function DenemeSayfasi() {
           ['Kullanılmış bağlantı', git('davet/kullanilmis')],
         ]}
       />
+      <Liste
+        baslik="Velinin şifre yenilemesi"
+        liste={[
+          ['Veli şifresini unuttu', cikis(undefined, 'sifre-yenile')],
+          ['Gelen yenileme bağlantısı', cikis('istek', 'davet/veli-yenileme')],
+          ['Açık kalan telefon', guven('sevgi.v27', 'istek')],
+          ['Açık kalan ortak cihaz', guven('sevgi.v27', 'istek', '', 'ortak')],
+          ['Bağlantıyla yeniledi, hesap kısıtlı', guven('sevgi.v27', 'kisitli', 'sifre-yenilendi')],
+          ['Aranmayı bekliyor', guven('sevgi.v27', 'aranacak')],
+          ['Kurum aradı, hesap açıldı', guven('sevgi.v27', 'acildi')],
+          ['Şifre başka yerden değişti', guven('sevgi.v27', 'degisti')],
+          ['Yedek kod', guven('sevgi.v27', undefined, 'yedek-kod')],
+          ['Veli bağlantısının süresi dolmuş', cikis(undefined, 'davet/veli-dolmus')],
+          ['Veli bağlantısı kullanılmış', cikis('kisitli', 'davet/veli-kullanilmis')],
+          ['Koç: velinin bağlantı isteği', guven('deniz.koc', 'istek')],
+          ['Koç: bağlantı gerekmedi', guven('deniz.koc', 'cihaz')],
+          ['Yönetici: veli aranacak', guven('selin.yonetim', 'aranacak')],
+          ['Yönetici: “Ben değiştirmedim”', guven('selin.yonetim', 'bildirdi')],
+          ['Yönetici: “Ben istemedim”', guven('selin.yonetim', 'istemedi')],
+        ]}
+      />
       <Kutu baslik="Ne yazmalı?">
-        Öğrenci adı: Elif Naz Nalbant. Kullanıcı adları: elif.n27, kerem.a27, sevgi.v27 ve derya.v27 (veli), deniz.koc (koç). Şifre: 15 karakter ve üstü ne yazarsan olur, kendi şifreni yazma. Kod: 000000 dışında 6 rakam.
+        Öğrenci adı: Elif Naz Nalbant. Kullanıcı adları: elif.n27, kerem.a27, sevgi.v27 ve derya.v27 (veli), deniz.koc (koç). Şifre: 15 karakter ve üstü ne yazarsan olur, kendi şifreni yazma. Kod: 000000 dışında 6 rakam. Velinin yedek kodu: 12 harf ya da rakam. Velinin arama sayısı: 4821.
       </Kutu>
       <Liste
         baslik="Bugün ekranının diğer hâlleri"

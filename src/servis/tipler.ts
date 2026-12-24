@@ -13,6 +13,8 @@ export type Cihaz = 'ben' | 'ortak';
 export interface Hesap {
   kullaniciAdi: string;
   rol: Rol;
+  /** Oturum açılırkenki şifre sürümü. Şifre değişince eski oturumlar kapanır. */
+  surum?: number;
 }
 
 export interface Bekleme {
@@ -24,12 +26,35 @@ export interface Bekleme {
 export type GirisSonucu =
   | { tur: 'tamam'; hesap: Hesap }
   | { tur: 'kod'; islem: string }
+  /** Eski şifresini yazdı. Yalnız onu bilene söylenir. */
+  | { tur: 'eski'; an: string; islem: string }
   | { tur: 'uymadi' }
   | { tur: 'bekle'; bekleme: Bekleme };
 
-export type KodSonucu = Exclude<GirisSonucu, { tur: 'kod' }>;
+export type KodSonucu = Exclude<GirisSonucu, { tur: 'kod' | 'eski' }>;
 
-export type DavetTuru = 'ogrenci' | 'veli' | 'yenileme';
+/** kod: yedek kod. cihaz: açık kalan telefonu. baglanti: koçun ya da kurumun gönderdiği. */
+export type YenilemeYolu = 'kod' | 'cihaz' | 'baglanti';
+
+/** Velinin kendi hesabı. kisitli: şifresi yedek kodsuz yenilendi, kurum daha aramadı. */
+export interface VeliHesabi {
+  hitap: string;
+  kisitli?: boolean;
+  /** Kurum arayınca okuyacağı sayı. */
+  sayi?: string;
+  /** "Ben değiştirmedim" dedi, kurum arayacak. */
+  bildirdi?: boolean;
+  /** Girişten istenen şifre yenileme, yanıt bekliyor. */
+  istek?: string;
+  yedek?: boolean;
+  /** Kısıt kalktı, veli daha görmedi. */
+  acildi?: boolean;
+}
+
+/** cikis: şifre başka yerden değişti, bu oturum kapanır. */
+export type VeliHesapSonucu = { tur: 'tamam'; hesap: VeliHesabi } | { tur: 'cikis'; an: string; yol: YenilemeYolu; islem: string };
+
+export type DavetTuru = 'ogrenci' | 'veli' | 'yenileme' | 'veliYenileme';
 
 /** Bağlantıyı açan kişi doğrulanana dek ad veya kullanıcı adı dönmez. */
 export type DavetDurumu =
@@ -37,7 +62,7 @@ export type DavetDurumu =
   | { durum: 'dolmus' | 'kullanilmis' | 'kapali'; tur: DavetTuru };
 
 export type DogrulamaSonucu =
-  | { tur: 'uymadi' }
+  | { tur: 'uymadi'; kalan: number }
   | { tur: 'kapandi' }
   | { tur: 'tamam'; kullaniciAdi: string; ogrenciAdi: string; hitap: string };
 
@@ -129,7 +154,9 @@ export interface KocSatiri {
     /** Dershane ya da çalışılamayan günler. Her düğme bir karar. */
     | { tur: 'hafta'; baslik: string; bilgi: string; kararlar: Secenek[] }
     /** Denemeler sayfasında yapılır. */
-    | { tur: 'karne' };
+    | { tur: 'karne' }
+    /** Veli yeni giriş bağlantısı istedi. yenilendi: başka yolla yeniledi, bağlantı gerekmiyor. */
+    | { tur: 'baglanti'; hitap: string; saat: string; yenilendi?: string; gecmis: string[] };
 }
 
 export interface Secenek {
@@ -1124,6 +1151,16 @@ export interface Servis {
   kodDogrula(islem: string, kod: string): Promise<KodSonucu>;
   /** Kullanıcı adı kayıtlı olmasa da aynı biçimde tamamlanır. */
   yeniBaglantiIste(kullaniciAdi: string): Promise<void>;
+  /** Velinin yedek kodu. Uyarsa şifre sifreYenile ile belirlenir. */
+  yedekKodGir(kullaniciAdi: string, kod: string): Promise<{ tur: 'tamam'; islem: string } | { tur: 'uymadi' } | { tur: 'bekle'; bekleme: Bekleme }>;
+  /** Yedek kodun işlemi ya da velinin açık kalan oturumu ile. */
+  sifreYenile(kimden: { islem: string } | { hesap: Hesap }, sifre: string): Promise<Hesap>;
+  /** "Ben değiştirmedim": hesabı kısıtlar, kurum arar. Koça gitmez. */
+  sifreBildir(kimden: { islem: string } | { davet: string }): Promise<void>;
+  veliHesabi(hesap: Hesap): Promise<VeliHesapSonucu>;
+  veliHesapYaz(hesap: Hesap, is: 'aramaIste' | 'istemedim' | 'acildiGordum'): Promise<VeliHesapSonucu>;
+  /** Kod yalnız burada, bir kez döner. Yenisi alınınca eskisi geçersizdir. */
+  yedekKodAl(hesap: Hesap, sifre: string): Promise<{ tur: 'tamam'; kod: string } | { tur: 'uymadi' } | { tur: 'bekle'; bekleme: Bekleme }>;
   cikisYap(): Promise<void>;
 
   davetOku(davet: string): Promise<DavetDurumu>;

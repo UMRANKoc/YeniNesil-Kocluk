@@ -13,7 +13,7 @@ import { IsPenceresi, IzinPenceresi, NotPenceresi, YoklamaPenceresi } from './Pe
 
 const KAYNAK: Kaynak<KocVerisi, KocIsareti> = { getir: servis.kocVerisi, gonder: servis.kocIsaretGonder };
 
-const DUGME = { ara: 'Ara', yanit: 'Yanıtla', plan: 'Kalanı planla', incele: 'Birlikte incele', onay: 'Bu öğrencim mi?', ilkHafta: 'Aç', hafta: 'Bak', karne: 'Karneye bak' };
+const DUGME = { ara: 'Ara', yanit: 'Yanıtla', plan: 'Kalanı planla', incele: 'Birlikte incele', onay: 'Bu öğrencim mi?', ilkHafta: 'Aç', hafta: 'Bak', karne: 'Karneye bak', baglanti: 'Bak' };
 const dugmeAdi = ({ satir, durum }: Is) => (durum.bekliyor ? 'Düzenle' : satir.is.tur === 'soru' ? satir.is.dugme : DUGME[satir.is.tur]);
 
 type Acik = { tur: 'is'; satir: KocSatiri } | { tur: 'not'; id: string } | { tur: 'yoklama' } | { tur: 'izin' };
