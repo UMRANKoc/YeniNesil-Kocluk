@@ -9,3 +9,19 @@ export function uzunTarih(tarih: string) {
   const al = (tur: string) => parca.find((p) => p.type === tur)?.value ?? '';
   return `${al('day')} ${al('month')} ${al('weekday')}`;
 }
+
+/** Verilen günden sonraki n. iş günü. Cumadan sonra pazartesi gelir. */
+export function isGunuSonra(tarih: string, n = 1) {
+  const d = new Date(tarih + 'T00:00:00Z');
+  while (n > 0) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() % 6) n--;
+  }
+  return d.toISOString().slice(0, 10);
+}
+
+/** Sıradaki iş günü yarınsa "Yarın", değilse "Pazartesi". */
+export const sonrakiGunAdi = (tarih: string) => (Date.parse(isGunuSonra(tarih)) - Date.parse(tarih) > 86_400_000 ? 'Pazartesi' : 'Yarın');
+
+/** "11.05" */
+export const saatYaz = (an = new Date()) => new Intl.DateTimeFormat('tr-TR', { timeZone: DILIM, hour: '2-digit', minute: '2-digit' }).format(an).replace(':', '.');

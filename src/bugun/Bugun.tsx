@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { oturumDeposu, oturumKapat, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, Ekran, Kutu, useBildirim } from '../ortak/parcalar';
+import { Pencere } from '../ortak/Pencere';
 import { bugunTarihi, uzunTarih } from '../ortak/tarih';
-import { DENEME, type BugunVerisi, type Gorev, type Isaret, type Isaretler, type Program } from '../servis';
+import { useGunluk, type Kaynak } from '../ortak/useGunluk';
+import { DENEME, servis, type BugunVerisi, type Gorev, type Isaret, type Isaretler, type Program } from '../servis';
 import { denemeAyari } from '../servis/deneme';
 import { durumYazisi, engel, ENGEL_YAZISI, gunSonu, gunuOzetle, sonucEksik } from './mantik';
-import { OlmadiPenceresi, Pencere, SonucPenceresi, VideoPenceresi } from './Pencere';
-import { useBugun } from './useBugun';
+import { OlmadiPenceresi, SonucPenceresi, VideoPenceresi } from './Pencereler';
+
+const KAYNAK: Kaynak<BugunVerisi, Isaret> = { getir: servis.bugunuGetir, gonder: servis.isaretGonder };
 
 const BILGI = {
   dinlenme: ['Bugün dinlenme günün.', 'Görev yok.'],
@@ -22,7 +25,7 @@ const MENU = [
 ];
 
 export function Bugun({ oturum }: { oturum: Oturum }) {
-  const b = useBugun(oturum);
+  const b = useGunluk(oturum, KAYNAK);
   const [bildirim, bildir] = useBildirim();
   const [cikis, setCikis] = useState(false);
   const { veri } = b;

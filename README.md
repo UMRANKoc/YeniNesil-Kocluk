@@ -8,6 +8,7 @@ LGS ve YKS öğrencileri için koçluk sitesinin ilk hâli. Önce telefon için 
 
 - Giriş: her gün giriş, öğrencinin ve velinin ilk girişi, şifre yenileme, koçun iki adımı, bütün hata hâlleri
 - Öğrencinin Bugün ekranı: dershaneye giden ve gitmeyen iki hâliyle
+- Koçun ana ekranı: “Bugün kime bakmalıyım”, telefonda ve bilgisayarda
 - İnternet yokken işaretleme; bağlanınca kendiliğinden gönderme
 
 Diğer ekranlar henüz yok, düğmeleri bunu söyler.
@@ -30,14 +31,15 @@ Giriş ekranının altındaki **Örnek hesaplar** (`#/deneme`) bütün hâlleri 
 | Yer | Ne var |
 |---|---|
 | `src/giris` | Giriş ekranları |
-| `src/bugun` | Bugün ekranı; kurallar `mantik.ts`, bekleyen işaretler `kuyruk.ts` |
+| `src/bugun` | Bugün ekranı; kurallar `mantik.ts` |
+| `src/koc` | Koçun ana ekranı; sıralama ve kapanma kuralları `mantik.ts` |
 | `src/servis` | Sunucuyla konuşan tek kapı |
-| `src/ortak` | Oturum, depo, metin ve ortak parçalar |
+| `src/ortak` | Oturum, depo, gönderilmeyi bekleyenler (`kuyruk.ts`), metin ve ortak parçalar |
 | `src/deneme` | Örnek hesaplar sayfası |
 
 ## Gerçek sunucu bağlanırken
 
 1. `src/servis/tipler.ts` içindeki `Servis` arayüzünü uygulayan yeni bir dosya yazılır.
 2. `src/servis/index.ts` onu kullanır ve `DENEME` `false` yapılır. Ekranlar değişmez.
-3. Şunlar tarayıcıda değil **sunucuda** denetlenmelidir: hesap türü, deneme sayısı ve bekleme, şifre kuralı, bağlantının 72 saat ve tek kullanım sınırı, veli onayı, oturum süresi, kimin hangi veriyi gördüğü.
+3. Şunlar tarayıcıda değil **sunucuda** denetlenmelidir: hesap türü, deneme sayısı ve bekleme, şifre kuralı, bağlantının 72 saat ve tek kullanım sınırı, veli onayı, oturum süresi, kimin hangi veriyi gördüğü, yoklama yanıtı açılmadan önceki doğrulama ve kimin baktığının kaydı.
 4. Veli onayı ve aydınlatma metinlerini önce hukukçu onaylar.

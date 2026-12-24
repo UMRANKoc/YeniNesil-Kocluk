@@ -2,6 +2,7 @@ import { Bugun } from './bugun/Bugun';
 import { DenemeSayfasi } from './deneme/DenemeSayfasi';
 import { Davet } from './giris/Davet';
 import { Giris } from './giris/Giris';
+import { Koc } from './koc/Koc';
 import { oturumKapat, useOturum } from './ortak/oturum';
 import { Dugme, Ekran } from './ortak/parcalar';
 import { useYol } from './ortak/yol';
@@ -16,10 +17,11 @@ export function App() {
   if (DENEME && yol === 'deneme') return <DenemeSayfasi />;
   if (!oturum) return <Giris />;
   if (oturum.rol === 'ogrenci') return <Bugun key={oturum.kullaniciAdi} oturum={oturum} />;
+  if (oturum.rol === 'koc') return <Koc key={oturum.kullaniciAdi} oturum={oturum} />;
   return (
     <Ekran
       baslik="Giriş tamam"
-      metin={oturum.rol === 'veli' ? 'Haftalık özet burada açılacak. Bu ekran henüz hazır değil.' : '“Bugün kime bakmalıyım?” burada açılacak. Bu ekran henüz hazır değil.'}
+      metin="Haftalık özet burada açılacak. Bu ekran henüz hazır değil."
     >
       <Dugme bos onClick={oturumKapat}>Çıkış yap</Dugme>
     </Ekran>

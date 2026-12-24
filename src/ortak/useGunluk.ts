@@ -1,21 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { oturumDeposu, type Oturum } from '../ortak/oturum';
-import { bugunTarihi } from '../ortak/tarih';
-import { servis, UlasilamadiHatasi, type BugunVerisi, type Isaret } from '../servis';
+import { UlasilamadiHatasi, type Hesap } from '../servis';
 import { kuyrugaEkle, kuyrukOku, kuyruktanCikar, kuyrukUygula } from './kuyruk';
+import { oturumDeposu, type Oturum } from './oturum';
+import { bugunTarihi } from './tarih';
 
 type Hal = 'yukleniyor' | 'hazir' | 'hata';
 
-/** Günün verisi. Son görülen program cihazda durur, internet yokken de açılır. */
-export function useBugun(oturum: Oturum) {
+export interface Kaynak<V, T> {
+  getir(hesap: Hesap): Promise<V>;
+  gonder(hesap: Hesap, tarih: string, id: string, isaret: T | null): Promise<void>;
+}
+
+/**
+ * Günün verisi ve üstüne yapılan işaretler. Son görülen cihazda durur, internet
+ * yokken de açılır. kaynak bileşenin dışında tanımlanmalıdır.
+ */
+export function useGunluk<T, V extends { tarih: string; isaretler: Record<string, T> }>(oturum: Oturum, kaynak: Kaynak<V, T>) {
   const depo = oturumDeposu(oturum);
   const [veri, setVeri] = useState(() => {
-    const v = depo.oku<BugunVerisi>('bugun');
+    const v = depo.oku<V>('bugun');
     return v?.tarih === bugunTarihi() ? v : null;
   });
   const [hal, setHal] = useState<Hal>(veri ? 'hazir' : 'yukleniyor');
   const [cevrimdisi, setCevrimdisi] = useState(!navigator.onLine);
-  const [kuyruk, setKuyruk] = useState(() => kuyrukOku(oturum.kullaniciAdi));
+  const [kuyruk, setKuyruk] = useState(() => kuyrukOku<T>(oturum));
   const [gonderilemedi, setGonderilemedi] = useState(false);
   const acik = useRef(true);
   const gonderiyor = useRef(false);
@@ -23,7 +31,7 @@ export function useBugun(oturum: Oturum) {
   const gonderilen = useRef(0);
   const veriRef = useRef(veri);
 
-  const veriYaz = useCallback((v: BugunVerisi) => {
+  const veriYaz = useCallback((v: V) => {
     veriRef.current = v;
     // Çıkış yapıldıktan sonra gelen yanıt cihaza yazılmaz.
     if (!acik.current) return;
@@ -35,13 +43,13 @@ export function useBugun(oturum: Oturum) {
     if (gonderiyor.current) return;
     gonderiyor.current = true;
     try {
-      for (let ilk; acik.current && (ilk = kuyrukOku(oturum.kullaniciAdi)[0]); ) {
-        await servis.isaretGonder(oturum, ilk.tarih, ilk.gorevId, ilk.isaret);
+      for (let ilk; acik.current && (ilk = kuyrukOku<T>(oturum)[0]); ) {
+        await kaynak.gonder(oturum, ilk.tarih, ilk.id, ilk.isaret);
         const v = veriRef.current;
         if (v?.tarih === ilk.tarih) veriYaz({ ...v, isaretler: kuyrukUygula(v.isaretler, [ilk], ilk.tarih) });
         gonderilen.current++;
-        kuyruktanCikar(oturum.kullaniciAdi, ilk);
-        setKuyruk(kuyrukOku(oturum.kullaniciAdi));
+        kuyruktanCikar(oturum, ilk);
+        setKuyruk(kuyrukOku<T>(oturum));
       }
       setGonderilemedi(false);
     } catch (e) {
@@ -50,7 +58,7 @@ export function useBugun(oturum: Oturum) {
     } finally {
       gonderiyor.current = false;
     }
-  }, [oturum, veriYaz]);
+  }, [kaynak, oturum, veriYaz]);
 
   const yenile = useCallback(async () => {
     const benim = ++istek.current;
@@ -62,12 +70,12 @@ export function useBugun(oturum: Oturum) {
     // Önce bekleyen işaretler gider, yoksa sunucudan eski hâl gelir.
     await gonder();
     try {
-      let v: BugunVerisi;
+      let v: V;
       let once: number;
       do {
         // Yanıt yoldayken işaret gönderildiyse gelen bilgi eskidir, yeniden istenir.
         once = gonderilen.current;
-        v = await servis.bugunuGetir(oturum);
+        v = await kaynak.getir(oturum);
         if (benim !== istek.current) return;
       } while (once !== gonderilen.current);
       veriYaz(v);
@@ -75,10 +83,10 @@ export function useBugun(oturum: Oturum) {
     } catch (e) {
       if (benim !== istek.current) return;
       if (!(e instanceof UlasilamadiHatasi)) console.error(e);
-      // Elde bugünün programı varsa öğrenci onunla sürdürür.
+      // Elde bugünün verisi varsa kişi onunla sürdürür.
       setHal(veriRef.current ? 'hazir' : 'hata');
     }
-  }, [gonder, oturum, veriYaz]);
+  }, [gonder, kaynak, oturum, veriYaz]);
 
   useEffect(() => {
     acik.current = true;
@@ -88,7 +96,7 @@ export function useBugun(oturum: Oturum) {
       void yenile();
     };
     const koptu = () => setCevrimdisi(true);
-    // Uygulama gün değiştikten sonra açılırsa yeni günün programı gelir.
+    // Uygulama gün değiştikten sonra açılırsa yeni günün verisi gelir.
     const gorundu = () => document.visibilityState === 'visible' && void yenile();
     window.addEventListener('online', baglandi);
     window.addEventListener('offline', koptu);
@@ -108,17 +116,17 @@ export function useBugun(oturum: Oturum) {
     return () => clearInterval(t);
   }, [gonderilemedi, cevrimdisi, gonder]);
 
-  const isaretle = useCallback((gorevId: string, isaret: Isaret | null) => {
+  const isaretle = useCallback((id: string, isaret: T | null) => {
     const v = veriRef.current;
     if (!v) return;
-    kuyrugaEkle(oturum.kullaniciAdi, { tarih: v.tarih, gorevId, isaret });
-    setKuyruk(kuyrukOku(oturum.kullaniciAdi));
+    kuyrugaEkle(oturum, { tarih: v.tarih, id, isaret });
+    setKuyruk(kuyrukOku<T>(oturum));
     void gonder();
   }, [gonder, oturum]);
 
   const isaretler = useMemo(() => (veri ? kuyrukUygula(veri.isaretler, kuyruk, veri.tarih) : {}), [veri, kuyruk]);
   const bekliyor = cevrimdisi || gonderilemedi;
-  const gonderilmedi = useCallback((id: string) => bekliyor && kuyruk.some((x) => x.gorevId === id && x.tarih === veri?.tarih), [bekliyor, kuyruk, veri]);
+  const gonderilmedi = useCallback((id: string) => bekliyor && kuyruk.some((x) => x.id === id && x.tarih === veri?.tarih), [bekliyor, kuyruk, veri]);
 
   return { veri, hal, cevrimdisi, isaretler, gonderilmedi, isaretle, yenile };
 }

@@ -1,6 +1,7 @@
 import { kalici, gecici } from '../ortak/depo';
 import { oturumAc, oturumKapat } from '../ortak/oturum';
 import { Dugme, Ekran, Kutu, useBildirim } from '../ortak/parcalar';
+import type { Hesap } from '../servis';
 import { yerineGit } from '../ortak/yol';
 import { denemeAyari, type DenemeHali } from '../servis/deneme';
 
@@ -10,8 +11,9 @@ export function DenemeSayfasi() {
   const git = (yol: string) => () => (location.hash = '/' + yol);
   const gir = (kullaniciAdi: string, hal: DenemeHali = 'normal') => () => {
     denemeAyari.halSec(hal);
-    denemeAyari.kocOnayla(kullaniciAdi);
-    oturumAc({ kullaniciAdi, rol: 'ogrenci' }, 'ben');
+    const rol: Hesap['rol'] = kullaniciAdi === 'deniz.koc' ? 'koc' : 'ogrenci';
+    if (rol === 'ogrenci') denemeAyari.kocOnayla(kullaniciAdi);
+    oturumAc({ kullaniciAdi, rol }, rol === 'koc' ? 'ortak' : 'ben');
     yerineGit('');
   };
   const Liste = ({ baslik, liste }: { baslik: string; liste: [string, () => void][] }) => (
@@ -23,6 +25,14 @@ export function DenemeSayfasi() {
   return (
     <Ekran baslik="Örnek hesaplar" metin="Kişiler uydurma. Yazdıkların bu telefonda kalır, kimseye gitmez." bildirim={bildirim}>
       <Liste baslik="Bugün ekranı" liste={[['Elif Naz, dershaneye gidiyor', gir('elif.n27')], ['Kerem, dershaneye gitmiyor', gir('kerem.a27')]]} />
+      <Liste
+        baslik="Koç ekranı"
+        liste={[
+          ['Bugün kime bakmalıyım', gir('deniz.koc')],
+          ['Bekleyen öğrenci yok', gir('deniz.koc', 'bos')],
+          ['Mesajlar alınamadı', gir('deniz.koc', 'mesajsiz')],
+        ]}
+      />
       <Liste
         baslik="Giriş bağlantıları"
         liste={[
@@ -45,7 +55,7 @@ export function DenemeSayfasi() {
           ['Açılamadı', gir('kerem.a27', 'hata')],
         ]}
       />
-      <Kutu baslik="İnternetsiz deneme">Bugün ekranı açıkken telefonu uçak moduna al.</Kutu>
+      <Kutu baslik="İnternetsiz deneme">Öğrenci ya da koç ekranı açıkken telefonu uçak moduna al.</Kutu>
       <div className="dugmeler">
         <Dugme
           bos

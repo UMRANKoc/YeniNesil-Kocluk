@@ -32,13 +32,12 @@ export function oturumAc(hesap: Hesap, cihaz: Cihaz) {
 }
 
 function yereliSil() {
-  for (const d of [kalici, gecici]) {
-    d.sil(ANAHTAR);
-    d.sil('bugun');
-  }
+  kalici.sil(ANAHTAR);
+  kalici.sil('bugun');
+  gecici.hepsiniSil();
 }
 
-/** Gönderilmemiş işaretler silinmez, aynı hesap yeniden girince gönderilir. */
+/** Öğrencinin gönderilmemiş işaretleri kalır, aynı hesap yeniden girince gönderilir. */
 export function oturumKapat() {
   yereliSil();
   kur(null);
