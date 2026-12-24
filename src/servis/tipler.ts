@@ -82,7 +82,9 @@ export interface Program {
 export interface BugunVerisi {
   /** YYYY-AA-GG, İstanbul saatiyle. */
   tarih: string;
-  gorusme?: { saat: string };
+  gorusme?: { saat: string; goruntulu: boolean };
+  /** Görüşme ekranında bakması gereken bir şey var. */
+  randevuHaberi?: 'davet' | 'veli' | 'iptal' | 'olmadi';
   /** baslangic: ilk programı daha gelmedi, başlangıç soruları açık. */
   durum: 'hazir' | 'dinlenme' | 'programYok' | 'onayBekliyor' | 'baslangic';
   program?: Program;
@@ -125,6 +127,8 @@ export interface Secenek {
   alt: string;
   /** Seçilince listede yazacak sonuç. */
   sonuc: string;
+  /** Görüşme konacak boş yerin kimliği. */
+  yer?: string;
   /** degistir: yerine görev seçtirir. konus: önce mesaj gider, iş açık kalır. */
   ozel?: 'degistir' | 'konus';
   /** konus için hazır mesaj. */
@@ -651,7 +655,7 @@ export interface VeliBilgisi {
   /** Velinin bütün çocukları. */
   cocuklar: { id: string; ad: string }[];
   /** Bugünkü görüşmeler, bütün çocukların. */
-  gorusmeler: { cocuk: string; ad: string; saat: string; konu: string }[];
+  gorusmeler: { cocuk: string; ad: string; saat: string }[];
   /** Özetin pazartesi veliye açıldığı saat. */
   ozetSaati: string;
   /** Son açılan özet. Yoksa ilk hafta sürüyor. hafta: pazartesisi. */
@@ -967,6 +971,115 @@ export type MesajIsi =
   | { tur: 'gerekmez'; yazisma: string; idler: string[] }
   | { tur: 'duyuru'; id: string; kime: 'veli' | 'ogrenci'; grup: DuyuruGrubu; yazi: string };
 
+// --- Randevu
+
+/** Boş yer. id: "2026-12-29 17.10" */
+export interface RandevuYeri {
+  id: string;
+  tarih: string;
+  saat: string;
+  /** Koçun koyacağı, öğrenciye açık ya da veliye açık. */
+  kime: 'koc' | 'ogrenci' | 'veli';
+}
+
+export interface GorusmeNotu {
+  karar: string;
+  odev: string;
+  sonraki: string;
+}
+
+export interface Randevu {
+  id: string;
+  ogrenciId: string;
+  ogrenci: string;
+  sinif: string;
+  /** Hangi tür yeri dolduruyor. Boşalınca aynı türde açılır. */
+  kime?: RandevuYeri['kime'];
+  /** Dershaneye gitmeyen öğrenci ve veli görüntülü görüşür, dershaneli kurumda. */
+  goruntulu: boolean;
+  tarih: string;
+  saat: string;
+  /** Kim koydu. sabit: her hafta aynı saat. */
+  tur: 'sabit' | 'ogrenci' | 'koc' | 'veli';
+  durum: 'var' | 'davet' | 'iptal' | 'kocIptal' | 'olmadi' | 'reddedildi' | 'dustu';
+  /** Veli aldıysa kim katılıyor. */
+  veliId?: string;
+  katilan?: 'veli' | 'birlikte';
+  /** Veliye hiç gönderilmez. */
+  konu?: string;
+  not?: GorusmeNotu;
+  /** Öğrenci bağlanamadı, yedek bağlantıda ya da rahat konuşamıyor. Veliye gönderilmez. */
+  yardim?: 'ara' | 'yedek' | 'rahat';
+  /** Öğrencinin, velisinin aldığı randevuya yanıtı. */
+  veliYanit?: 'tamam' | 'uymuyor' | 'degisti';
+  /** Geri alınabilsin diye değişmeden önceki hâl. */
+  onceki?: Pick<Randevu, 'tarih' | 'saat' | 'durum' | 'kime'>;
+  /** Karşı taraf değişikliği daha görmedi. */
+  yeni?: boolean;
+  /** Koçun değişikliği karşıya bu anda bildirilir. */
+  bildirim?: number;
+  davetAn?: number;
+  /** Koç telefonla ya da görüntülü görüştü. */
+  gorusuldu?: boolean;
+  /** Yalnız koça gider. */
+  telefon?: string;
+  baglanti?: string;
+  yedekBaglanti?: string;
+}
+
+/** Hepsi panelden değişir, süreler dakikadır. */
+export interface RandevuAyari {
+  sure: number;
+  ara: number;
+  /** Katılma düğmesi bu kadar önce açılır, bitişten şu kadar sonra kapanır. */
+  onceAc: number;
+  sonraKapat: number;
+  enGec: string;
+  davetSaat: number;
+  /** Bu kadar az kala boşalan yer yeniden açılmaz. */
+  kapaliDakika: number;
+}
+
+export interface RandevuAdayi {
+  id: string;
+  ad: string;
+  sinif: string;
+  /** Neden görüşmeli. Yoksa yalnız aramada çıkar. */
+  neden?: string;
+  konu?: string;
+}
+
+export interface RandevuVerisi {
+  tarih: string;
+  koc: string;
+  ayar: RandevuAyari;
+  randevular: Randevu[];
+  /** Bu kişinin seçebileceği boş yerler. Koçta hepsi. */
+  yerler: RandevuYeri[];
+  /** "Yer açılınca haber ver" dedi. */
+  bekliyor?: boolean;
+  cocuklar?: { id: string; ad: string; sinif: string }[];
+  /** Yalnız koçta: önündeki iş günleri, dolu yerler, tatil ve davet edebileceği öğrenciler. */
+  gunler?: string[];
+  dolu?: { tarih: string; saat: string; tur: Randevu['tur'] }[];
+  tatil?: string;
+  adaylar?: RandevuAdayi[];
+  /** İstenen saat az önce kapıldı, hiçbir şey değişmedi. */
+  kapildi?: boolean;
+}
+
+export type RandevuIsi =
+  | { tur: 'al'; id: string; yer: string; konu?: string; cocuk?: string; katilan?: Randevu['katilan'] }
+  | { tur: 'degistir'; id: string; yer: string }
+  | { tur: 'iptal' | 'geriAl' | 'gordum' | 'gorusemedik' | 'gorustum'; id: string }
+  | { tur: 'yanit'; id: string; yanit: 'uygun' | 'istemiyorum' | 'tamam' | 'uymuyor' }
+  | { tur: 'yardim'; id: string; ne: Randevu['yardim'] }
+  | { tur: 'bekle' }
+  | { tur: 'davet'; id: string; yer: string; ogrenciId: string; konu?: string }
+  | { tur: 'yerAc'; tarih: string; saatler: string[]; kime: RandevuYeri['kime'] }
+  | { tur: 'tasi'; oneriler: { id: string; yer: string }[] }
+  | { tur: 'not'; id: string; not: GorusmeNotu };
+
 /** Sunucuya ulaşılamadı. Yazılanlar silinmeden yeniden denenir. */
 export class UlasilamadiHatasi extends Error {
   constructor(readonly neden: 'internet' | 'sunucu') {
@@ -1047,6 +1160,11 @@ export interface Servis {
   kitapGeriAl(hesap: Hesap, geri: string): Promise<KocKitapVerisi>;
   /** null: dosya okunamadı. */
   excelOku(hesap: Hesap, dosya: File, ders: string): Promise<ExcelOnizleme | null>;
+
+  /** Öğrenci ve veli yalnız kendi randevusunu ve kendine açık boş yerleri görür. */
+  randevulariOku(hesap: Hesap): Promise<RandevuVerisi>;
+  /** Sıraya girmez: saat başkasına da açık olduğu için sonucu hemen bilinmelidir. */
+  randevuYap(hesap: Hesap, is: RandevuIsi): Promise<RandevuVerisi>;
 
   /** Öğrenci ve veli yalnız kendi yazışmasını görür. Geri çekilen mesajın metni gönderilmez. */
   mesajlariOku(hesap: Hesap): Promise<MesajVerisi>;

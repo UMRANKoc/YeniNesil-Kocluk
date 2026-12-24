@@ -26,14 +26,13 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
   const oniz = oturum.rol === 'ogrenci';
   const { veri: v, hal } = b;
   const bekleyen = v?.bekleyen;
-  const hazirDegil = (ad: string) => bildir(`${ad} ekranı henüz hazır değil.`);
 
   useEffect(() => void ana.current?.scrollTo(0, 0), [denemeler, b.secili]);
 
   const mesajAc = () => git('mesajlar' + (v && !oniz ? `/${oturum.kullaniciAdi}_${v.cocuk.id}` : ''));
   const ac = (i: number) => () => {
     if (i === 2) mesajAc();
-    else if (i === 3) hazirDegil('Randevu');
+    else if (i === 3) git('randevu');
     else if (oniz) yerineGit(i ? 'velim/denemeler' : 'velim');
     else if (i) git('denemeler');
     else yerineGit('');
@@ -113,7 +112,7 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
             <>
               <div className="kapilar">
                 <Dugme bos kapali={oniz} onClick={() => !oniz && mesajAc()}>{yonelme(v.koc)} yazın</Dugme>
-                <Dugme bos kapali={oniz} onClick={() => !oniz && hazirDegil('Randevu')}>Randevu alın</Dugme>
+                <Dugme bos kapali={oniz} onClick={() => !oniz && git('randevu')}>Randevu alın</Dugme>
                 <p className="not">{oniz ? 'Bu iki düğme yalnız velinde çalışır.' : `${v.koc} hafta içi 24 saat içinde yanıtlar.`}</p>
               </div>
               {!denemeler && <p className="not">Bu özeti site hazırladı. Günlük işaretleri, başlangıç yanıtlarını ve görevlerin neden yapılmadığını göstermiyoruz; çocuğunuz koçuna rahatça anlatabilsin.</p>}
@@ -175,7 +174,7 @@ function Ozet({ v, denemeAc, planAc }: { v: VeliBilgisi; denemeAc: () => void; p
     <>
       {bekleyen && <Kart sakin><strong>{bekleyen} özeti bugün {saatte(v.ozetSaati)} açılır. Aşağıda önceki haftanın özeti var.</strong></Kart>}
       {v.gorusmeler.filter((g) => g.cocuk === v.cocuk.id).map((g) => (
-        <Kart key={g.cocuk}><strong>Bugün {g.saat}: {v.koc} ile görüşme</strong><p>Konu: {g.konu}</p></Kart>
+        <Kart key={g.cocuk}><strong>Bugün {g.saat}: {v.koc} ile görüşme</strong></Kart>
       ))}
 
       <section className="sayilar">

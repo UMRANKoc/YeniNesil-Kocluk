@@ -14,7 +14,6 @@ interface Kisi {
   sinif: string;
   sonlar: Partial<Record<GorevSonu, number>>;
   sonrakiSonlar: Partial<Record<GorevSonu, number>>;
-  gorusme?: { saat: string; konu: string };
   aciklama: { gun: number; metin?: string };
   neden: string;
   plan: PlanGunu[];
@@ -43,7 +42,6 @@ const KISILER: Record<string, Kisi> = {
     sinif: '8. sınıf',
     sonlar: { yapildi: 6, sonucsuz: 1, yarim: 1, devir: 2, mazeret: 1 },
     sonrakiSonlar: { yapildi: 8, mazeret: 1 },
-    gorusme: { saat: '19.30', konu: 'Son üç deneme ve Kareköklü İfadeler' },
     aciklama: { gun: 0, metin: 'Perşembe görüşmesinde son üç denemeye birlikte bakacağız. Yükü artırmıyoruz.' },
     neden: 'Kareköklü İfadeler sürüyor. Pazar dinlenme. Kareköklü İfadeler 1. video bu haftanın planında. Sırada: Veri Analizi.',
     plan: [
@@ -76,7 +74,7 @@ export function planKur(b: ProgramBilgisi, t: ProgramTaslagi): PlanGunu[] {
   }));
 }
 
-export function veliKur({ id, kisiler, onizleme, bugun, hal, sinavlar: hepsi, an, baslangicta, kamplar, program }: {
+export function veliKur({ id, kisiler, onizleme, bugun, hal, sinavlar: hepsi, an, baslangicta, kamplar, gorusmeler, program }: {
   id: string;
   kisiler: string[];
   onizleme: boolean;
@@ -87,6 +85,8 @@ export function veliKur({ id, kisiler, onizleme, bugun, hal, sinavlar: hepsi, an
   an: number;
   baslangicta: boolean;
   kamplar: VeliBilgisi['kamplar'];
+  /** Çocukların bugünkü görüşmeleri. */
+  gorusmeler: { cocuk: string; saat: string }[];
   /** O hafta gönderilen program. */
   program: (hafta: string) => ProgramTaslagi | undefined;
 }): VeliBilgisi {
@@ -131,7 +131,7 @@ export function veliKur({ id, kisiler, onizleme, bugun, hal, sinavlar: hepsi, an
     cocuk: { id, ad: ad(id), sinif: k.sinif },
     koc: 'Deniz Hoca',
     cocuklar: kisiler.map((x) => ({ id: x, ad: ad(x) })),
-    gorusmeler: sonraki ? [] : kisiler.flatMap((x) => (KISILER[x].gorusme ? [{ cocuk: x, ad: ad(x), ...KISILER[x].gorusme }] : [])),
+    gorusmeler: sonraki ? [] : gorusmeler.map((g) => ({ ...g, ad: ad(g.cocuk) })),
     ozetSaati: '18.00',
     biten: ilk
       ? undefined

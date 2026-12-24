@@ -10,7 +10,6 @@ import type { Yazisma as Kayit } from '../servis';
 import { VeliMenusu } from '../veli/VeliMenusu';
 import { anYazisi, gorusmeIster, gorusmeYazisi, isVar, kalanYazisi, kisi, okunmamisVar, sirala, sonAn } from './mantik';
 import { useMesajlar } from './MesajSaglayici';
-import { RANDEVU_YOK } from './metinler';
 import { Ara, DuyuruPenceresi } from './Pencereler';
 import { Gidenler, Yazisma } from './Yazisma';
 
@@ -83,7 +82,7 @@ export function VeliMesajlari({ sayfa }: { sayfa?: string }) {
           )}
         />
       ) : <Bos><Bekleme siz /></Bos>}
-      <VeliMenusu bolum={2} ac={(i) => (i === 3 ? bildir(RANDEVU_YOK) : i === 1 ? git('denemeler') : i === 0 && yerineGit(''))} />
+      <VeliMenusu bolum={2} ac={(i) => (i === 3 ? git('randevu') : i === 1 ? git('denemeler') : i === 0 && yerineGit(''))} />
     </div>
   );
 }

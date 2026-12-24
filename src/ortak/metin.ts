@@ -83,3 +83,9 @@ export function soruEki(ad: string) {
   const unlu = [...kucuk(ad)].filter((h) => 'aıeiouöüâîû'.includes(h)).at(-1) ?? 'e';
   return `${ad} m${'aıâ'.includes(unlu) ? 'ı' : 'oûu'.includes(unlu) ? 'u' : 'öü'.includes(unlu) ? 'ü' : 'i'}`;
 }
+
+/** "Kerem" → "Kerem de", "Elif Naz" → "Elif Naz da" */
+export function daDe(ad: string) {
+  const unlu = [...kucuk(ad)].filter((h) => 'aıeiouöüâîû'.includes(h)).at(-1) ?? 'e';
+  return `${ad} d${'aıouâû'.includes(unlu) ? 'a' : 'e'}`;
+}

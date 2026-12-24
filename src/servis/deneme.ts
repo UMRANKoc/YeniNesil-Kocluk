@@ -7,7 +7,7 @@ import { baglantiTuru, durum as kampDurumu, haftaSatirlari, hesapla, oburleri, s
 import { kocUygula, siradaki, uygula } from '../kitap/mantik';
 import { gonderEngeli, yeniTaslak } from '../program/mantik';
 import { bugunTarihi, gunEkle, haftaninGunu, programHaftasi, saatYaz } from '../ortak/tarih';
-import { elifOnayi, GORUSMELER, satirlar, TELEFON, TOPLU, YOKLAMA_YANITLARI, YOKLAMALAR } from './denemeKoc';
+import { elifOnayi, satirlar, TELEFON, TOPLU, YOKLAMA_YANITLARI, YOKLAMALAR } from './denemeKoc';
 import { PROFILLER } from './denemeBaslangic';
 import { gununGorevleri, PROGRAM_KISILERI, PROGRAMLAR, programAnahtari, programTemeli } from './denemeProgram';
 import { DERSLER, KARNE_KISILERI, ornekKarne, ornekSayfalar, ornekSinavlar, SINAV_AYARI, sinavTemeli, yeniSinav } from './denemeSinav';
@@ -15,9 +15,11 @@ import { veliKur, type VeliHali } from './denemeVeli';
 import { KAMP_AYARI, KAMP_OGRENCILERI, LISTELER, ornekKamplar } from './denemeKamp';
 import { KITAP_AYARI, KITAP_KONULARI, ORNEK_RAF, ornekExcel, ornekOgrenciler } from './denemeKitap';
 import { ALICILAR, MESAJ_AYARI, ornekYazismalar, velininYazismasi, type MesajHali } from './denemeMesaj';
+import { bugunkuGorusme, guncelle, ornekRandevular, RANDEVU_AYARI, randevuHaberi, randevuUygula, randevuVer, type RandevuHali, type RandevuKaydi } from './denemeRandevu';
+import { katilim } from '../randevu/mantik';
 import { bekleyenler, kalanYazisi, mesajUygula, sonAn, aramaYazisi } from '../mesaj/mantik';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
-import { UlasilamadiHatasi, type BaslangicBilgisi, type BaslangicKarari, type BaslangicYaniti, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
+import { UlasilamadiHatasi, type BaslangicBilgisi, type BaslangicKarari, type BaslangicYaniti, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocVerisi, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
 
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
@@ -50,6 +52,8 @@ interface Durum {
   kitap?: KitapKaydi;
   /** Yoksa örnek yazışmalar. */
   mesaj?: MesajKaydi;
+  /** Yoksa ya da günü geçtiyse örnek randevular. */
+  randevu?: RandevuKaydi;
   /** Koçun son kitap işinden önceki hâl. */
   kitapGeri?: { id: string; onceki?: KitapKaydi; sonraki: string };
 }
@@ -483,10 +487,40 @@ function veliVer({ kullaniciAdi, rol }: Hesap, cocuk?: string) {
       const { hesap, kayma } = kampDurumu(kampKurVerisi(), k);
       return { ad: k.ad, bitis: hesap.bitis, ilk: kayma > 0 ? k.ilk : undefined, neden: kayma > 0 ? k.neden : undefined };
     }),
+    gorusmeler: kisiler.flatMap((cocuk) => {
+      const g = bugunkuGorusme(randevuKaydi(), cocuk, Date.now());
+      return g ? [{ cocuk, saat: g.saat }] : [];
+    }),
     program: (hafta) => {
       const k = programlar[programAnahtari(id, hafta)];
       return k?.gonderildi ? k.taslak : undefined;
     },
+  });
+}
+
+function randevuKaydi(): RandevuKaydi {
+  const { randevu } = oku();
+  const eski = randevu?.gun === bugunTarihi() ? randevu : ornekRandevular(Date.now());
+  const yeni = guncelle(eski, Date.now());
+  if (yeni !== randevu) degistir((d) => (d.randevu = yeni));
+  return yeni;
+}
+function randevuYaz(h: Hesap, is: RandevuIsi) {
+  const yeni = randevuUygula(randevuKaydi(), is, h, Date.now(), HESAPLAR[h.kullaniciAdi]?.cocuklar);
+  if (yeni) degistir((d) => (d.randevu = yeni));
+  return !!yeni;
+}
+const kisininRandevulari = (h: Hesap) =>
+  randevuVer(randevuKaydi(), h, Date.now(), (HESAPLAR[h.kullaniciAdi]?.cocuklar ?? []).map((id) => ({ id, ad: PROGRAMLAR[id].ogrenci.ad, sinif: PROGRAMLAR[id].ogrenci.sinif.split(' · ')[0] })), TELEFON);
+const kocYerleri = () => kisininRandevulari(KOC).yerler.filter((y) => y.kime === 'koc');
+/** Koçun Bugün ekranındaki görüşmeler. */
+function kocGorusmeleri(): KocVerisi['gorusmeler'] {
+  const { randevular, tarih } = kisininRandevulari(KOC);
+  return randevular.filter((r) => r.tarih === tarih && r.durum === 'var').sort((x, y) => x.saat.localeCompare(y.saat)).map((r) => {
+    const veli = r.katilan === 'veli';
+    const odev = randevular.filter((x) => x.ogrenciId === r.ogrenciId && x.tarih < tarih && x.not).at(-1)?.not?.odev;
+    const alt = r.goruntulu ? (odev && !veli ? 'Geçen sefer: ' + odev : 'Görüntülü') : 'Yüz yüze';
+    return { id: r.id, saat: r.saat, ad: veli ? `${r.ogrenci}, velisiyle` : r.ogrenci, sinif: r.sinif, alt, dugme: !r.goruntulu || r.gorusuldu || r.not || katilim(RANDEVU_AYARI, r, Date.now()) === 'bitti' ? 'not' : 'katil' };
   });
 }
 
@@ -512,7 +546,7 @@ function mesajVer(h: Hesap): MesajVerisi {
   const l = yazismalari(h);
   const dershaneli = l.some((y) => y.sinif.includes('/'));
   const duyuru = koc ? undefined : mesajKaydi().duyurular.findLast((d) => d.kime === h.rol && (d.grup === 'hepsi' || (d.grup === 'dershaneli') === dershaneli))?.yazi;
-  return { koc: 'Deniz Hoca', ayar: MESAJ_AYARI, yazismalar: l.map((y) => ({ ...y, telefon: koc ? TELEFON : undefined, mesajlar: y.mesajlar.map((m) => (m.geri ? { ...m, yazi: '', ilk: undefined, ekler: undefined } : m)) })), duyuru, alicilar: koc ? ALICILAR : undefined };
+  return { koc: 'Deniz Hoca', ayar: MESAJ_AYARI, yazismalar: l.map((y) => ({ ...y, gorusme: y.veli ? undefined : bugunkuGorusme(randevuKaydi(), y.ogrenciId, Date.now())?.saat, telefon: koc ? TELEFON : undefined, mesajlar: y.mesajlar.map((m) => (m.geri ? { ...m, yazi: '', ilk: undefined, ekler: undefined } : m)) })), duyuru, alicilar: koc ? ALICILAR : undefined };
 }
 
 function mesajIsle(h: Hesap, is: MesajIsi) {
@@ -552,7 +586,7 @@ function bugunKur(kullaniciAdi: string): BugunVerisi {
   const d = oku();
   const h = HESAPLAR[kullaniciAdi];
   const tarih = bugunTarihi();
-  const ortak = { tarih, gorusme: h.gorusme, isaretler: d.isaretler[kullaniciAdi + '|' + tarih] ?? {}, ozetHazir: d.hal === 'erken' ? '18.00' : undefined, deneme: bugunDenemesi(kullaniciAdi) };
+  const ortak = { tarih, gorusme: bugunkuGorusme(randevuKaydi(), kullaniciAdi, Date.now()), randevuHaberi: randevuHaberi(randevuKaydi(), kullaniciAdi, Date.now()), isaretler: d.isaretler[kullaniciAdi + '|' + tarih] ?? {}, ozetHazir: d.hal === 'erken' ? '18.00' : undefined, deneme: bugunDenemesi(kullaniciAdi) };
   if (d.onayBekleyen.includes(kullaniciAdi)) return { ...ortak, durum: 'onayBekliyor' };
   const pazartesi = gunEkle(tarih, -haftaninGunu(tarih));
   if (d.baslangic[kullaniciAdi] && !d.programlar[programAnahtari(kullaniciAdi, pazartesi)]?.gonderildi) return { ...ortak, durum: 'baslangic' };
@@ -670,7 +704,7 @@ export const denemeServisi: Servis = {
     const tarih = bugunTarihi();
     const isaretler = d.koc[tarih] ?? {};
     const gelen = mesajSatirlari();
-    let liste = [...gelen.filter((s) => s.grup === 'once'), ...gelen.filter((s) => s.grup !== 'once'), ...satirlar(tarih)];
+    let liste = [...gelen.filter((s) => s.grup === 'once'), ...gelen.filter((s) => s.grup !== 'once'), ...satirlar(tarih, kocYerleri())];
     if (d.onayBekleyen.includes('elif.n27') || isaretler[elifOnayi.id]) liste.splice(liste.findIndex((s) => s.id === 'mert'), 0, elifOnayi);
     // Başlangıç sorularındaki öğrencinin daha ödevi yoktur.
     liste = liste.filter((s) => s.is.tur !== 'plan' || !d.baslangic[s.ogrenciId]);
@@ -689,14 +723,14 @@ export const denemeServisi: Servis = {
       tarih,
       saat: saatYaz(),
       satirlar: liste.map((s) => (d.hal === 'mesajsiz' && s.is.tur === 'yanit' ? { ...s, sure: 'Son bilgi ' + saatYaz(new Date(Date.now() - 20 * 60_000)) } : s)),
-      gorusmeler: GORUSMELER,
+      gorusmeler: kocGorusmeleri(),
       yoklamalar: d.hal === 'bos' ? [] : YOKLAMALAR,
       toplu: TOPLU,
       topluEnEski: '3 iş günü',
       uzunKalan: 4,
       mesajlarEksik: d.hal === 'mesajsiz',
       ayar: { enCokOgrenci: 5 },
-      isaretler,
+      isaretler: { ...isaretler, ...Object.fromEntries(kisininRandevulari(KOC).randevular.flatMap((r) => (r.tarih === tarih && r.not ? [[r.id, { is: 'not' as const, notlar: [r.not.karar, r.not.odev, r.not.sonraki] }]] : []))) },
     };
   },
 
@@ -712,7 +746,13 @@ export const denemeServisi: Servis = {
       if (satirId === elifOnayi.id) d.onayBekleyen = isaret?.is === 'onayla' ? [] : ['elif.n27'];
     });
     const id = `b-${tarih}-${satirId}`;
-    const satir = satirlar(tarih).find((s) => s.id === satirId);
+    const satir = satirlar(tarih, kocYerleri()).find((s) => s.id === satirId);
+    if (isaret?.is === 'not') randevuYaz(KOC, { tur: 'not', id: satirId, not: { karar: isaret.notlar[0], odev: isaret.notlar[1], sonraki: isaret.notlar[2] } });
+    if (satir?.is.tur === 'incele') {
+      const yer = isaret?.is === 'secim' && satir.is.secenekler.find((s) => s.ad === isaret.secim)?.yer;
+      if (yer) randevuYaz(KOC, { tur: 'davet', id: 'incele-' + satirId, yer, ogrenciId: satir.ogrenciId, konu: 'Denemelerin' });
+      else if (!isaret) randevuYaz(KOC, { tur: 'iptal', id: 'incele-' + satirId });
+    }
     if (isaret?.is === 'mesaj' && satir) mesajIsle(KOC, { tur: 'gonder', yazisma: satir.ogrenciId, id, an: 0, yazi: isaret.mesaj });
     if (satirId.startsWith('konus-')) {
       const yazisma = satirId.slice(6);
@@ -770,6 +810,17 @@ export const denemeServisi: Servis = {
     await yol(300);
     karneIsle(is);
     return karneVer();
+  },
+
+  async randevulariOku(hesap) {
+    await gunlukOku();
+    return kisininRandevulari(hesap);
+  },
+
+  async randevuYap(hesap, is) {
+    await yol(400);
+    const oldu = randevuYaz(hesap, is);
+    return { ...kisininRandevulari(hesap), ...(!oldu && { kapildi: true }) };
   },
 
   async mesajlariOku(hesap) {
@@ -991,6 +1042,7 @@ export const denemeAyari = {
       d.karne.onceki['elif.n27'] = null;
     }
   }),
+  randevuSifirla: (hal?: RandevuHali) => degistir((d) => (d.randevu = ornekRandevular(Date.now(), hal))),
   mesajSifirla: (hal?: MesajHali) => degistir((d) => (d.mesaj = mesajKur(hal))),
   programSil: () => degistir((d) => Object.assign(d, { programlar: {}, baslangic: {} })),
   baslangicSil: (id: string) => degistir((d) => delete d.baslangic[id]),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isGunuSonra, sonrakiGunAdi } from '../ortak/tarih';
 import type { KocIsareti, KocSatiri, KocVerisi } from '../servis';
-import { GORUSMELER, satirlar, TOPLU, YOKLAMALAR } from '../servis/denemeKoc';
+import { satirlar, TOPLU, YOKLAMALAR } from '../servis/denemeKoc';
 import { kalanYazisi, listeyiKur } from './mantik';
 
 // Mesaj kutusundan düşen satırlar.
@@ -10,7 +10,7 @@ const MESAJDAN: KocSatiri[] = [
   { id: 'yanit-v_toprak', ogrenciId: 'toprak', ad: 'Toprak', sinif: '12. sınıf', grup: 'sira', neden: 'Veli mesajı', gun: 0, is: { tur: 'yanit', yazisma: 'v_toprak' } },
 ];
 const veri: KocVerisi = {
-  tarih: '2026-12-24', saat: '11.05', satirlar: [...MESAJDAN, ...satirlar('2026-12-24')], gorusmeler: GORUSMELER, yoklamalar: YOKLAMALAR, toplu: TOPLU,
+  tarih: '2026-12-24', saat: '11.05', satirlar: [...MESAJDAN, ...satirlar('2026-12-24')], gorusmeler: [], yoklamalar: YOKLAMALAR, toplu: TOPLU,
   topluEnEski: '', uzunKalan: 4, mesajlarEksik: false, ayar: { enCokOgrenci: 5 }, isaretler: {},
 };
 const kur = (i: Record<string, KocIsareti> = {}, bekleyen: string[] = []) => listeyiKur(veri, i, (id) => bekleyen.includes(id), 'Yarın');

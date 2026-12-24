@@ -1,21 +1,21 @@
 import { isGunuSonra, sonrakiGunAdi, uzunTarih } from '../ortak/tarih';
-import type { KocSatiri, KocVerisi, Secenek, YoklamaYaniti } from './tipler';
+import type { KocSatiri, KocVerisi, RandevuYeri, Secenek, YoklamaYaniti } from './tipler';
 
 // Bütün adlar ve numaralar uydurmadır. Şube yazan öğrenci dershanelidir.
 
 export const TELEFON = '0500 000 00 00';
 
-export function satirlar(tarih: string): KocSatiri[] {
+export function satirlar(tarih: string, yerler: RandevuYeri[] = []): KocSatiri[] {
   const yarin = uzunTarih(isGunuSonra(tarih));
-  const obur = uzunTarih(isGunuSonra(tarih, 2));
   const gunAdi = sonrakiGunAdi(tarih);
   const ertele: Secenek = { ad: gunAdi === 'Yarın' ? 'Yarına koy' : 'Pazartesiye koy', alt: yarin, sonuc: gunAdi === 'Yarın' ? 'Yarına kondu' : 'Pazartesiye kondu' };
   const bol = (alt: string): Secenek => ({ ad: 'Böl', alt, sonuc: 'Bölündü' });
   const sil = (alt: string): Secenek => ({ ad: 'Sil', alt, sonuc: 'Programdan çıkarıldı' });
-  const incele = { tur: 'incele' as const, secenekler: [
-    { ad: `${yarin}, 12.30`, alt: 'Öğle arası', sonuc: `Görüşme kondu: ${yarin}, 12.30` },
-    { ad: `${obur}, 16.30`, alt: 'Okul çıkışı', sonuc: `Görüşme kondu: ${obur}, 16.30` },
-  ] };
+  // Koçun ilk iki boş yeri. Öğrenciye davet gider.
+  const incele = { tur: 'incele' as const, secenekler: yerler.slice(0, 2).map((y) => {
+    const ad = `${uzunTarih(y.tarih)}, ${y.saat}`;
+    return { ad, alt: 'Senin boş yerin', sonuc: `Davet gitti: ${ad}`, yer: y.id };
+  }) };
   return [
     { id: 'yagmur', ogrenciId: 'yagmur', ad: 'Yağmur', sinif: '8. sınıf', grup: 'sira', neden: 'Üslü İfadeler videosunda takıldı, testi bekliyor', sure: '2 iş günüdür', gun: 2, is: { tur: 'soru', dugme: 'Takıldığı yeri sor', hazir: 'Üslü İfadeler videosunda hangi dakikada takıldın? Yaz, birlikte bakalım.', test: 'Üslü İfadeler testi' } },
     { id: 'umut', ogrenciId: 'umut', ad: 'Umut', sinif: '12/C', grup: 'sira', neden: '5 gündür işaret yok, nedeni bilinmiyor', sure: '2 iş günüdür', gun: 2, is: { tur: 'soru', dugme: 'Halini sor', hazir: 'Birkaç gündür işaret görmedim. Nasıl gidiyor?' } },
@@ -40,11 +40,6 @@ export function satirlar(tarih: string): KocSatiri[] {
 
 /** Örnek öğrenci ilk girişini bu cihazda yaptıysa onayı da koçun listesine düşer. */
 export const elifOnayi: KocSatiri = { id: 'onay-elif.n27', ogrenciId: 'elif.n27', ad: 'Elif Naz', sinif: '8/A', grup: 'sira', neden: 'Hesabını açtı, onayını bekliyor', sure: 'Bugün', gun: 0, is: { tur: 'onay', yazilanAd: 'Elif Naz Nalbant', acilis: 'Bugün' } };
-
-export const GORUSMELER: KocVerisi['gorusmeler'] = [
-  { id: 'gorusme-irmak', saat: '16.00', ad: 'Irmak', sinif: 'Mezun', alt: 'Yüz yüze', dugme: 'not' },
-  { id: 'gorusme-kerem', saat: '19.30', ad: 'Kerem', sinif: '8. sınıf', alt: 'Türkçe paragraf 1 kez devredildi', dugme: 'katil' },
-];
 
 export const TOPLU: KocVerisi['toplu'] = [
   { ad: '4 işaretsiz ödev', alt: 'Kontrol et' },

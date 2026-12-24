@@ -66,6 +66,7 @@ export function Koc({ oturum }: { oturum: Oturum }) {
           notlar={i?.is === 'not' ? i.notlar : undefined}
           taslak={taslak[x.id]}
           taslakYaz={(v) => taslakYaz(x.id, v)}
+          ad={x.ad}
           kaydet={(notlar) => {
             g.isaretle(x.id, { is: 'not', notlar });
             taslakYaz(x.id, undefined);
@@ -181,7 +182,7 @@ function Liste({ veri, g, taslak, sonrakiGun, ac, bildir }: {
       })}
 
       <section className="liste">
-        <div className="iki-uc"><h2>Bugünkü görüşmeler</h2><Bag className="kucuk" onClick={() => bildir('Randevular ekranı henüz hazır değil.')}>Randevular</Bag></div>
+        <div className="iki-uc"><h2>Bugünkü görüşmeler</h2><Bag className="kucuk" onClick={() => git('randevular')}>Randevular</Bag></div>
         <div className="gorusmeler">
           {veri.gorusmeler.length === 0 && <p>Bugün görüşme yok.</p>}
           {veri.gorusmeler.map((x) => {
@@ -192,7 +193,7 @@ function Liste({ veri, g, taslak, sonrakiGun, ac, bildir }: {
                 <span><strong>{x.ad} · {x.sinif}</strong><small>{notVar ? (g.gonderilmedi(x.id) ? 'Not bağlanınca kaydedilecek' : 'Not kaydedildi') : x.alt}</small></span>
                 {x.dugme === 'not'
                   ? <Dugme bos onClick={() => ac({ tur: 'not', id: x.id })}>{notVar ? 'Notu aç' : 'Notu yaz'}</Dugme>
-                  : <Dugme bos onClick={() => bildir('Deneme sürümünde görüşme bağlantısı yok.')}>Görüşmeye katıl</Dugme>}
+                  : <Dugme bos onClick={() => git('randevular')}>Görüşmeye katıl</Dugme>}
               </div>
             );
           })}

@@ -10,6 +10,9 @@ import { Program } from './program/Program';
 import { ProgramListesi } from './program/ProgramListesi';
 import { KocMesajlari, OgrenciMesajlari, VeliMesajlari } from './mesaj/Mesajlar';
 import { MesajSaglayici } from './mesaj/MesajSaglayici';
+import { KocRandevu } from './randevu/KocRandevu';
+import { OgrenciRandevu } from './randevu/OgrenciRandevu';
+import { VeliRandevu } from './randevu/VeliRandevu';
 import { useOturum, type Oturum } from './ortak/oturum';
 import { useYol } from './ortak/yol';
 import { DENEME } from './servis';
@@ -33,6 +36,9 @@ function Ekranlar({ yol, oturum }: { yol: string; oturum: Oturum }) {
   if (mesajlar && oturum.rol === 'ogrenci') return <OgrenciMesajlari />;
   if (mesajlar && oturum.rol === 'veli') return <VeliMesajlari sayfa={mesajlar[1]} />;
   if (mesajlar) return <KocMesajlari oturum={oturum} sayfa={mesajlar[1]} />;
+  if (oturum.rol === 'ogrenci' && yol === 'gorusme') return <OgrenciRandevu oturum={oturum} />;
+  if (oturum.rol === 'veli' && yol === 'randevu') return <VeliRandevu oturum={oturum} />;
+  if (oturum.rol === 'koc' && yol === 'randevular') return <KocRandevu oturum={oturum} />;
   // Öğrenci, velisinin gördüğü ekranı önizler.
   const velim = /^velim(\/denemeler)?$/.exec(yol);
   if (oturum.rol === 'ogrenci' && velim) return <Veli oturum={oturum} denemeler={!!velim[1]} />;
