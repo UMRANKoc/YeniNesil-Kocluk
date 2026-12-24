@@ -246,6 +246,7 @@ export function DenemeSayfasi() {
           ['Öğrencinin ilk girişi', git('davet/ogrenci')],
           ['Velinin ilk girişi', git('davet/veli')],
           ['Şifresini unutan öğrenci', git('davet/yenileme')],
+          ['Öğrenci, kurum kodu vermedi', git('davet/ogrenci-kod')],
           ['Süresi dolmuş bağlantı', git('davet/dolmus')],
           ['Kullanılmış bağlantı', git('davet/kullanilmis')],
         ]}
@@ -272,7 +273,7 @@ export function DenemeSayfasi() {
         ]}
       />
       <Kutu baslik="Ne yazmalı?">
-        Öğrenci adı: Elif Naz Nalbant. Kullanıcı adları: elif.n27, kerem.a27, sevgi.v27 ve derya.v27 (veli), deniz.koc (koç). Şifre: 15 karakter ve üstü ne yazarsan olur, kendi şifreni yazma. Kod: 000000 dışında 6 rakam. Velinin yedek kodu: 12 harf ya da rakam. Velinin arama sayısı: 4821.
+        Öğrenci adı: Elif Naz Nalbant. Kullanıcı adları: elif.n27, kerem.a27, sevgi.v27 ve derya.v27 (veli), deniz.koc (koç). Şifre: 15 karakter ve üstü ne yazarsan olur, kendi şifreni yazma. Kod: 000000 dışında 6 rakam. Velinin yedek kodu: 12 harf ya da rakam. Velinin arama sayısı: 4821. Toprak’ın kodunu yönetim panelinde “Kod ver” ile alırsın.
       </Kutu>
       <Liste
         baslik="Bugün ekranının diğer hâlleri"

@@ -64,6 +64,8 @@ export type DavetDurumu =
 export type DogrulamaSonucu =
   | { tur: 'uymadi'; kalan: number }
   | { tur: 'kapandi' }
+  /** Bağlantı geldi ama kurum kodu daha vermedi. Deneme hakkı harcanmaz. */
+  | { tur: 'kodBekliyor' }
   | { tur: 'tamam'; kullaniciAdi: string; ogrenciAdi: string; hitap: string };
 
 export type GorevTuru = 'test' | 'not' | 'video';
@@ -1164,7 +1166,7 @@ export interface Servis {
   cikisYap(): Promise<void>;
 
   davetOku(davet: string): Promise<DavetDurumu>;
-  /** Öğrenci adını, veli 6 haneli kodu, şifresini yenileyen kullanıcı adını yazar. */
+  /** Öğrenci ve ilk kez giren veli, kurumun verdiği 6 haneli kodu yazar; koç bu kodu bilmez. Şifresini yenileyen veli kullanıcı adını yazar. */
   davetDogrula(davet: string, yazilan: string): Promise<DogrulamaSonucu>;
   davetKapat(davet: string): Promise<void>;
   veliOnayla(davet: string): Promise<void>;

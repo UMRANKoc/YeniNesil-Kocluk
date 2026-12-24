@@ -29,7 +29,7 @@ import { UlasilamadiHatasi, type GunHali, type HaftamBilgisi, type OgrenciHaftas
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
 // "eski" ile başlayan uzun şifre, şifresi yenilenmiş velide eski şifre sayılır. Velinin 12 karakterli her yedek kodu uyar.
-// Koç kodu ve veli kodunda 000000 uymaz, diğer 6 haneli kodlar uyar.
+// Koçun, velinin ve öğrencinin kodunda 000000 uymaz, diğer 6 haneli kodlar uyar. Toprak'ın kodu yönetim panelinden çıkar.
 
 export type DenemeHali = 'normal' | 'dinlenme' | 'programYok' | 'yukleniyor' | 'hata' | 'bos' | 'mesajsiz' | 'kilithata' | 'yoklamahata' | VeliHali;
 
@@ -70,6 +70,8 @@ interface Durum {
   yonetim?: { veri: YonetimVerisi; once?: YonetimVerisi };
   /** Yoksa ya da günü geçtiyse örnek randevular. */
   randevu?: RandevuKaydi;
+  /** Yöneticinin verdiği öğrenci giriş kodları. */
+  kodlar?: Record<string, string>;
   /** Velilerin şifre yenileme durumu. */
   guven?: Record<string, Guven>;
   /** Koçun son kitap işinden önceki hâl. */
@@ -944,18 +946,15 @@ export const denemeServisi: Servis = {
   async davetDogrula(davet, yazilan) {
     await yol(400);
     const d = gecerliDavet(davet);
-    const uydu =
-      d.tur === 'veli'
-        ? /^\d{6}$/.test(yazilan) && yazilan !== '000000'
-        : d.tur === 'yenileme' || d.tur === 'veliYenileme'
-          ? kullaniciAdiDuzelt(yazilan) === d.kullaniciAdi
-          : adUyar(yazilan, HESAPLAR[d.kullaniciAdi].ad);
+    const kod = oku().kodlar?.[d.kullaniciAdi];
+    if (davet === 'ogrenci-kod' && !kod) return { tur: 'kodBekliyor' };
+    const uydu = d.tur === 'veliYenileme' ? kullaniciAdiDuzelt(yazilan) === d.kullaniciAdi : davet === 'ogrenci-kod' ? yazilan === kod : /^\d{6}$/.test(yazilan) && yazilan !== '000000';
     if (uydu) {
       degistir((s) => delete s.davetYanlis[davet]);
       return { tur: 'tamam', kullaniciAdi: d.kullaniciAdi, ogrenciAdi: 'Elif Naz', hitap: d.tur !== 'ogrenci' && d.tur !== 'yenileme' ? 'Sevgi Hanım' : '' };
     }
     const yanlis = (oku().davetYanlis[davet] ?? 0) + 1;
-    const enCok = d.tur === 'veli' || d.tur === 'veliYenileme' ? 5 : 3;
+    const enCok = 5;
     const kapandi = yanlis >= enCok;
     degistir((s) => {
       s.davetYanlis[davet] = yanlis;
@@ -1387,6 +1386,13 @@ export const denemeServisi: Servis = {
       const s = yonet(veri, is, { saat: saatYaz(), rastgele, kod: altiHane });
       if (kod === undefined && (gerek === 'her' || (gerek === 'on' && Date.now() - kodAni > 600_000))) return { hal: 'kod', her: gerek === 'her' };
       yonetimYaz(s.veri, s.sonuc.geriAlinir ? veri : undefined);
+      const ogr = 'id' in is ? veri.hesaplar.find((h) => h.id === is.id && h.tur === 'ogrenci')?.kul : undefined;
+      if (ogr && s.sonuc.kod) degistir((d) => (d.kodlar = { ...d.kodlar, [ogr]: s.sonuc.kod! }));
+      if (ogr === DAVETLER['ogrenci-kod'].kullaniciAdi && is.tur === 'baglanti') {
+        // Yeni bağlantıda eski kod işlemez.
+        degistir((d) => { delete d.kodlar?.[ogr]; delete d.davetler['ogrenci-kod']; });
+        s.sonuc.link = 'davet/ogrenci-kod';
+      }
       const kul = is.tur === 'baglanti' && veri.hesaplar.find((h) => h.id === is.id && h.tur === 'veli')?.kul;
       if (kul === DAVETLER['veli-yenileme'].kullaniciAdi) {
         degistir((d) => delete d.davetler['veli-yenileme']);
