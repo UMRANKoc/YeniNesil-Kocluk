@@ -14,7 +14,7 @@ from (select s, split_part(s, ' ', 2) as h from unnest(array[
   'baslangic_yaniti +-++', 'koc_aciklamasi ++++', 'ogrenci_gunu +-++', 'hafta_yaniti +-++', 'dershane_dersi +-++', 'konu_takvimi +-++', 'ogrenci_kitap +-++', 'ogrenci_kamp +-++',
   'video_ilerleme +-++', 'haftalik_program +-++', 'program_taslagi --++', 'gorev +-++', 'gorev_isareti +-++',
   'deneme ++++', 'deneme_ders ++++', 'deneme_eksigi ++++', 'deneme_secimi +-++', 'islenen_konu +-++', 'deneme_yanlis_nedeni +-++', 'deneme_neti ++++',
-  'yazisma +++-', 'mesaj +++-', 'mesaj_okundu +-+-', 'konusma_istegi +-+-',
+  'yazisma +++-', 'mesaj +++-', 'konusma_istegi +-+-',
   'uygun_saat ----', 'randevu ----', 'gorusme_notu ----', 'gorusme_odasi --+-', 'randevu_bekleyen ----', 'koc_izni ++++',
   'deneme_duzeltmesi ++++', 'deneme_kazanimi +-++', 'kazanim +-++', 'deneme_itirazi +-++', 'karne_dosyasi +-++', 'karne +-++', 'karne_kaydi --++',
   'tatil ++++', 'mesaj_eki +-+-', 'duyuru +++-', 'duyuru_alici +++-',
@@ -104,7 +104,7 @@ end $$;
 create function test.veli_yazamaz() returns setof text language plpgsql as $$
 declare t record; v_sutun text;
 begin
-  for t in select ad from test.tablo where ad not in ('mesaj', 'mesaj_okundu', 'deneme_neti') order by ad loop
+  for t in select ad from test.tablo where ad not in ('mesaj', 'deneme_neti') order by ad loop
     select a.attname into v_sutun from pg_attribute a where a.attrelid = ('public.' || t.ad)::regclass and a.attnum > 0
       and not a.attisdropped and has_column_privilege(a.attrelid, a.attnum, 'update') limit 1;
     if v_sutun is not null then

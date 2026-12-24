@@ -158,7 +158,6 @@ begin
     insert into public.yazisma (ogrenci_id, koc_id) values (o.id, o.koc_id) returning id into v_yazisma;
     insert into public.mesaj (yazisma_id, gonderen_id, govde) values (v_yazisma, o.id, 'Öğrenciden koça, özel') returning id into v_mesaj;
     insert into public.mesaj_eki (mesaj_id, sira, tur, boyut) values (v_mesaj, 1, 'jpg', 1000);
-    insert into public.mesaj_okundu values (v_yazisma, o.koc_id);
     insert into public.yazisma (ogrenci_id, koc_id, veli_id)
     select o.id, o.koc_id, vo.veli_id from public.veli_ogrenci vo where vo.ogrenci_id = o.id;
     insert into public.mesaj (yazisma_id, gonderen_id, govde)
@@ -274,7 +273,7 @@ create function test.sahibi(p_tablo text, r jsonb) returns uuid language sql sta
   select case
     when p_tablo = 'ogrenci' then (r ->> 'id')::uuid
     when r ? 'ogrenci_id' then (r ->> 'ogrenci_id')::uuid
-    when p_tablo in ('mesaj', 'mesaj_okundu') then (select y.ogrenci_id from public.yazisma y where y.id = (r ->> 'yazisma_id')::uuid)
+    when p_tablo = 'mesaj' then (select y.ogrenci_id from public.yazisma y where y.id = (r ->> 'yazisma_id')::uuid)
     when p_tablo = 'mesaj_eki' then (select y.ogrenci_id from public.mesaj m join public.yazisma y on y.id = m.yazisma_id where m.id = (r ->> 'mesaj_id')::uuid)
     when p_tablo = 'gorusme_notu' then (select x.ogrenci_id from public.randevu x where x.id = (r ->> 'randevu_id')::uuid)
     when p_tablo in ('yoklama_karari', 'yoklama_goruntuleme') then (select y.ogrenci_id from public.yoklama y where y.id = (r ->> 'yoklama_id')::uuid)

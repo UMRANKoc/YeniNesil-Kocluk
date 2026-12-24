@@ -80,6 +80,7 @@ insert into test.islem values
   ($$select public.itirazi_geri_cek(test.n('yeni_deneme'))$$,           '{kerem,sevgi,deniz,mine,yonetici}'),
   ($$select public.itiraz_sonuclandir(test.n('yeni_deneme'), 'dogru')$$, '{elif,kerem,sevgi,mine}'),
   ($$select public.mesaj_geri_cek(test.n('mesaj'))$$,                   '{elif,kerem,sevgi,deniz,mine,yonetici}'),
+  ($$select public.mesaj_yap(jsonb_build_object('tur', 'oku', 'yazisma', (select yazisma_id from public.mesaj where id = test.n('mesaj'))))$$, '{kerem,sevgi,mine,yonetici}'),
   ($$select public.duyuru_gonder('veli', 'hepsi', 'x')$$,               '{elif,sevgi,yonetici}'),
   ($$select public.onceden_cozdum(test.n('kitap'), null, 3)$$,          '{kerem,sevgi,mine}'),
   ($$select public.bekleyen_testi_isle(test.n('bekleyen_test'), test.n('test'))$$, '{elif,kerem,sevgi,mine}'),
@@ -131,6 +132,6 @@ select test.satir('izinsiz denemeler hiçbir şeyi değiştirmedi', $$select 1 f
 select test.sonuc('public altındaki her işlem denendi', count(*) = 0, string_agg(p.proname, ', '))
 from pg_proc p where p.pronamespace = 'public'::regnamespace
   and p.proname not in ('durumum', 'tum_cihazlardan_cik', 'giris_istekleri', 'acik_paketler', 'baglantili_paket',
-    'veli_haftalik_plan', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen', 'randevularim', 'yoklamam',
+    'veli_haftalik_plan', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen', 'randevularim', 'yoklamam', 'mesajlarim',
     'karne_bilgisi', 'karneye_bak', 'mesaj_ilk_hali', 'duyuru_sayisi', 'kitapta_yerimi_hatirlamiyorum', 'hesap_durumum', 'haftanin_gunleri', 'kitap_konulari', 'kod_bekleyenler')
   and not exists (select 1 from test.islem where cagri like '%public.' || p.proname || '(%');

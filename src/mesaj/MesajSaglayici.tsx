@@ -78,4 +78,4 @@ export function MesajSaglayici({ oturum, children }: { oturum: Oturum; children:
 }
 export const useMesajlar = () => useContext(Baglam)!;
 
-export const mesajKimligi = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+export const mesajKimligi = () => crypto.randomUUID();

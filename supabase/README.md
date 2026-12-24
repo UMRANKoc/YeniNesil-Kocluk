@@ -57,6 +57,7 @@ Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici 
 | `migrations/…1500_deneme_yazma` | Öğrencinin elle girdiği deneme, konu seçimi, işlenen konular, özette kalanı devredilen yarım iş |
 | `migrations/…1600_randevu` | Randevu yerleri, alma, davet, taşıma, geri alma, görüşme notu, koçun izni |
 | `migrations/…1700_yoklama` | Yoklamayı yazma ve değiştirme, koçun okuması ve kararı |
+| `migrations/…1800_mesaj_ekrani` | Kutuyu tek seferde okuma, okundu, yanıt gerekmiyor, konuşma isteği, duyuru |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
 | `functions/_shared/sifre.ts` | Şifre kuralı, site de bunu kullanır |
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
@@ -133,6 +134,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 - **Koça güvenilen yer:** Koç artık veli yerine onay veremez, yazışamaz; kurum kodunu bilmediği için öğrencinin adına da giremez. Açık kalanlar: öğrenci kodu kendisi koça söylerse korumaz (ekran söylememesini yazar); velinin bağlantısını açan kişi özeti ve denemeleri görür, onayı geri alabilir. Yönetici koçla aynı kişiyse kurum araması ve kurum kodu korumaz. Var olan bir veliyi kardeşe bağlamayı koç hâlâ kendisi yapar.
 - Randevu tablolarına doğrudan ulaşılmaz: `randevularim()` kişiye görebileceği kadarını verir, `randevu_yap()` yazar. Her hafta aynı saatte olan (`sabit`) görüşmeyi kuracak ekran daha yok; satırlar elle girilir. Hatırlatma ve "yer açıldı" bildirimi de yok, istek `randevu_bekleyen` tablosunda durur.
 - Yoklama ve ekran kilidi açılırken sorulan parmak izi ya da telefon şifresini cihaz denetler, sunucu bakışı kaydeder. Ekran kilidi olmayan cihazda yoklama okunamaz.
+- Mesaja fotoğraf ve PDF eklemek daha bağlı değil: dosyayı denetleyen ve fotoğraftan konumu silen sunucu işlevi gerekir. Ekran "Dosya gitmedi" der. Ekranda bir kutunun son 100 mesajı görünür.
 - Kısıtlı velinin randevusu ve duyuruları da kapalıdır. Tasarımda yazmıyordu; veli adına iş yapıldığı için kapatıldı.
 - Özetteki sayılar açılınca donmaz; koç geçmiş haftayı düzeltirse değişir.
 - Karnenin kendisini okuyan program, 3 konu önerisi ve gecikme uyarıları burada yok; burada yalnız kayıtları ve kuralları var. `program_yaz` günlük sınırı aşan programı reddeder; koçun tek tek eklediği görevde sınır aranmaz.
