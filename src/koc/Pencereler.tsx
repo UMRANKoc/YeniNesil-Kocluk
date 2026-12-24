@@ -125,7 +125,7 @@ export function IsPenceresi(p: IsPenceresiProps) {
   }
   return (
     <Cerceve {...cerceve} baslik={incele ? 'Ne zaman birlikte bakalım?' : yerine ? 'Yerine ne gelsin?' : is.baslik} gonder={kaydet}>
-      <p>{incele ? 'Son 3 deneme görüşmede yan yana açılır.' : is.bilgi}</p>
+      <p>{!incele ? is.bilgi : secenekler.length ? 'Son 3 deneme görüşmede yan yana açılır. Yer 24 saat onun için tutulur.' : 'Boş yerin kalmadı. Randevular ekranından yer aç.'}</p>
       <div role="radiogroup" aria-labelledby="pencere-baslik">
         {secenekler.map((x) => (
           <label className="secim" key={x.ad}>
@@ -135,7 +135,7 @@ export function IsPenceresi(p: IsPenceresiProps) {
         ))}
       </div>
       <Uyari>{uyari}</Uyari>
-      <Dugme type="submit">{incele ? 'Görüşme koy' : secenekler.find((o) => o.ad === secim)?.ozel ? 'Devam et' : 'Kaydet'}</Dugme>
+      <Dugme type="submit">{incele ? 'Davet gönder' : secenekler.find((o) => o.ad === secim)?.ozel ? 'Devam et' : 'Kaydet'}</Dugme>
       {incele && <Dugme className="secenek" onClick={() => p.bildir('Denemeler ekranı henüz hazır değil.')}>Denemeleri aç</Dugme>}
       {yerine && <Dugme className="secenek" onClick={() => p.bildir('Programdan seçme henüz hazır değil.')}>Programdan seç</Dugme>}
       {alt(!yerine)}
@@ -145,12 +145,15 @@ export function IsPenceresi(p: IsPenceresiProps) {
 
 const NOT_ADLARI = ['Karar', 'Ödev', 'Sonraki tarih'];
 
-export function NotPenceresi({ ust, notlar, taslak, taslakYaz, kaydet, kapat, bildirim }: {
+export function NotPenceresi({ ust, ad, notlar, taslak, taslakYaz, kaydet, hata = '', kapat, bildirim }: {
   ust: string;
+  ad: string;
   notlar?: string[];
   taslak?: string;
   taslakYaz: (v: string) => void;
   kaydet: (n: string[]) => void;
+  /** Not sunucuya ulaşmadı. */
+  hata?: string;
   kapat: () => void;
   bildirim: ReactNode;
 }) {
@@ -159,14 +162,14 @@ export function NotPenceresi({ ust, notlar, taslak, taslakYaz, kaydet, kapat, bi
   const gonder = () => (n.some((x) => x.trim()) ? kaydet(n.map((x) => x.trim())) : setUyari('En az bir satır yaz.'));
   return (
     <Cerceve ust={ust} baslik="Görüşme notu" kapat={kapat} gonder={gonder} bildirim={bildirim}>
-      <p>Üç kısa satır yeter.</p>
-      {NOT_ADLARI.map((ad, i) => (
-        <label className="yazi" key={ad}>
-          {ad}
+      <p>Üç kısa satır yeter. {ad} bu notu görür, velisi görmez. Özel bilgi yazma.</p>
+      {NOT_ADLARI.map((satir, i) => (
+        <label className="yazi" key={satir}>
+          {satir}
           <input type="text" maxLength={200} autoComplete="off" value={n[i]} onChange={(e) => { taslakYaz(JSON.stringify(n.map((x, j) => (j === i ? e.target.value : x)))); setUyari(''); }} />
         </label>
       ))}
-      <Uyari>{uyari}</Uyari>
+      <Uyari>{uyari || hata}</Uyari>
       <Dugme type="submit">Kaydet</Dugme>
       <div className="alt-sira"><Bag className="kucuk duz" onClick={kapat}>Vazgeç</Bag></div>
     </Cerceve>

@@ -28,6 +28,13 @@ const DENEME_ISI = {
   konular: ['Yeni denemen', 'Konuların seçilmeyi bekliyor.', 'Konuları seç'],
 };
 
+const RANDEVU_HABERI = {
+  davet: ['Koçun seninle görüşmek istiyor', 'Uyuyorsa saatini onayla.', 'Bak'],
+  veli: ['Velin randevu aldı', 'Sen de katılıyorsun.', 'Bak'],
+  iptal: ['Koçun görüşmeyi yapamıyor', 'Yerine başka saat seçebilirsin.', 'Saat seç'],
+  olmadi: ['Görüşemediniz', 'Yeni bir saatte buluşalım.', 'Saat seç'],
+};
+
 export function Bugun({ oturum }: { oturum: Oturum }) {
   const b = useGunluk(oturum, KAYNAK);
   const [bildirim, bildir] = useBildirim();
@@ -58,7 +65,14 @@ export function Bugun({ oturum }: { oturum: Oturum }) {
         {veri?.gorusme && (
           <section className="gorusme">
             <div><strong>Koçunla görüşme</strong><span className="soluk">Bugün {veri.gorusme.saat}</span></div>
-            <Dugme bos onClick={() => bildir('Deneme sürümünde görüşme bağlantısı yok.')}>Görüşmeye katıl</Dugme>
+            <Dugme bos onClick={() => git('gorusme')}>{veri.gorusme.goruntulu ? 'Görüşmeye katıl' : 'Bak'}</Dugme>
+          </section>
+        )}
+
+        {veri?.randevuHaberi && (
+          <section className="gorusme">
+            <div><strong>{RANDEVU_HABERI[veri.randevuHaberi][0]}</strong><span className="soluk">{RANDEVU_HABERI[veri.randevuHaberi][1]}</span></div>
+            <Dugme bos onClick={() => git('gorusme')}>{RANDEVU_HABERI[veri.randevuHaberi][2]}</Dugme>
           </section>
         )}
 
@@ -96,6 +110,7 @@ export function Bugun({ oturum }: { oturum: Oturum }) {
         {program && <Gorevler oturum={oturum} veri={veri!} program={program} isaretler={b.isaretler} gonderilmedi={b.gonderilmedi} cevrimdisi={b.cevrimdisi} isaretle={b.isaretle} bildir={bildir} />}
 
         <div className="dip-baglar">
+          <Bag className="kucuk duz" onClick={() => git('gorusme')}>Görüşmelerim</Bag>
           <Bag className="kucuk duz" onClick={() => git('velim')}>Velim ne görüyor?</Bag>
           <Cikis oturum={oturum} />
         </div>

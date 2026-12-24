@@ -40,8 +40,10 @@ export function programHaftasi(tarih: string) {
 }
 
 /** Pazartesisi verilen hafta: "21-27 Aralık" ya da "28 Aralık - 3 Ocak" */
-export function haftaYazisi(hafta: string) {
-  const [bas, son] = [kisaTarih(hafta), kisaTarih(gunEkle(hafta, 6))];
+export const haftaYazisi = (hafta: string) => gunAraligi(hafta, gunEkle(hafta, 6));
+
+export function gunAraligi(ilk: string, sonuncu: string) {
+  const [bas, son] = [kisaTarih(ilk), kisaTarih(sonuncu)];
   return bas.split(' ')[1] === son.split(' ')[1] ? `${bas.split(' ')[0]}-${son}` : `${bas} - ${son}`;
 }
 

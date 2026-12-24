@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { kalici } from '../ortak/depo';
 import { kucuk, saate, yonelme } from '../ortak/metin';
+import { git } from '../ortak/yol';
 import { Bag, Dugme } from '../ortak/parcalar';
 import type { MesajEki, Yazisma as Kayit } from '../servis';
 import {
@@ -8,7 +9,7 @@ import {
   kalanYazisi, kisi, kisiye, okunmamisVar, saatYazisi, sonAn, sorumHali,
 } from './mantik';
 import { mesajKimligi, useMesajlar, type MesajKuyrugu } from './MesajSaglayici';
-import { ACIL_OGRENCI, ACIL_VELI, BASLANGICLAR, GIZLILIK, GORUSME_KOC, RANDEVU_YOK } from './metinler';
+import { ACIL_OGRENCI, ACIL_VELI, BASLANGICLAR, GIZLILIK, GORUSME_KOC } from './metinler';
 import { MesajPenceresi, type MesajAcik } from './Pencereler';
 
 export type Rol = 'ogrenci' | 'veli' | 'koc';
@@ -105,7 +106,7 @@ export function Yazisma({ rol, yazisma: y, geri, ust, bildir, bildirim, gec }: {
     return () => o.disconnect();
   }, []);
 
-  const randevu = () => bildir(RANDEVU_YOK);
+  const randevu = () => git(siz ? 'randevu' : 'gorusme');
   const gonder = (yazi: string, ek: { ekler?: MesajEki[]; sorum?: string; gorusme?: boolean } = {}) => yaz({ tur: 'gonder', yazisma: y.id, id: mesajKimligi(), an: Date.now(), yazi, ...ek }, true);
   function gonderTaslak() {
     const yazi = taslak.yazi.trim();

@@ -4,11 +4,13 @@ import { Dugme, Ekran, Kutu, useBildirim } from '../ortak/parcalar';
 import type { Hesap } from '../servis';
 import { yerineGit } from '../ortak/yol';
 import type { MesajHali } from '../servis/denemeMesaj';
+import type { RandevuHali } from '../servis/denemeRandevu';
 import { denemeAyari, type DenemeHali } from '../servis/deneme';
 
 /** Uydurma hesaplarla bütün hâlleri açan sayfa. Gerçek sunucu bağlanınca kalkar. */
 export function DenemeSayfasi() {
   const [bildirim, bildir] = useBildirim();
+  let randevuHali: RandevuHali | undefined;
   const git = (yol: string) => () => (location.hash = '/' + yol);
   const ogrenci = (id: string) => gir(id, 'normal', '', () => denemeAyari.baslangicSil(id));
   const basla = (id: string) => gir(id, 'normal', '', () => denemeAyari.baslangicAc(id));
@@ -16,11 +18,15 @@ export function DenemeSayfasi() {
     once?.();
     denemeAyari.halSec(hal);
     denemeAyari.mesajSifirla(mesajHali);
+    denemeAyari.randevuSifirla(randevuHali);
+    randevuHali = undefined;
     const rol: Hesap['rol'] = kullaniciAdi === 'deniz.koc' ? 'koc' : /\.v27$/.test(kullaniciAdi) ? 'veli' : 'ogrenci';
     if (rol === 'ogrenci') denemeAyari.kocOnayla(kullaniciAdi);
     oturumAc({ kullaniciAdi, rol }, rol === 'koc' ? 'ortak' : 'ben');
     yerineGit(yol);
   };
+  const randevu = (kullaniciAdi: string, hal?: RandevuHali, ekran: DenemeHali = 'normal') =>
+    gir(kullaniciAdi, ekran, kullaniciAdi === 'deniz.koc' ? 'randevular' : /v27$/.test(kullaniciAdi) ? 'randevu' : 'gorusme', () => { denemeAyari.baslangicSil(kullaniciAdi); randevuHali = hal; });
   const veli = (kullaniciAdi: string, hal: DenemeHali = 'normal') => gir(kullaniciAdi, hal, '', () => denemeAyari.sinavSifirla());
   const sinav = (kullaniciAdi: string, yol: string, hal?: 'yeni' | 'bos' | 'koctan', ekran: DenemeHali = 'normal') =>
     gir(kullaniciAdi, ekran, yol, () => { denemeAyari.baslangicSil('elif.n27'); denemeAyari.sinavSifirla(hal); denemeAyari.programSil(); });
@@ -90,6 +96,32 @@ export function DenemeSayfasi() {
         ]}
       />
       <Kutu baslik="Mesajlar kimseye gitmez">Yazdığın yalnız bu telefonda kalır. Yanıtı görmek için aynı telefonda koç olarak girip yazabilirsin, ama örnek hesap düğmesi yazışmaları başa alır; giriş ekranından gir. Dosyanın adında hata geçerse dosya gitmez.</Kutu>
+      <Liste
+        baslik="Randevu ve görüşme"
+        liste={[
+          ['Kerem, görüşme vakti geldi', randevu('kerem.a27', 'vakti')],
+          ['Kerem, görüşmeye daha var', randevu('kerem.a27')],
+          ['Elif Naz’ı koçu davet etti', randevu('elif.n27', 'davet')],
+          ['Elif Naz, kurumda randevusu var', randevu('elif.n27')],
+          ['Elif Naz, randevusu yok', randevu('elif.n27', 'bos')],
+          ['Bu hafta yer kalmadı', randevu('elif.n27', 'dolu')],
+          ['Kerem’in velisi randevu aldı', randevu('kerem.a27', 'veli')],
+          ['Koç görüşmeyi yapamıyor', randevu('kerem.a27', 'iptal')],
+          ['Bugün görüşemediler', randevu('kerem.a27', 'olmadi')],
+          ['Veli, randevusu yok', randevu('derya.v27')],
+          ['İki çocuklu veli randevu alıyor', randevu('ikiz.v27')],
+          ['Veli, akşam yerleri doldu', randevu('derya.v27', 'dolu')],
+          ['Veli, randevu saati değişti', randevu('derya.v27', 'degisti')],
+          ['Veli, görüşme vakti geldi', randevu('derya.v27', 'veligun')],
+          ['Veli, koç görüşmeyi yapamıyor', randevu('derya.v27', 'veliiptal')],
+          ['Koçun randevuları', randevu('deniz.koc')],
+          ['Koç, görüşme vakti geldi', randevu('deniz.koc', 'vakti')],
+          ['Koç, Kerem bağlanamadı', randevu('deniz.koc', 'ara')],
+          ['Koç, Kerem rahat konuşamıyor', randevu('deniz.koc', 'rahat')],
+          ['Randevular açılamadı', randevu('kerem.a27', undefined, 'hata')],
+        ]}
+      />
+      <Kutu baslik="Görüşme açılmaz">Deneme sürümünde görüntülü görüşme ve telefon araması başlamaz. Randevular bu telefonda kalır; koçun gözünden görmek için giriş ekranından koç olarak gir.</Kutu>
       <Liste
         baslik="Haftalık program (koç)"
         liste={[

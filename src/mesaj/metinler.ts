@@ -21,5 +21,3 @@ export const BASLANGICLAR = [
   ['Programım ağır geldi', 'Programım ağır geldi, çünkü '],
   ['Başka bir şey', 'Hocam, '],
 ];
-
-export const RANDEVU_YOK = 'Randevu ekranı henüz hazır değil.';
