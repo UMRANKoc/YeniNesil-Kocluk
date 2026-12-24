@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { KocDuzeni } from '../koc/KocDuzeni';
 import { useGenis } from '../koc/Cerceve';
+import { ProgramSekmeleri } from '../koc/ProgramSekmeleri';
 import { useKilit } from '../koc/Kilit';
 import { oturumDeposu, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
@@ -109,6 +110,7 @@ export function Kamplar({ oturum, sayfa }: { oturum: Oturum; sayfa?: string }) {
             <div><p>Program</p><h1>Kamplar</h1></div>
             {v && v.kamplar.length > 0 && <Dugme className="kisa" kapali={cevrimdisi} onClick={() => !cevrimdisi && ekleAc()}>Kamp ekle</Dugme>}
           </header>
+          <ProgramSekmeleri simdi="Kamplar" />
           {uyari}
           {!v && hata && (
             <section className="bilgi">

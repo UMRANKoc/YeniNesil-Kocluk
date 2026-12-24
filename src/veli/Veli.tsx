@@ -121,6 +121,7 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
                 <p className="not">{oniz ? 'Bu iki düğme yalnız velinde çalışır.' : `${v.koc} hafta içi 24 saat içinde yanıtlar.`}</p>
               </div>
               {!denemeler && <p className="not">Bu özeti site hazırladı. Günlük işaretleri, başlangıç yanıtlarını ve görevlerin neden yapılmadığını göstermiyoruz; çocuğunuz koçuna rahatça anlatabilsin.</p>}
+              {!denemeler && <p className="not">Test ayrıntısını koçu izliyor. Yeni kitap almadan koça yazabilirsiniz.</p>}
             </>
           )}
 
