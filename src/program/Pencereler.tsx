@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { Cerceve, Uyari } from '../koc/Cerceve';
 import { Bag, Dugme } from '../ortak/parcalar';
-import { kisaTarih, gunEkle } from '../ortak/tarih';
+import { gunEkle, haftaYazisi, kisaTarih } from '../ortak/tarih';
 import type { ProgramBilgisi, ProgramGorevi, ProgramTaslagi } from '../servis';
 import {
-  asanGun, dakika, dersVar, farkliUygula, gorevSil, gunAdi, gundekiler, gune, GUNLER, haftaYazisi, ilkBosGun, kaynakYazisi,
+  asanGun, dakika, dersVar, farkliUygula, gorevSil, gunAdi, gundekiler, gune, GUNLER, ilkBosGun, kaynakYazisi,
   kilitli, nedenYazisi, otomatikGerekce, sinir, siradaki, siraHatasi, soruYazisi, yerVar, type Farkli,
 } from './mantik';
 

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { adUyar, iyelik, kolayTahmin, kullaniciAdiDuzelt, sayiIyelik, yonelme } from './metin';
+import { bulunma, saatte, adUyar, iyelik, kolayTahmin, kullaniciAdiDuzelt, sayiIyelik, yonelme } from './metin';
 import { bugunTarihi, programHaftasi, uzunTarih } from './tarih';
 
 it('kullanıcı adı Türkçe klavyeyle de tanınır', () => {
@@ -28,6 +28,11 @@ it('yönelme eki ünlüye uyar', () => {
 
 it('sayı eki okunuşa uyar', () => {
   expect([17, 13, 6, 20, 40, 9].map(sayiIyelik)).toEqual(["17'si", "13'ü", "6'sı", "20'si", "40'ı", "9'u"]);
+});
+
+it('bulunma eki okunuşa uyar', () => {
+  expect(['24 Aralık', '5 Eylül', '1 Mayıs', '3 Ekim', '2 Nisan'].map(bulunma)).toEqual(["24 Aralık'ta", "5 Eylül'de", "1 Mayıs'ta", "3 Ekim'de", "2 Nisan'da"]);
+  expect(['20.15', '18.00', '09.00', '20.00', '18.40', '10.30', '00.00'].map(saatte)).toEqual(["20.15'te", "18.00'de", "09.00'da", "20.00'de", "18.40'ta", "10.30'da", "00.00'da"]);
 });
 
 it('perşembeden itibaren gelecek haftanın programı yazılır', () => {

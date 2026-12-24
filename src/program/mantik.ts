@@ -1,4 +1,3 @@
-import { gunEkle, kisaTarih } from '../ortak/tarih';
 import type { KonuBilgisi, ProgramBilgisi, ProgramGorevi, ProgramTaslagi } from '../servis';
 
 // Haftalık programın kuralları: sınır, öneri, sıra ve gönderme şartı.
@@ -9,8 +8,6 @@ export const gunAdi = (g: number) => GUNLER[g].toLocaleLowerCase('tr');
 export const gune = (g: number, buyuk = false) => (buyuk ? GUNE[g][0].toLocaleUpperCase('tr') + GUNE[g].slice(1) : GUNE[g]);
 /** Geçen gün ya da başlanan görev değişmez. */
 export const kilitli = (b: ProgramBilgisi, x: ProgramGorevi) => b.baslayan.includes(x.id) || (!!b.gonderim && x.gun < b.ilkGun);
-/** "28 Aralık - 3 Ocak" */
-export const haftaYazisi = (hafta: string) => `${kisaTarih(hafta)} - ${kisaTarih(gunEkle(hafta, 6))}`;
 
 const HEPSI = [0, 1, 2, 3, 4, 5, 6];
 
