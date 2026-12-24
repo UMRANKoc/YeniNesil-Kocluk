@@ -55,6 +55,12 @@ insert into test.islem values
   ($$select public.gunleri_yaz(test.k('elif'), '[]')$$,                 '{kerem,sevgi,mine}'),
   ($$select public.gunleri_yaz(null, '[]')$$,                           '{elif,sevgi,deniz}'),
   ($$select public.haftayi_yanitla(gizli.bugun(), 'ayni')$$,            '{sevgi,deniz,yonetici}'),
+  ($$select public.program_yaz(test.k('elif'), date_trunc('week', gizli.bugun())::date + 7, '{}')$$, '{elif,sevgi,mine}'),
+  ($$select public.program_yaz(null, date_trunc('week', gizli.bugun())::date + 7, '{}')$$, '{elif,sevgi,deniz}'),
+  ($$select public.haftam_yaz(date_trunc('week', gizli.bugun())::date + 7, '[]')$$, '{sevgi,deniz,yonetici}'),
+  ($$select public.sinifim_yanlis()$$,                                 '{sevgi,deniz,yonetici}'),
+  ($$select public.kitabim_yok('Matematik')$$,                         '{sevgi,deniz,yonetici}'),
+  ($$select public.sinif_dogru(test.k('elif'))$$,                      '{elif,kerem,sevgi,mine}'),
   ($$select public.program_gonder(test.n('taslak'))$$,                  '{elif,sevgi,mine}'),
   ($$select public.program_geri_al(test.n('gonderilmis'))$$,            '{elif,sevgi,mine}'),
   ($$select public.gorev_devret(test.n('gorev'), gizli.bugun() + 1)$$,   '{elif,sevgi,mine}'),
@@ -125,5 +131,5 @@ select test.sonuc('public altındaki her işlem denendi', count(*) = 0, string_a
 from pg_proc p where p.pronamespace = 'public'::regnamespace
   and p.proname not in ('durumum', 'tum_cihazlardan_cik', 'giris_istekleri', 'acik_paketler', 'baglantili_paket',
     'veli_haftalik_plan', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen',
-    'karne_bilgisi', 'karneye_bak', 'mesaj_ilk_hali', 'duyuru_sayisi', 'kitapta_yerimi_hatirlamiyorum', 'hesap_durumum', 'haftanin_gunleri', 'kod_bekleyenler')
+    'karne_bilgisi', 'karneye_bak', 'mesaj_ilk_hali', 'duyuru_sayisi', 'kitapta_yerimi_hatirlamiyorum', 'hesap_durumum', 'haftanin_gunleri', 'kitap_konulari', 'kod_bekleyenler')
   and not exists (select 1 from test.islem where cagri like '%public.' || p.proname || '(%');

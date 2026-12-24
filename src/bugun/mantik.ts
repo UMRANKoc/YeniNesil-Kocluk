@@ -2,6 +2,10 @@ import type { Gorev, Isaret, Isaretler } from '../servis';
 
 // Bugün ekranının kuralları. Görünümden ayrı durur ki tek başına sınanabilsin.
 
+/** Yapılmayan işin nedeni ve sunucudaki adı. */
+export const NEDEN_ADI = { 'Konuyu anlamadım': 'anlamadim', 'Zaman yetmedi': 'zaman_yetmedi', 'Kitap yoktu': 'kitap_yoktu', 'Hastaydım': 'hastaydim', 'İçimden gelmedi': 'isteksizdim' };
+export const NEDENLER = Object.keys(NEDEN_ADI) as (keyof typeof NEDEN_ADI)[];
+
 export type Engel = 'videoBekliyor' | 'yanitBekliyor' | 'kocBekliyor' | null;
 
 /** Videoya bağlı test ne zaman açılır? */

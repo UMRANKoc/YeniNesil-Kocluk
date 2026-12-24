@@ -1,3 +1,4 @@
+import { KuralHatasi } from '../servis/tipler';
 import { kucuk, kullaniciAdiDuzelt } from '../ortak/metin';
 import { gunEkle, gunFarki, haftaninGunu, kisaTarih } from '../ortak/tarih';
 import type {
@@ -9,7 +10,7 @@ import type {
 export const AYAR = { donusIsGunu: 2, istekGun: 90, teklifGun: 14, copGun: 30, kapanisHaberi: 7, onayGun: 3, farkUyari: 30, yenilemeGun: 30, aylikYenilemeGun: 7 };
 
 /** Kişiye gösterilecek ret nedeni. */
-export class KuralHatasi extends Error {}
+export { KuralHatasi };
 const red = (neden: string): never => {
   throw new KuralHatasi(neden);
 };

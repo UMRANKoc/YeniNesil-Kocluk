@@ -3,7 +3,7 @@
 
 import { PostgrestClient } from '@supabase/postgrest-js';
 import { jetonDegistir, jetonOku, oturumBitti, type BitisNedeni, type Jeton } from '../../ortak/jeton';
-import { UlasilamadiHatasi } from '../tipler';
+import { KuralHatasi, UlasilamadiHatasi } from '../tipler';
 
 const ADRES: string = (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '');
 /** Herkese açık anahtar. Gizli anahtar siteye hiç yazılmaz. */
@@ -82,15 +82,13 @@ export const vt = new PostgrestClient(ADRES + '/rest/v1', {
 });
 
 interface Yanit { data: unknown; error: { message: string; code?: string } | null; status: number }
-/** Kuralın reddettiği iş. Metin veritabanından gelir ve Türkçedir. */
-export class KuralHatasi extends Error {}
 
 /** Veritabanı yanıtını açar, hatayı ekranların bildiği hataya çevirir. */
 export async function al<T>(soru: PromiseLike<Yanit>): Promise<T> {
   const { data, error, status } = await soru;
   if (!error) return data as T;
   if (status === 401) return oturumuBitir();
-  // P0001: kuralın kendi sözü.
+  // P0001: kuralın kendi sözü. Metin veritabanından gelir ve Türkçedir.
   if (error.code === 'P0001' || error.code === '42501') throw new KuralHatasi(error.message);
   if (status === 0) throw new UlasilamadiHatasi('internet');
   console.error(error.code, error.message);

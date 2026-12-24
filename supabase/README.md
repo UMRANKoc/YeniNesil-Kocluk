@@ -53,6 +53,7 @@ Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici 
 | `migrations/…1100_haftalik_gunler` | Haftalık çalışma günleri |
 | `migrations/…1200_ogrenci_kodu` | Öğrencinin kurum kodu: koç, öğrencinin adına giremez |
 | `migrations/…1300_giris_kapisi` | Giriş işlevinin okuduğu bilgiler |
+| `migrations/…1400_program_yazma` | Koçun taslağı, programı toplu yazma, gün değişince görevlerin taşınması, kitaptaki sıradaki test |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
 | `functions/_shared/sifre.ts` | Şifre kuralı, site de bunu kullanır |
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |

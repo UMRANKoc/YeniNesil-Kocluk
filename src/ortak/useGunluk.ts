@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { UlasilamadiHatasi, type Hesap } from '../servis';
+import { KuralHatasi, UlasilamadiHatasi, type Hesap } from '../servis';
 import { kuyrugaEkle, kuyrukOku, kuyruktanCikar, kuyrukUygula } from './kuyruk';
 import { oturumDeposu, type Oturum } from './oturum';
 import { bugunTarihi } from './tarih';
@@ -44,9 +44,13 @@ export function useGunluk<T, V extends { tarih: string; isaretler: Record<string
     gonderiyor.current = true;
     try {
       for (let ilk; acik.current && (ilk = kuyrukOku<T>(oturum)[0]); ) {
-        await kaynak.gonder(oturum, ilk.tarih, ilk.id, ilk.isaret);
+        const kabul = await kaynak.gonder(oturum, ilk.tarih, ilk.id, ilk.isaret).then(() => true, (e) => {
+          // Sunucunun reddettiği işaret yeniden denenmez: koç görevi kapatmış ya da değiştirmiştir.
+          if (e instanceof KuralHatasi) return false;
+          throw e;
+        });
         const v = veriRef.current;
-        if (v?.tarih === ilk.tarih) veriYaz({ ...v, isaretler: kuyrukUygula(v.isaretler, [ilk], ilk.tarih) });
+        if (kabul && v?.tarih === ilk.tarih) veriYaz({ ...v, isaretler: kuyrukUygula(v.isaretler, [ilk], ilk.tarih) });
         gonderilen.current++;
         kuyruktanCikar(oturum, ilk);
         setKuyruk(kuyrukOku<T>(oturum));

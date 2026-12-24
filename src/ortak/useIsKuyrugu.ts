@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { UlasilamadiHatasi, type Hesap } from '../servis';
+import { KuralHatasi, UlasilamadiHatasi, type Hesap } from '../servis';
 import { kalici } from './depo';
 import { oturumDeposu, type Oturum } from './oturum';
 import { useCevrimdisi } from './useCevrimdisi';
@@ -62,7 +62,11 @@ export function useIsKuyrugu<V, I>(oturum: Oturum, kaynak: IsKaynagi<V, I>) {
           break;
         }
         yolda.current = true;
-        const v = await kaynak.yaz(oturum, ilk);
+        // Sunucunun reddettiği iş yeniden denenmez, ekrana sunucudaki hâl gelir.
+        const v = await kaynak.yaz(oturum, ilk).catch((e) => {
+          if (!(e instanceof KuralHatasi)) throw e;
+          return kaynak.oku(oturum);
+        });
         kuyrukYaz(kuyrukOku().slice(1));
         yolda.current = false;
         al(v);
