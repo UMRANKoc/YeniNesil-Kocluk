@@ -1177,6 +1177,8 @@ export interface RandevuVerisi {
   adaylar?: RandevuAdayi[];
   /** Yalnız koçta. Yoksa görüntülü görüşmeye katılınamaz. */
   oda?: GorusmeOdasi;
+  /** Yalnız koçta: bütün öğrencileri. */
+  sabitler?: SabitGorusme[];
   /** İstenen saat az önce kapıldı, hiçbir şey değişmedi. */
   kapildi?: boolean;
 }
@@ -1193,7 +1195,20 @@ export type RandevuIsi =
   | { tur: 'tasi'; oneriler: { id: string; yer: string }[] }
   | { tur: 'not'; id: string; not: GorusmeNotu }
   /** Koçun bütün görüntülü görüşmelerinde kullandığı adres. */
-  | ({ tur: 'oda' } & GorusmeOdasi);
+  | ({ tur: 'oda' } & GorusmeOdasi)
+  /** Kapılırsa o saatte başka öğrenciyle sabit görüşme vardır. */
+  | { tur: 'sabit'; ogrenciId: string; gun: number; saat: string; siklik: 1 | 2 }
+  | { tur: 'sabitKaldir'; ogrenciId: string };
+
+/** Koçun öğrencisi, varsa sabit görüşmesiyle. gun: 0 pazartesi. siklik: kaç haftada bir. */
+export interface SabitGorusme {
+  id: string;
+  ad: string;
+  sinif: string;
+  gun?: number;
+  saat?: string;
+  siklik?: 1 | 2;
+}
 
 export interface GorusmeOdasi {
   baglanti: string;

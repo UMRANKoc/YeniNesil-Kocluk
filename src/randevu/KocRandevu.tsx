@@ -3,17 +3,18 @@ import { Cerceve } from '../koc/Cerceve';
 import { useKilit } from '../koc/Kilit';
 import { KocDuzeni } from '../koc/KocDuzeni';
 import { NotPenceresi } from '../koc/Pencereler';
+import { gunAdi, GUNLER } from '../hafta/mantik';
 import { yonelme } from '../ortak/metin';
 import { oturumDeposu, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
 import { bugunTarihi, gunAraligi, gunFarki, haftaninGunu, kisaTarih, uzunTarih } from '../ortak/tarih';
 import { yerineGit } from '../ortak/yol';
-import { DENEME, type Randevu, type RandevuYeri } from '../servis';
+import { DENEME, type Randevu, type RandevuYeri, type SabitGorusme } from '../servis';
 import { anYazisi, baslangic, dakika, doluluk, katilim, odaAdresi, onunde, saatten, sirala, surer, tasimaOnerisi, TUR_ADI, yerleriBol } from './mantik';
 import { Bekleme, gorusmeyiAc, Kart, SaatSecenekleri, useRandevuIsi, Uyari, yeniKimlik } from './Parcalar';
 import { useRandevu } from './useRandevu';
 
-type Acik = { tur: 'yer' } | { tur: 'tasi' } | { tur: 'oda' } | { tur: 'koy'; yer: RandevuYeri } | { tur: 'not' | 'islem' | 'ara' | 'yeniden' | 'saat'; id: string };
+type Acik = { tur: 'yer' } | { tur: 'tasi' } | { tur: 'oda' } | { tur: 'sabit'; ogrenci?: string } | { tur: 'koy'; yer: RandevuYeri } | { tur: 'not' | 'islem' | 'ara' | 'yeniden' | 'saat'; id: string };
 
 /** Randevunun koçtaki kısa açıklaması. */
 const kimden = (r: Randevu) => ({ sabit: 'Sabit görüşme', ogrenci: 'Kendisi aldı', koc: 'Senin davetin', veli: r.katilan === 'veli' ? `Velisi aldı, ${r.ogrenci} katılmıyor` : `Velisi aldı, ${r.ogrenci} ile birlikte` })[r.tur];
@@ -105,6 +106,7 @@ export function KocRandevu({ oturum }: { oturum: Oturum }) {
     const digerDolu = (v.dolu ?? []).filter((x) => x.tarih === secili);
     const satirlar = sirala<{ tarih: string; saat: string; r?: Randevu; y?: RandevuYeri }>([...adli.map((r) => ({ tarih: r.tarih, saat: r.saat, r })), ...v.yerler.filter((y) => y.tarih === secili).map((y) => ({ tarih: y.tarih, saat: y.saat, y }))]);
     const say = (t: Randevu['tur']) => digerDolu.filter((x) => x.tur === t).length;
+    const sabitler = (v.sabitler ?? []).filter((s) => s.saat).sort((a, b) => a.gun! - b.gun! || a.saat!.localeCompare(b.saat!));
     const D = gunler.length ? doluluk(v) : null;
 
     return (
@@ -170,6 +172,19 @@ export function KocRandevu({ oturum }: { oturum: Oturum }) {
           </div>
         </section>
 
+        <section className="liste">
+          <div className="iki-uc"><h2>Sabit görüşmeler</h2><Bag className="kucuk" onClick={() => ac({ tur: 'sabit' })}>Ekle</Bag></div>
+          <div className="gorusmeler">
+            {sabitler.map((s) => (
+              <div key={s.id}>
+                <strong>{s.saat}</strong>
+                <span><strong>{s.ad} · {s.sinif}</strong><small>{sabitYazisi(s)}</small><Bag className="kucuk" onClick={() => ac({ tur: 'sabit', ogrenci: s.id })}>Değiştir</Bag></span>
+              </div>
+            ))}
+            {!sabitler.length && <p>Sabit görüşmen yok. Kurarsan randevular iki hafta öncesinden kendiliğinden yazılır.</p>}
+          </div>
+        </section>
+
         {v.oda && (
           <div className="iki-uc"><span className="soluk">Görüşme adresin: {new URL(v.oda.baglanti).hostname}{v.oda.yedek ? '' : ', yedeği yok'}</span><Bag className="kucuk" onClick={() => ac({ tur: 'oda' })}>Değiştir</Bag></div>
         )}
@@ -195,6 +210,7 @@ export function KocRandevu({ oturum }: { oturum: Oturum }) {
     const vazgec = (ad = 'Vazgeç') => <Bag className="duz" onClick={kapat}>{ad}</Bag>;
     if (acik.tur === 'yer') return <YerAcPenceresi defter={d} is={is} gun={gun} setGun={setGun} {...ortak} />;
     if (acik.tur === 'oda') return <OdaPenceresi defter={d} is={is} {...ortak} />;
+    if (acik.tur === 'sabit') return <SabitPenceresi key={acik.ogrenci} defter={d} is={is} kim={acik.ogrenci} {...ortak} />;
     if (acik.tur === 'koy') return <KoyPenceresi key={acik.yer.id} defter={d} is={is} yer={acik.yer} {...ortak} />;
     if (acik.tur === 'tasi') {
       const tasinan = sirala(randevular.filter((r) => r.tur === 'sabit' && r.tarih === v.tatil && surer(r)));
@@ -317,6 +333,51 @@ function YerAcPenceresi({ defter: d, is, gun: ilk, setGun, kapat, bildirim }: Pe
       <p role="status">{yeni.length ? `${yeni.length} yer açılır: ${yeni.join(', ')}.` : 'Bu aralıkta boş yer çıkmıyor.'}{atlanan.length > 0 && ` Zaten kullanılan: ${atlanan.join(', ')}.`}</p>
       <Uyari>{is.uyari}</Uyari>
       <Dugme type="submit" kapali={d.mesgul}>Yerleri aç</Dugme>
+      <Vazgec kapat={kapat} />
+    </Cerceve>
+  );
+}
+
+const sabitYazisi = (s: Pick<SabitGorusme, 'gun' | 'siklik'>) => (s.siklik === 2 ? `İki haftada bir ${gunAdi(s.gun!)}` : `Her ${gunAdi(s.gun!)}`);
+
+function SabitPenceresi({ defter: d, is, kim, kapat, bildirim }: PencereOrtak & { kim?: string }) {
+  const v = d.veri!;
+  const ogrenciler = v.sabitler ?? [];
+  const [id, setId] = useState(kim ?? '');
+  const o = ogrenciler.find((x) => x.id === id);
+  const eski = ogrenciler.find((x) => x.id === kim);
+  const [gun, setGun] = useState(eski?.gun ?? 0);
+  const [saat, setSaat] = useState(eski?.saat ?? '17.00');
+  const [siklik, setSiklik] = useState<1 | 2>(eski?.siklik ?? 1);
+  const [kaldir, setKaldir] = useState(false);
+  // Beş dakikalık adımlar; eskiden kurulmuş farklı bir saat de listede kalır.
+  const saatler = [...new Set([...Array.from({ length: 12 * 12 }, (_, i) => saatten(9 * 60 + i * 5)).filter((s) => dakika(s) + v.ayar.sure <= dakika(v.ayar.enGec)), saat])].sort();
+  const secim = <T extends string | number>(ad: string, deger: T, liste: [T, string][], sec: (x: string) => void) => (
+    <label className="yazi">{ad}<select value={deger} onChange={(e) => { sec(e.target.value); is.setUyari(''); }}>{liste.map(([k, m]) => <option key={k} value={k}>{m}</option>)}</select></label>
+  );
+  if (kaldir)
+    return (
+      <Cerceve ust="Sabit görüşme" baslik={`${o!.ad} ile sabit görüşme kalksın mı?`} kapat={kapat} bildirim={bildirim}>
+        <p>Önündeki sabit görüşmeler silinir. Geçmiş görüşmeler ve notlar durur.</p>
+        <Uyari>{is.uyari}</Uyari>
+        <Dugme kapali={d.mesgul} onClick={() => void is.islet({ tur: 'sabitKaldir', ogrenciId: id }, 'Sabit görüşme kalktı.')}>Kaldır</Dugme>
+        <Vazgec kapat={kapat} />
+      </Cerceve>
+    );
+  return (
+    <Cerceve ust="Randevular" baslik={eski ? `${eski.ad} ile sabit görüşme` : 'Sabit görüşme kur'} kapat={kapat} bildirim={bildirim} gonder={() => (o
+      ? void is.islet({ tur: 'sabit', ogrenciId: id, gun, saat, siklik }, `${o.ad}: ${sabitYazisi({ gun, siklik }).toLocaleLowerCase('tr')}, ${saat}.`, { kapildi: 'Bu gün ve saatte başka sabit görüşmen var.' })
+      : is.setUyari('Önce bir öğrenci seç.'))}>
+      {!eski && secim('Öğrenci', id, [['', 'Seç'], ...ogrenciler.filter((x) => !x.saat).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')).map((x): [string, string] => [x.id, `${x.ad} · ${x.sinif}`])], setId)}
+      <div className="yan-yana">
+        {secim('Gün', gun, GUNLER.map((g, i): [number, string] => [i, g]), (x) => setGun(Number(x)))}
+        {secim('Saat', saat, saatler.map((s): [string, string] => [s, s]), setSaat)}
+      </div>
+      {secim('Ne sıklıkla', siklik, [[1, 'Her hafta'], [2, 'İki haftada bir']], (x) => setSiklik(Number(x) as 1 | 2))}
+      <p>Randevular iki hafta öncesinden yazılır. O saat doluysa o hafta atlanır.{eski && ` Değişirse önündeki sabit görüşmeler yeni saate geçer, ${eski.ad} yeni saati ekranında görür.`}</p>
+      <Uyari>{is.uyari}</Uyari>
+      <Dugme type="submit" kapali={d.mesgul}>{eski ? 'Değiştir' : 'Kur'}</Dugme>
+      {eski && <Bag className="duz" onClick={() => setKaldir(true)}>Sabit görüşmeyi kaldır</Bag>}
       <Vazgec kapat={kapat} />
     </Cerceve>
   );
