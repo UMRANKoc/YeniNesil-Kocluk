@@ -3,7 +3,9 @@
 // bağlanırken bu arayüzü uygulayan yeni bir dosya yazılır, ekranlar değişmez.
 // Deneme sınırı, hesap türü ve "kim neyi görür" kuralı sunucuda denetlenmelidir.
 
-export type Rol = 'ogrenci' | 'veli' | 'koc';
+import type { AcikPaket, BilgiFormu, OgretmenSayfasi, OgretmenYaniti, YonetimIsi, YonetimVerisi, YonetimYaniti } from '../yonetim/tipler';
+
+export type Rol = 'ogrenci' | 'veli' | 'koc' | 'yonetici';
 
 /** 'ben': 30 gün hatırlanır. 'ortak': 30 dakika boşta kalınca kapanır. */
 export type Cihaz = 'ben' | 'ortak';
@@ -1206,4 +1208,16 @@ export interface Servis {
   yoklamaGonder(hesap: Hesap, yanit: (number | null)[]): Promise<boolean>;
   /** Koç izinliyken yoklama açılmaz, bugünkü (hafta: bu haftaki) görüşmeler iptal olur. */
   izinYaz(hesap: Hesap, izin: KocIzni | null): Promise<void>;
+
+  yonetimVerisi(hesap: Hesap): Promise<YonetimVerisi>;
+  /** kod: doğrulama uygulamasındaki 6 hane. Gerekince yanıt 'kod' olur, iş yapılmaz. */
+  yonetimIsi(hesap: Hesap, is: YonetimIsi, kod?: string): Promise<YonetimYaniti>;
+  /** Giriş yapmamış ziyaretçiye. link: fiyat bağlantısının parçası. */
+  paketleriGor(link?: string): Promise<{ paketler: AcikPaket[]; donusGunu: string }>;
+  /** Kişinin kendi bilgisini silebileceği kodu verir. */
+  bilgiIste(form: BilgiFormu): Promise<string>;
+  bilgiSil(kod: string): Promise<void>;
+  /** null: bağlantı kullanılmış ya da kapanmış. */
+  onaySayfasi(link: string): Promise<OgretmenSayfasi | null>;
+  onayGonder(link: string, yanit: OgretmenYaniti): Promise<boolean>;
 }

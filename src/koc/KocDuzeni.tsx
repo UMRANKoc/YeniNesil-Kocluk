@@ -9,9 +9,24 @@ const MENU = [
   ['Mesajlar', 'M4 5h16v11H9l-5 4z'],
 ];
 
-/** Koç ekranlarının ortak iskeleti: telefonda menü altta, bilgisayarda solda, açılan iş sağda. */
-export function KocDuzeni({ bolum, pencere, bosYan, alt, bildirim, children }: {
-  bolum: 'Bugün' | 'Öğrenciler' | 'Program' | 'Mesajlar';
+export interface MenuDugmesi { ad: string; ikon: string; simdi: boolean; ac: () => void; sinif?: string }
+
+/** Koçun menüsüyle ortak iskelet. */
+export function KocDuzeni({ bolum, ...p }: Omit<Parameters<typeof Duzen>[0], 'menu'> & { bolum: 'Bugün' | 'Öğrenciler' | 'Program' | 'Mesajlar' }) {
+  const ac = (ad: string) => () => {
+    if (ad === 'Bugün') yerineGit('');
+    else if (ad === 'Program') git('program');
+    // Öğrenci listesi yazılana dek denemeler açılır.
+    else if (ad === 'Öğrenciler') git('karneler');
+    else git('mesajlar');
+  };
+  return <Duzen {...p} sinif={bolum === 'Mesajlar' ? 'mesaj-duzeni' : p.sinif} menu={MENU.map(([ad, ikon]) => ({ ad, ikon, simdi: ad === bolum, ac: ac(ad) }))} />;
+}
+
+/** Telefonda menü altta, bilgisayarda solda, açılan iş sağda. */
+export function Duzen({ menu, sinif = '', pencere, bosYan, alt, bildirim, children }: {
+  menu: MenuDugmesi[];
+  sinif?: string;
   pencere: ReactNode;
   bosYan?: string;
   /** Hep görünen alt şerit. */
@@ -20,21 +35,14 @@ export function KocDuzeni({ bolum, pencere, bosYan, alt, bildirim, children }: {
   children: ReactNode;
 }) {
   const genis = useGenis();
-  const ac = (ad: string) => () => {
-    if (ad === 'Bugün') yerineGit('');
-    else if (ad === 'Program') git('program');
-    // Öğrenci listesi yazılana dek denemeler açılır.
-    else if (ad === 'Öğrenciler') git('karneler');
-    else git('mesajlar');
-  };
   return (
-    <div className={`koc ${alt ? 'altli' : ''} ${bolum === 'Mesajlar' ? 'mesaj-duzeni' : ''}`}>
+    <div className={`koc ${alt ? 'altli' : ''} ${sinif}`}>
       <main><div className="sutun">{children}</div></main>
       {alt && <div className="alt">{alt}</div>}
       <nav aria-label="Ana menü">
-        {MENU.map(([ad, ikon]) => (
-          <button type="button" key={ad} aria-current={ad === bolum ? 'page' : undefined} onClick={ac(ad)}>
-            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={ad === bolum ? 3 : 2} strokeLinecap="round" strokeLinejoin="round"><path d={ikon} /></svg>
+        {menu.map(({ ad, ikon, simdi, ac, sinif: s }) => (
+          <button type="button" key={ad} className={s} aria-current={simdi ? 'page' : undefined} onClick={ac}>
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={simdi ? 3 : 2} strokeLinecap="round" strokeLinejoin="round"><path d={ikon} /></svg>
             {ad}
           </button>
         ))}

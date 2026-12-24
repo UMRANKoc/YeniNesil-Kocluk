@@ -19,6 +19,9 @@ import { bugunkuGorusme, guncelle, ornekRandevular, RANDEVU_AYARI, randevuHaberi
 import { baslangic, katilim } from '../randevu/mantik';
 import { kartAcik, okumaSirasi, tercihGunu } from '../yoklama/mantik';
 import { bekleyenler, kalanYazisi, mesajUygula, sonAn, aramaYazisi } from '../mesaj/mantik';
+import { yonetimOrnegi } from './denemeYonetim';
+import { acikPaketler, donusGunu, formEksigi, geriAl, iletisim, kodGerekir, KuralHatasi, ogretmenOnayi, yonet } from '../yonetim/mantik';
+import type { YonetimVerisi } from '../yonetim/tipler';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
 import { UlasilamadiHatasi, type BaslangicBilgisi, type BaslangicKarari, type BaslangicYaniti, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocIzni, type KocVerisi, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
 
@@ -58,6 +61,8 @@ interface Durum {
   /** Deneme sayfası kartı her gün açık tutar. */
   yoklamaAcik?: boolean;
   izin?: { tarih: string; sure: KocIzni };
+  /** Günü geçince örnek yeniden kurulur. once: son işten önceki hâl, geri almak için. */
+  yonetim?: { veri: YonetimVerisi; once?: YonetimVerisi };
   /** Yoksa ya da günü geçtiyse örnek randevular. */
   randevu?: RandevuKaydi;
   /** Koçun son kitap işinden önceki hâl. */
@@ -564,6 +569,15 @@ function gelenYoklamalar() {
   return okumaSirasi<(typeof gelen)[number]>([...gelen, ...YOKLAMALAR.map((y) => ({ ...y, gorusme: undefined }))]);
 }
 
+function yonetimKaydi(): YonetimVerisi {
+  const { yonetim, hal } = oku();
+  return yonetim?.veri.tarih === bugunTarihi() ? yonetim.veri : yonetimOrnegi(bugunTarihi(), hal === 'bos');
+}
+const yonetimYaz = (veri: YonetimVerisi, once?: YonetimVerisi) => degistir((d) => (d.yonetim = { veri, once }));
+const rastgele = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (x) => 'abcdefghjkmnpqrstuvwxyz23456789abc'[x % 31]).join('');
+/** Kod en son ne zaman girildi. Sayfa yenilenince yeniden sorulur. */
+let kodAni = 0;
+
 function randevuKaydi(): RandevuKaydi {
   const { randevu } = oku();
   const eski = randevu?.gun === bugunTarihi() ? randevu : ornekRandevular(Date.now());
@@ -677,7 +691,7 @@ export const denemeServisi: Servis = {
     const kullaniciAdi = kullaniciAdiDuzelt(ad);
     const hesap = HESAPLAR[kullaniciAdi];
     return sinirla('sifre', !!hesap && [...sifre].length >= 15, () =>
-      hesap.rol === 'koc'
+      hesap.rol === 'koc' || hesap.rol === 'yonetici'
         ? { tur: 'kod' as const, islem: kullaniciAdi }
         : { tur: 'tamam' as const, hesap: { kullaniciAdi, rol: hesap.rol } },
     );
@@ -1103,6 +1117,77 @@ export const denemeServisi: Servis = {
     return true;
   },
 
+  async yonetimVerisi() {
+    await gunlukOku();
+    return yonetimKaydi();
+  },
+
+  async yonetimIsi(_, is, kod) {
+    await yol(300);
+    const veri = yonetimKaydi();
+    const gerek = kodGerekir(veri, is);
+    if (kod !== undefined) {
+      if (!/^\d{6}$/.test(kod) || kod === '000000') return { hal: 'kod', her: gerek === 'her', uymadi: true };
+      kodAni = Date.now();
+    }
+    try {
+      if (is.tur === 'geriAl') {
+        const once = oku().yonetim?.once;
+        if (!once) return { hal: 'red', neden: 'Artık geri alınamıyor.' };
+        const geri = geriAl(veri, once, saatYaz());
+        yonetimYaz(geri);
+        return { hal: 'tamam', sonuc: { mesaj: 'Geri alındı.' }, veri: geri };
+      }
+      // Eksik iş için kod sorulmaz.
+      const s = yonet(veri, is, { saat: saatYaz(), rastgele });
+      if (kod === undefined && (gerek === 'her' || (gerek === 'on' && Date.now() - kodAni > 600_000))) return { hal: 'kod', her: gerek === 'her' };
+      yonetimYaz(s.veri, s.sonuc.geriAlinir ? veri : undefined);
+      return { hal: 'tamam', ...s };
+    } catch (e) {
+      if (e instanceof KuralHatasi) return { hal: 'red', neden: e.message };
+      throw e;
+    }
+  },
+
+  async paketleriGor(link) {
+    await yol(250);
+    const v = yonetimKaydi();
+    return { paketler: acikPaketler(v.paketler, link), donusGunu: donusGunu(v, { ...v.istekler[0], geldi: v.tarih }) };
+  },
+
+  async bilgiIste(f) {
+    await yol(400);
+    const v = yonetimKaydi();
+    if (formEksigi(f)) throw new Error(formEksigi(f));
+    const silKodu = rastgele();
+    const sinif = f.sinif === 'Mezun' ? 'Mezun' : `${f.sinif}. sınıf`;
+    yonetimYaz({ ...v, istekler: [...v.istekler, { id: rastgele(), ad: f.ad.trim(), kim: f.kim, sinif, ...iletisim(f.iletisim)!, geldi: v.tarih, durum: 'Yeni', tanitim: f.tanitim, silKodu }] });
+    return silKodu;
+  },
+
+  async bilgiSil(kod) {
+    await yol(300);
+    const v = yonetimKaydi();
+    yonetimYaz({ ...v, istekler: v.istekler.filter((i) => i.silKodu !== kod) });
+  },
+
+  async onaySayfasi(link) {
+    await yol(250);
+    const u = yonetimKaydi().uniteler.find((x) => x.gonder?.link === link);
+    return u ? { kim: u.gonder!.kim, unite: { ad: u.ad, ders: u.ders, kaynak: u.kaynak, esleme: u.esleme, kalkan: u.kalkan, konular: u.konular.map(({ ad, eski }) => ({ ad, eski })) } } : null;
+  },
+
+  async onayGonder(link, yanit) {
+    await yol(400);
+    try {
+      yonetimYaz(ogretmenOnayi(yonetimKaydi(), link, yanit, saatYaz()));
+      return true;
+    } catch (e) {
+      if (e instanceof KuralHatasi) return false;
+      throw e;
+    }
+  },
+
   async izinYaz(_, sure) {
     await yol(300);
     izinKur(sure);
@@ -1152,6 +1237,13 @@ export const denemeAyari = {
     d.yoklamaAcik = true;
     d.izin = undefined;
   }),
+  yonetimSifirla: () => degistir((d) => (d.yonetim = undefined)),
+  /** Öğretmenin onay bağlantısı hazır. */
+  ogretmenBaglantisi() {
+    const { veri } = yonet(yonetimOrnegi(bugunTarihi()), { tur: 'uniteGonder', id: 'fen7', kim: 'Ayla Öğretmen' }, { saat: saatYaz(), rastgele });
+    yonetimYaz(veri);
+    return veri.uniteler[0].gonder!.link;
+  },
   randevuSifirla: (hal?: RandevuHali) => degistir((d) => (d.randevu = ornekRandevular(Date.now(), hal))),
   mesajSifirla: (hal?: MesajHali) => degistir((d) => (d.mesaj = mesajKur(hal))),
   programSil: () => degistir((d) => Object.assign(d, { programlar: {}, baslangic: {} })),
