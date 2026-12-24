@@ -68,6 +68,7 @@ Ziyaretçi veritabanına hiç ulaşamaz; yayındaki paketleri, bilgi formunu ve 
 | `migrations/…2600_sabit_gorusme` | Her hafta ya da iki haftada bir aynı saatte olan görüşme |
 | `migrations/…2700_zamanlanmis` | Açılan özetin sayılarını dondurma, zamanlanmış günlük işler |
 | `migrations/…2800_kendi_izinlerim` | 18 yaşını doldurmuş öğrencinin kendi izinleri |
+| `migrations/…2900_toplu_isler` | Koçun Toplu işler ekranı: eksik işaretler, toplu soru, veliye açıklama sırası |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
 | `functions/videolar` | YouTube bağlantısındaki videoları getirir. YouTube anahtarı yalnız burada durur |
 | `functions/dosya` | Mesaja eklenen fotoğraf ve PDF'i depoya koyar, açar, siler |

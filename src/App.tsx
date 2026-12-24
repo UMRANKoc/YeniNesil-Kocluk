@@ -5,6 +5,7 @@ import { Davet } from './giris/Davet';
 import { Giris } from './giris/Giris';
 import { Haftam } from './hafta/Haftam';
 import { Koc } from './koc/Koc';
+import { Toplu } from './koc/Toplu';
 import { Kamplar } from './kamp/Kamplar';
 import { Kitaplar } from './kitap/Kitaplar';
 import { Kitaplarim } from './kitap/Kitaplarim';
@@ -71,6 +72,7 @@ function Ekranlar({ yol, oturum }: { yol: string; oturum: Oturum }) {
   if (oturum.rol === 'koc' && kamplar) return <Kamplar oturum={oturum} sayfa={kamplar[1]} />;
   const kitaplar = /^kitaplar(?:\/([\w.-]+))?$/.exec(yol);
   if (oturum.rol === 'koc' && kitaplar) return <Kitaplar oturum={oturum} sayfa={kitaplar[1]} />;
+  if (oturum.rol === 'koc' && yol === 'toplu') return <Toplu key={oturum.kullaniciAdi} oturum={oturum} />;
   if (oturum.rol === 'koc' && yol === 'karneler') return <Karneler oturum={oturum} />;
   if (oturum.rol === 'koc') return <Koc key={oturum.kullaniciAdi} oturum={oturum} />;
   return <Veli key={oturum.kullaniciAdi} oturum={oturum} denemeler={yol === 'denemeler'} />;

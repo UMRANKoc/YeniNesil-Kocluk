@@ -245,7 +245,7 @@ export interface KocVerisi {
   izin?: KocIzni;
   /** Koç yokken haber gidecek kişi, ayarlardan girilir. Yoksa haber gitmez. */
   sorumlu?: string;
-  toplu: { ad: string; alt: string }[];
+  toplu: { n: number; ad: string }[];
   topluEnEski: string;
   /** "Uzun süredir konuşmadıkların"da bugün gösterilmeyenler. */
   uzunKalan: number;
@@ -254,6 +254,39 @@ export interface KocVerisi {
   ayar: { enCokOgrenci: number };
   isaretler: Record<string, KocIsareti>;
 }
+
+/** Son 7 günde öğrencinin işaretlemediği görev ya da sonucunu yazmadığı test. */
+export interface TopluGorevi {
+  id: string;
+  gun: string;
+  ders?: string;
+  konu: string;
+  soru?: number;
+  eksik: 'isaret' | 'sonuc';
+}
+export interface TopluOgrencisi {
+  id: string;
+  ad: string;
+  sinif: string;
+  /** Koçun buradan en son sorduğu gün. */
+  soruldu?: string;
+  isler: TopluGorevi[];
+}
+export interface TopluVerisi {
+  tarih: string;
+  tatiller: string[];
+  ogrenciler: TopluOgrencisi[];
+  /** Açıklama süresinin son haftasına girenler. bekleyenDeneme: veliye daha açılmamış denemesi var. */
+  aciklamalar: { ogrenciId: string; ad: string; sinif: string; enGec: string; bekleyenDeneme: boolean }[];
+  kitaplar: { ogrenciId: string; ad: string; sinif: string; sayi: number }[];
+  kamplar: { id: string; ad: string; sinif: string; kamp: string; kayma: number }[];
+}
+export type TopluIsi =
+  | { tur: 'sor'; mesajlar: { id: string; ogrenciId: string; yazi: string }[] }
+  | { tur: 'isaret'; id: string; durum: 'yapildi' | 'yapilmadi'; yanlis?: number; bos?: number }
+  | { tur: 'geriAl'; id: string; eksik: TopluGorevi['eksik'] }
+  | { tur: 'aciklama'; id: string; ogrenciId: string; yazi: string }
+  | { tur: 'aciklamaSil'; id: string };
 
 /** Her soru için geçen haftanın ve bu haftanın yanıtı, 1-10. null: yanıt yok. */
 export interface YoklamaYaniti {
@@ -1320,6 +1353,10 @@ export interface Servis {
   kampSil(hesap: Hesap, id: string): Promise<KampVerisi>;
   /** mesaj: takıldığı yer sorulurken öğrenciye gider. */
   kampYaz(hesap: Hesap, kamp: Kamp, mesaj?: string): Promise<KampVerisi>;
+
+  topluIsler(hesap: Hesap): Promise<TopluVerisi>;
+  /** Sorulan mesaj geri alınmaz, öbürleri alınır. */
+  topluYaz(hesap: Hesap, is: TopluIsi): Promise<TopluVerisi>;
 
   kitaplarOku(hesap: Hesap): Promise<KitaplarBilgisi>;
   /** Programdaki test çözülünce o günkü görev de tamamlanır. */

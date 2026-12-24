@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { listeyiKur } from '../../../src/koc/mantik';
 import { bugunTarihi, gunEkle, haftaninGunu } from '../../../src/ortak/tarih';
-import type { KocIsareti, KocSatiri, KocVerisi } from '../../../src/servis/tipler';
+import type { KocIsareti, KocSatiri, KocVerisi, TopluVerisi } from '../../../src/servis/tipler';
 import { KuralHatasi } from '../../../src/servis/tipler';
 import { sunucuServisi as servis } from '../../../src/servis/sunucu';
 import { gir, kimlik, sifreVer, tablo } from './yardimci';
@@ -133,6 +133,38 @@ describe('koçun listesi', () => {
     expect((await servis.kocVerisi(h)).satirlar.some((x) => x.is.tur === 'baglanti')).toBe(true);
   });
 
+  it('toplu işler: sorar, sonucu yazar, geri alır, veliye açıklama yazar', async () => {
+    const h = await gir('deniz');
+    const [{ program_id, ders_id }] = await tablo(`gorev?id=eq.${yarim}`);
+    const [{ id }] = await tablo('gorev', 'POST', { program_id, ogrenci_id: elif, gun: dun, tur: 'test', ders_id, baslik: 'Paragraf', soru_sayisi: 10, sure_dk: 20, neden: 'Örnek' });
+    const kisi = (v: TopluVerisi) => v.ogrenciler.find((o) => o.id === elif);
+    let v = await servis.topluIsler(h);
+    expect(kisi(v)?.isler).toMatchObject([{ id, gun: dun, ders: 'Türkçe', konu: 'Paragraf', soru: 10, eksik: 'isaret' }]);
+    expect((await servis.kocVerisi(h)).toplu).toContainEqual({ n: v.ogrenciler.flatMap((o) => o.isler).filter((g) => g.eksik === 'isaret').length, ad: 'işaretsiz görev' });
+    v = await servis.topluYaz(h, { tur: 'sor', mesajlar: [{ id: crypto.randomUUID(), ogrenciId: elif, yazi: 'Paragraf testini yazar mısın?' }] });
+    expect(kisi(v)?.soruldu).toBe(bugun);
+    v = await servis.topluYaz(h, { tur: 'isaret', id, durum: 'yapildi' });
+    expect(kisi(v)?.isler).toMatchObject([{ id, eksik: 'sonuc' }]);
+    v = await servis.topluYaz(h, { tur: 'isaret', id, durum: 'yapildi', yanlis: 2, bos: 1 });
+    expect(kisi(v)).toBeUndefined();
+    await expect(servis.topluYaz(h, { tur: 'isaret', id, durum: 'yapilmadi' })).rejects.toThrow('kendisi yazdı');
+    v = await servis.topluYaz(h, { tur: 'geriAl', id, eksik: 'sonuc' });
+    expect(kisi(v)?.isler).toMatchObject([{ eksik: 'sonuc' }]);
+
+    const e = await gir('elif');
+    expect((await servis.mesajlariOku(e)).yazismalar.flatMap((y) => y.mesajlar).at(-1)?.yazi).toBe('Paragraf testini yazar mısın?');
+    await expect(servis.topluIsler(e)).rejects.toThrow();
+
+    const d = await gir('deniz');
+    await tablo(`koc_aciklamasi?ogrenci_id=eq.${elif}`, 'DELETE');
+    await tablo('koc_aciklamasi', 'POST', { ogrenci_id: elif, koc_id: await kimlik('deniz'), govde: 'Eski', yazildi_at: gunEkle(bugun, -25) + 'T09:00:00Z' });
+    const bekler = (x: TopluVerisi) => x.aciklamalar.find((y) => y.ogrenciId === elif);
+    expect(bekler(await servis.topluIsler(d))?.enGec).toBe(gunEkle(bugun, 3));
+    const a = crypto.randomUUID();
+    expect(bekler(await servis.topluYaz(d, { tur: 'aciklama', id: a, ogrenciId: elif, yazi: 'Paragraf tekrarı sürüyor.' }))).toBeUndefined();
+    expect(bekler(await servis.topluYaz(d, { tur: 'aciklamaSil', id: a }))).toBeDefined();
+    await tablo(`gorev?id=eq.${id}`, 'DELETE');
+  });
   it('listeyi yalnız koç okur, başka koçta bu öğrenciler yoktur', async () => {
     const v = await servis.kocVerisi(await gir('mine'));
     expect(v.satirlar.some((s) => [elif, kerem].includes(s.ogrenciId))).toBe(false);

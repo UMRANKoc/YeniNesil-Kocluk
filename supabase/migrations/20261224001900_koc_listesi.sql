@@ -28,19 +28,20 @@ grant select on public.takip to authenticated;
 create policy oku on public.takip for select to authenticated
   using (koc_id = auth.uid() and ogrenci_id in (select gizli.ogrencilerim()));
 
--- Koç görevi yalnız kapatınca ya da yeniden açınca, işaret öğrencinin kendi işareti olarak kalır.
+-- Koç görevi kapatınca, testi açınca ya da eksik sonucu yazınca işaret öğrencinin kendi işareti olarak kalır.
 create or replace function gizli.isaret_kurali() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 declare
   v_soru int;
+  v_koc text[] := case when auth.uid() = new.ogrenci_id then '{kontrol_at}' else '{kontrol_at,takildi,yanlis,bos,dogru}' end;
 begin
   -- Kural, satır yetkisinden önce çalışır; yetkisize görev hakkında bilgi vermesin.
   if auth.uid() is not null then
     if new.ogrenci_id is distinct from gizli.ben_ogrenci() and new.ogrenci_id not in (select gizli.yonettigim()) then
       raise exception 'Bu işlem için yetkin yok' using errcode = '42501';
     end if;
-    if tg_op = 'INSERT' or (to_jsonb(new) - 'kontrol_at') is distinct from (to_jsonb(old) - 'kontrol_at') then
+    if tg_op = 'INSERT' or (to_jsonb(new) - v_koc) is distinct from (to_jsonb(old) - v_koc) then
       new.isaretleyen_id := auth.uid();
       new.isaretlendi_at := now();
     end if;
@@ -159,6 +160,7 @@ begin
       select jsonb_build_object(
         'isaretsiz', count(*) filter (where i.gorev_id is null), 'isaretsiz_an', min(g.gun) filter (where i.gorev_id is null),
         'sonucsuz', count(*) filter (where i.durum = 'yapildi' and i.yanlis is null), 'sonucsuz_an', min(g.gun) filter (where i.durum = 'yapildi' and i.yanlis is null),
+        'aciklama', (select count(*) from gizli.aciklama_bekleyen()),
         'kitap', (select count(*) from public.ogrenci_kitap ok where ok.durum = 'bekliyor' and ok.ogrenci_id in (select gizli.ogrencilerim())))
       from public.gorev g join public.haftalik_program p on p.id = g.program_id and p.gonderildi_at is not null
       left join public.gorev_isareti i on i.gorev_id = g.id

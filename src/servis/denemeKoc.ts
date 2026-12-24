@@ -1,6 +1,6 @@
 import { isGunuSonra, sonrakiGunAdi, uzunTarih } from '../ortak/tarih';
 import { SORULAR } from '../yoklama/mantik';
-import type { KocSatiri, KocVerisi, RandevuYeri, Secenek, YoklamaYaniti } from './tipler';
+import type { KocSatiri, RandevuYeri, Secenek, YoklamaYaniti } from './tipler';
 
 // Bütün adlar ve numaralar uydurmadır. Şube yazan öğrenci dershanelidir.
 
@@ -41,14 +41,6 @@ export function satirlar(tarih: string, yerler: RandevuYeri[] = []): KocSatiri[]
 
 /** Örnek öğrenci ilk girişini bu cihazda yaptıysa onayı da koçun listesine düşer. */
 export const elifOnayi: KocSatiri = { id: 'onay-elif.n27', ogrenciId: 'elif.n27', ad: 'Elif Naz', sinif: '8/A', grup: 'sira', neden: 'Hesabını açtı, onayını bekliyor', sure: 'Bugün', gun: 0, is: { tur: 'onay', yazilanAd: 'Elif Naz Nalbant', acilis: 'Bugün' } };
-
-export const TOPLU: KocVerisi['toplu'] = [
-  { ad: '4 işaretsiz ödev', alt: 'Kontrol et' },
-  { ad: '3 testin sonucu eksik', alt: 'Öğrenci henüz girmedi' },
-  { ad: '1 boş bırakılan test', alt: 'Kitaplıktan' },
-  { ad: '1 geciken kamp', alt: 'Bitiş tarihi yenilendi' },
-  { ad: '1 kitap onayı', alt: 'Öğrenci ekledi' },
-];
 
 const HAM: [string, string, string, string, number[]][] = [
   ['toprak', 'Toprak', '12. sınıf', '08.40', [7, 6, 5, 5, 6, 7, 6, 6]],
