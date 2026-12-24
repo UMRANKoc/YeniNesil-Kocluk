@@ -9,6 +9,7 @@ import { yerineGit } from '../ortak/yol';
 import { DENEME } from '../servis';
 import { AramaPenceresi } from './AramaPenceresi';
 import { BaglantiPenceresi, ErisimKes, HesabiKapat, HesapEkle, HesapPenceresi, KayitYenile, KocSec, KocuAyir, Numara, OgrenciKodu, Oturumlar, Silindi, VeriSil, YenilemeYazisi } from './HesapPencereleri';
+import { Ayarlar } from './Ayarlar';
 import { AYAR, bul, donusGunu, gunYaz, isler, kayitli, tekYonetici, tl, TUR_ADI, type YonetimSatiri } from './mantik';
 import { CopPenceresi, KURAL_DURUMU, KuralPenceresi, SayilarPenceresi, UnitePenceresi } from './KuralPencereleri';
 import { FiyatYazisi, IstekPenceresi, IstekSil, PaketPenceresi, yayinDurumu, ZiyaretciOnizleme } from './PaketPencereleri';
@@ -23,12 +24,13 @@ const MENU = [
   ['diger', 'Diğer', 'M5 12h.01M12 12h.01M19 12h.01', 'dar'],
   ['konular', 'Konular', 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13', 'genis'],
   ['sablonlar', 'Sınav şablonları', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7', 'genis'],
+  ['ayarlar', 'Kurum ayarları', 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', 'genis'],
   ['kayit', 'İşlem kaydı', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', 'genis'],
   ['cop', 'Çöp kutusu', 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', 'genis'],
 ] as const;
 type Bolum = (typeof MENU)[number][0] | 'istekler';
-const BASLIK: Record<Bolum, string> = { '': 'Bugün seni bekleyenler', hesaplar: 'Hesaplar', paketler: 'Fiyat ve paketler', istekler: 'Fiyat ve paketler', diger: 'Diğer', konular: 'Konular ve programlar', sablonlar: 'Sınav şablonları', kayit: 'İşlem kaydı', cop: 'Çöp kutusu' };
-const ALT: Bolum[] = ['konular', 'sablonlar', 'kayit', 'cop'];
+const BASLIK: Record<Bolum, string> = { '': 'Bugün seni bekleyenler', hesaplar: 'Hesaplar', paketler: 'Fiyat ve paketler', istekler: 'Fiyat ve paketler', diger: 'Diğer', konular: 'Konular ve programlar', sablonlar: 'Sınav şablonları', ayarlar: 'Kurum ayarları', kayit: 'İşlem kaydı', cop: 'Çöp kutusu' };
+const ALT: Bolum[] = ['konular', 'sablonlar', 'ayarlar', 'kayit', 'cop'];
 const gez = (b: Bolum) => yerineGit(b);
 
 export function Yonetim({ oturum, yol }: { oturum: Oturum; yol: string }) {
@@ -115,6 +117,7 @@ export function Yonetim({ oturum, yol }: { oturum: Oturum; yol: string }) {
             <p className="soluk">Her deneme, girildiği günkü kuralla kalır.</p>
           </>
         );
+      case 'ayarlar': return <Ayarlar v={v} p={p} />;
       case 'kayit': return <Kayitlar v={v} />;
       case 'cop':
         return v.cop.length
@@ -291,6 +294,7 @@ function Diger({ v }: { v: YonetimVerisi }) {
     <Satirlar liste={[
       { id: 'konular', ad: 'Konular ve programlar', alt: n ? `${n} ünite onay bekliyor` : 'Onay bekleyen yok', sec: () => gez('konular') },
       { id: 'sablonlar', ad: 'Sınav şablonları', alt: v.kurallar.some((k) => k.durum === 'gecici') ? 'Kılavuz bekleniyor' : 'Kurallar kesin', sec: () => gez('sablonlar') },
+      { id: 'ayarlar', ad: 'Kurum ayarları', alt: 'Tatiller, koç izindeyken sorumlu', sec: () => gez('ayarlar') },
       { id: 'kayit', ad: 'İşlem kaydı', alt: 'Kim, ne zaman, ne yaptı', sec: () => gez('kayit') },
       { id: 'cop', ad: 'Çöp kutusu', alt: v.cop.length ? `${v.cop.length} kayıt, ${AYAR.copGun} gün saklanır` : 'Boş', sec: () => gez('cop') },
     ]} />
@@ -320,7 +324,7 @@ function Konular({ v, ac }: { v: YonetimVerisi; ac: (id: string) => void }) {
   );
 }
 
-const KAYIT_TURLERI = ['Hepsi', 'Hesap', 'Fiyat', 'Konu', 'Şablon'] as const;
+const KAYIT_TURLERI = ['Hepsi', 'Hesap', 'Fiyat', 'Konu', 'Şablon', 'Ayar'] as const;
 
 function Kayitlar({ v }: { v: YonetimVerisi }) {
   const [ara, setAra] = useState('');

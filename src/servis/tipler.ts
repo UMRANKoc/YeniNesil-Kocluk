@@ -1175,6 +1175,8 @@ export interface RandevuVerisi {
   dolu?: { tarih: string; saat: string; tur: Randevu['tur'] }[];
   tatil?: string;
   adaylar?: RandevuAdayi[];
+  /** Yalnız koçta. Yoksa görüntülü görüşmeye katılınamaz. */
+  oda?: GorusmeOdasi;
   /** İstenen saat az önce kapıldı, hiçbir şey değişmedi. */
   kapildi?: boolean;
 }
@@ -1189,7 +1191,14 @@ export type RandevuIsi =
   | { tur: 'davet'; id: string; yer: string; ogrenciId: string; konu?: string }
   | { tur: 'yerAc'; tarih: string; saatler: string[]; kime: RandevuYeri['kime'] }
   | { tur: 'tasi'; oneriler: { id: string; yer: string }[] }
-  | { tur: 'not'; id: string; not: GorusmeNotu };
+  | { tur: 'not'; id: string; not: GorusmeNotu }
+  /** Koçun bütün görüntülü görüşmelerinde kullandığı adres. */
+  | ({ tur: 'oda' } & GorusmeOdasi);
+
+export interface GorusmeOdasi {
+  baglanti: string;
+  yedek?: string;
+}
 
 /** Sunucuya ulaşılamadı. Yazılanlar silinmeden yeniden denenir. */
 /** Kuralın reddettiği iş. Metni kişiye gösterilebilir, yeniden denemek işe yaramaz. */

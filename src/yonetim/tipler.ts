@@ -169,7 +169,7 @@ export interface IslemKaydi {
   gun: string;
   saat: string;
   kim: string;
-  tur: 'Hesap' | 'Fiyat' | 'Konu' | 'Şablon';
+  tur: 'Hesap' | 'Fiyat' | 'Konu' | 'Şablon' | 'Ayar';
   hesap?: string;
   yazi: string;
 }
@@ -180,6 +180,12 @@ export interface YonetimVerisi {
   ben: string;
   /** Resmî tatiller. Dinî bayram günleri her yıl elle eklenir. */
   tatiller: string[];
+  /** Elle girilen, önümüzdeki tatiller. */
+  tatilListesi: { gun: string; ad: string }[];
+  /** Koç izindeyken haber alan yöneticinin hesabı. */
+  sorumlu?: string | null;
+  /** İzindeki koçlar. bekleyen: yoklaması okunmamış ya da görüşme bekleyen öğrencilerin adları. */
+  izinliler: { id: string; bitis: string; bekleyen: string[] }[];
   hesaplar: YonetimHesabi[];
   paketler: Paket[];
   istekler: BilgiIstegi[];
@@ -233,6 +239,10 @@ export type YonetimIsi =
   | { tur: 'copSil'; id: string; ad: string }
   | { tur: 'fiyatlariKapat' | 'geriAl' }
   | { tur: 'istekDonuldu' | 'istekKapat' | 'istekSil'; id: string }
+  | { tur: 'tatilEkle'; gun: string; ad: string }
+  | { tur: 'tatilSil'; gun: string }
+  /** '' kimse. */
+  | { tur: 'sorumluSec'; id: string }
   | { tur: 'teklif'; id: string; paket: string }
   | { tur: 'uniteGonder'; id: string; kim: string }
   | { tur: 'uniteVazgec' | 'uniteKaldir' | 'konuYeniden'; id: string }

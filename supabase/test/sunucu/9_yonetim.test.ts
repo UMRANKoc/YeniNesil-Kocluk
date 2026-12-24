@@ -45,6 +45,18 @@ describe('yönetim paneli', () => {
     expect(paketi()).toMatchObject({ fiyat: 5000, yayin: true, gor: 'baglanti', link: expect.any(String) });
   });
 
+  it('tatil ve sorumlu girilir, koç sorumluyu bilir', async () => {
+    const gun = `${Number(v.tarih.slice(0, 4)) + 1}-02-03`;
+    await yap({ tur: 'tatilEkle', gun, ad: 'Örnek tatil' });
+    expect(v.tatilListesi).toContainEqual({ gun, ad: 'Örnek tatil' });
+    await yap({ tur: 'tatilSil', gun });
+    expect(v.tatiller).not.toContain(gun);
+    await yap({ tur: 'sorumluSec', id: v.ben });
+    expect(v.sorumlu).toBe(v.ben);
+    expect((await servis.kocVerisi(await gir('deniz'))).sorumlu).toBe(bul(v, v.ben)!.ad);
+    ben = await gir('yonetici');
+  });
+
   it('ziyaretçi fiyatı yalnız bağlantıyla görür, bilgi ister ve bilgisini siler', async () => {
     const link = paketi().link!;
     cik();

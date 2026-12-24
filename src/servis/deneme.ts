@@ -741,7 +741,10 @@ function yonetimKaydi(): YonetimVerisi {
   const { yonetim, hal, guven } = oku();
   const v = yonetim?.veri.tarih === bugunTarihi() ? yonetim.veri : yonetimOrnegi(bugunTarihi(), hal === 'bos');
   // Velinin şifre durumu kendi kaydından gelir. Okuyacağı sayı yöneticiye gönderilmez.
-  return { ...v, hesaplar: v.hesaplar.map((h) => {
+  const son = izin() === 'hafta' ? gunEkle(haftasi(bugunTarihi()), 4) : bugunTarihi();
+  const bakilan = oku().koc[bugunTarihi()] ?? {};
+  const bekleyen = gelenYoklamalar().filter((y) => (bakilan[y.id]?.is ?? 'gorusecek') === 'gorusecek' && !bakilan['gorus-' + y.id]).map((y) => y.ad);
+  return { ...v, tatilListesi: v.tatilListesi ?? [], izinliler: izin() ? [{ id: 'deniz', bitis: son, bekleyen }] : [], hesaplar: v.hesaplar.map((h) => {
     const g = h.tur === 'veli' && h.kul ? guven?.[h.kul] : undefined;
     return h.tur === 'veli' ? { ...h, arama: g?.arama?.neden ?? (g?.istenmedi ? 'istemedim' : undefined), korundu: g?.iptal } : h;
   }) };
@@ -1021,6 +1024,7 @@ export const denemeServisi: Servis = {
       gorusmeler: kocunGorusmeleri(RANDEVU_AYARI, kisininRandevulari(KOC).randevular, tarih, Date.now()),
       yoklamalar: d.hal === 'bos' ? [] : gelenYoklamalar(),
       izin: izin(),
+      sorumlu: yonetimKaydi().hesaplar.find((h) => h.id === yonetimKaydi().sorumlu)?.ad,
       toplu: TOPLU,
       topluEnEski: '3 iş günü',
       uzunKalan: 4,

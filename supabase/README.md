@@ -72,7 +72,7 @@ Ziyaretçi veritabanına hiç ulaşamaz; yayındaki paketleri, bilgi formunu ve 
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
 | `test/01` | Bütün tablolar x bütün kişiler |
 | `test/sunucu` | Gerçek parçalarla deneme |
-| `test/02` - `24` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu, sonra ekran ekran okuma ve yazma |
+| `test/02` - `25` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu, sonra ekran ekran okuma ve yazma |
 
 Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` listesine satır ekler. Eklemezse test kalır. Yeni tablo ve işlem kendiliğinden kapalı başlar.
 
@@ -157,7 +157,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 9. İlk yönetici hesabı elle eklenir.
 10. `dosya` işlevi yüklenir (`supabase functions deploy dosya --no-verify-jwt`). Kapalı `ekler` deposunu taşıma kendisi açar; depoya satır kuralı yazılmaz, tarayıcı doğrudan ulaşamaz. İşlev dosyanın türünü içine bakarak, boyutunu ölçerek denetler, fotoğraftan konumu ve cihaz bilgisini siler. Açmak isteyene, mesajı görebiliyorsa bir saatlik adres verir. Günde bir `{"is": "temizle"}` gizli anahtarla çağrılır: silinen mesajın ve bir gün içinde gönderilmeyen dosyanın kendisi depodan kalkar.
 11. Karne okumaları ve silinmiş denemeler günlük işle silinir (21).
-12. `tatil` tablosuna resmî tatiller girilir. Boşsa yanıt sözü tatilde de işler.
+12. Resmî ve dinî tatiller yönetim panelinde Diğer, Kurum ayarları'ndan girilir. Boşsa yanıt sözü tatilde de işler.
 13. Yedek kod sırası: `giris_dene` → `yedek_kod_dogrula` → `davet_tut` → şifreyi yaz → `davet_bitir`. `yedek_kod_uret` öncesi şifre yeniden sorulur. `cihazdan_yenile` öncesi oturum doğrulanır; cihaz "Yalnız ben" değilse çağrılmaz.
 14. Yanlış şifrede `eski_sifre_oku` özetiyle karşılaştırılır; uyarsa "Bu şifre … değişti" yazar, "Ben değiştirmedim" `degistirmedim` çağırır.
 
@@ -168,12 +168,12 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 19. Her sınav yılı için yayında bir şablon girilir (`sinav_sablonu`, dersleri ve `bolum` sütunu). Şablon yoksa öğrencinin denemeleri ve velinin özeti açılmaz.
 20. `videolar` işlevi yüklenir (`supabase functions deploy videolar --no-verify-jwt`), `YOUTUBE_ANAHTARI` gizli ayarına YouTube Data API anahtarı yazılır. Yazılmazsa koç "YouTube bağlantısı daha kurulmadı" görür, kayıtlı kamplar çalışır. Günde bir `{"is": "yenile"}` gizli anahtarla çağrılır: YouTube bilgisi 30 günden eski tutulamaz, silinen video da böyle bulunur.
 21. Günde bir `sunucu.yonetim_gunluk()` çağrılır: günü gelen hesabı kapatır; 90 günlük bilgi isteğini, 30 günlük çöpü, süresi dolan karne okumalarını ve 30 günü geçen silinmiş denemeleri siler. `sunucu.silinecekler()` yarıda kalmış kalıcı silmeleri ve kullanılmamış davetleri de listeler.
-22. Koçun Meet ya da Zoom adresi `gorusme_odasi` tablosuna yazılır (yedeğiyle). Yazılmazsa katılma düğmesi "Bağlantı hazır değil" der. Bekleme odası açık olmalı: aynı adresi günün bütün görüşmeleri kullanır.
+22. Koç Meet ya da Zoom adresini Randevular ekranında yazar. Yazmazsa katılma düğmesi "Bağlantı hazır değil" der. Bekleme odası açık olmalı: aynı adresi günün bütün görüşmeleri kullanır. Kurum ayarlarında koç izindeyken sorumlu olacak yönetici seçilir.
 
 ## Bilerek bırakılanlar
 
 - Hesap ve yoklama izninin metni `metin` tablosunda yayınlanmadan izin alınmaz; metni hukukçu onaylar. Veli onayını geri alınca hesap hemen kapanır, panelde nedeni yazar ama yöneticiye ayrıca haber gitmez. Veli onayı aranmayan (18 yaşını doldurmuş) öğrencinin yoklama iznini kendisinin vereceği ekran daha yok; o öğrenciye yoklama çıkmaz.
-- Koçun listesindeki satırları site kurar (`src/koc/satirlar.ts`), veritabanı yalnız bekleyen kayıtları verir. Veli başka yolla şifresini yenilerse bağlantı isteği sessizce kalkar, "yenilendi" satırı çıkmaz. Geciken kamp listede yoktur, Kamplar ekranında görünür. İzinliyken haber gidecek kurum sorumlusu daha girilmez, ekran "kimseye haber gitmez" der.
+- Koçun listesindeki satırları site kurar (`src/koc/satirlar.ts`), veritabanı yalnız bekleyen kayıtları verir. Veli başka yolla şifresini yenilerse bağlantı isteği sessizce kalkar, "yenilendi" satırı çıkmaz. Geciken kamp listede yoktur, Kamplar ekranında görünür. Koç izindeyken bakılmayan yoklama, sorumlu yöneticinin panelinde satır olur; bildirim gitmez.
 - Koçun şifre bağlantısında kurum kodu yoktur, kullanıcı adı sorulur. Bağlantıyı yönetici koçun kendisine verir.
 - Şifre değiştiği saniyede açılmış eski oturum kapanmış sayılmaz (an saniyeyle tutulur).
 - **Koça güvenilen yer:** Koç artık veli yerine onay veremez, yazışamaz; kurum kodunu bilmediği için öğrencinin adına da giremez. Açık kalanlar: öğrenci kodu kendisi koça söylerse korumaz (ekran söylememesini yazar); velinin bağlantısını açan kişi özeti ve denemeleri görür, onayı geri alabilir. Yönetici koçla aynı kişiyse kurum araması ve kurum kodu korumaz. Var olan bir veliyi kardeşe bağlamayı koç hâlâ kendisi yapar.

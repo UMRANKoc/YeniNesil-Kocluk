@@ -13,6 +13,7 @@ export interface RandevuKaydi {
   yerler: RandevuYeri[];
   dolu: NonNullable<RandevuVerisi['dolu']>;
   bekleyen: string[];
+  oda?: RandevuVerisi['oda'];
 }
 export type RandevuHali = 'normal' | 'vakti' | 'davet' | 'veli' | 'bos' | 'dolu' | 'iptal' | 'olmadi' | 'veligun' | 'degisti' | 'veliiptal' | 'ara' | 'rahat';
 
@@ -139,6 +140,7 @@ export function randevuUygula(eski: RandevuKaydi, is: RandevuIsi, hesap: Hesap, 
     k.randevular.push({ id: is.id, ...kisi(o.id, o.ad, o.sinif), tarih: y.tarih, saat: y.saat, tur: 'koc', durum: 'davet', konu: is.konu, davetAn: simdi });
     return k;
   }
+  if (is.tur === 'oda') return koc ? { ...k, oda: { baglanti: is.baglanti, yedek: is.yedek } } : null;
   if (is.tur === 'yerAc') {
     if (!koc) return null;
     const dolu = gununDolulari(k, is.tarih);
@@ -226,7 +228,7 @@ export function randevuVer(k: RandevuKaydi, { rol, kullaniciAdi }: Hesap, simdi:
   const ilerde = sirala(k.yerler.filter((y) => baslangic(y) > simdi));
   if (rol === 'koc') {
     const davetli = new Set(k.randevular.filter((r) => r.tur === 'koc' && onunde(RANDEVU_AYARI, r, simdi)).map((r) => r.ogrenciId));
-    return { ...ortak, randevular: k.randevular.map((r) => ({ ...r, telefon })), yerler: ilerde, gunler: isGunleri(k.gun, 5, TATILLER), dolu: k.dolu, tatil: yaklasanTatil(k.gun, TATILLER), adaylar: ADAYLAR.filter((a) => !davetli.has(a.id)) };
+    return { ...ortak, oda: k.oda, randevular: k.randevular.map((r) => ({ ...r, telefon })), yerler: ilerde, gunler: isGunleri(k.gun, 5, TATILLER), dolu: k.dolu, tatil: yaklasanTatil(k.gun, TATILLER), adaylar: ADAYLAR.filter((a) => !davetli.has(a.id)) };
   }
   const eskisi = (r: Randevu): Randevu => (r.bildirim && r.bildirim > simdi && r.onceki ? { ...r, ...r.onceki, onceki: undefined, yeni: false } : r);
   const bekliyor = k.bekleyen.includes(kullaniciAdi);

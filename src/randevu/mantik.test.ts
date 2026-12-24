@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Hesap, RandevuIsi } from '../servis';
 import { guncelle, ornekRandevular, RANDEVU_AYARI as A, randevuUygula, randevuVer, type RandevuKaydi } from '../servis/denemeRandevu';
-import { acilisSaati, baslangic, doluluk, ogrenciKartlari, hakVar, katilim, tasimaOnerisi, yerleriBol } from './mantik';
+import { acilisSaati, baslangic, doluluk, ogrenciKartlari, hakVar, katilim, odaAdresi, tasimaOnerisi, yerleriBol } from './mantik';
 
 const an = (s: string) => Date.parse(`${s.replace(' ', 'T')}:00+03:00`);
 const SIMDI = an('2026-12-24 11:00');
@@ -13,6 +13,14 @@ const yap = (k: RandevuKaydi, is: RandevuIsi, h: Hesap, simdi = SIMDI) => randev
 const bul = (k: RandevuKaydi | null, id: string) => k!.randevular.find((r) => r.id === id)!;
 const yerler = (k: RandevuKaydi | null) => k!.yerler.map((y) => y.id);
 const temel = ornekRandevular(SIMDI);
+
+describe('görüşme adresi', () => {
+  it('yalnız Meet ve Zoom geçer, https eklenir', () => {
+    expect(odaAdresi(' meet.google.com/abc-defg-hij ')).toBe('https://meet.google.com/abc-defg-hij');
+    expect(odaAdresi('http://us02web.zoom.us/j/123?pwd=a')).toBe('https://us02web.zoom.us/j/123?pwd=a');
+    for (const x of ['', 'yok', 'https://meet.google.com/', 'https://zoom.us.ornek.com/j/1', 'javascript:alert(1)', 'https://ornek.com/meet.google.com/a']) expect(odaAdresi(x)).toBeNull();
+  });
+});
 
 describe('kurallar', () => {
   it('katılma düğmesi 15 dakika önce açılır, bitişten 10 dakika sonra kapanır', () => {
