@@ -1,4 +1,5 @@
 import { Bugun } from './bugun/Bugun';
+import { Izinlerim } from './bugun/Izinlerim';
 import { DenemeSayfasi } from './deneme/DenemeSayfasi';
 import { Davet } from './giris/Davet';
 import { Giris } from './giris/Giris';
@@ -61,6 +62,7 @@ function Ekranlar({ yol, oturum }: { yol: string; oturum: Oturum }) {
   if (oturum.rol === 'ogrenci' && kitaplarim) return <Kitaplarim key={oturum.kullaniciAdi} oturum={oturum} sayfa={kitaplarim[1]} />;
   const denemelerim = /^denemelerim(?:\/([\w-]+)(?:\/(\w+))?)?$/.exec(yol);
   if (oturum.rol === 'ogrenci' && denemelerim) return <Denemelerim key={oturum.kullaniciAdi} oturum={oturum} sayfa={denemelerim[1]} alt={denemelerim[2]} />;
+  if (oturum.rol === 'ogrenci' && yol === 'izinlerim') return <Izinlerim oturum={oturum} />;
   if (oturum.rol === 'ogrenci') return <Bugun key={oturum.kullaniciAdi} oturum={oturum} yoklamada={yol === 'yoklama'} />;
   const ogrenci = /^program\/([\w.-]+)$/.exec(yol)?.[1];
   if (oturum.rol === 'koc' && ogrenci) return <Program key={ogrenci} oturum={oturum} ogrenci={ogrenci} />;

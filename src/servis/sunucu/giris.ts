@@ -2,6 +2,7 @@ import { kalici } from '../../ortak/depo';
 import { jetonBekle, silineniAl, type Jeton } from '../../ortak/jeton';
 import type { GirisSonucu, Hesap, KodSonucu, Servis, VeliHesapSonucu } from '../tipler';
 import { al, kapi, oturumuBitir, sunucudanCik, vt } from './baglanti';
+import { kendim } from './hafta';
 
 type Gelen = Hesap & { jeton: Jeton };
 /** Jeton oturum kaydına karışmaz, ayrı saklanır. */
@@ -55,6 +56,12 @@ export const giris = {
   },
   veliIzinleri: () => al(vt.rpc('izinlerim')),
   veliIzniYaz: (_hesap, p_ogrenci, tur, p_ver) => al(vt.rpc('izin_degistir', { p_ogrenci, p_tur: tur === 'hesap' ? 'hesap_acma' : 'yoklama', p_ver })),
+  kendiIzinleri: () => al(vt.rpc('kendi_izinlerim')),
+  async kendiIzniYaz(_hesap, is) {
+    if (is.tur === 'veli') await al(vt.rpc('veliye_izin', { p_veli: is.veli, p_ver: is.ver }));
+    else await al(vt.rpc('izin_degistir', { p_ogrenci: (await kendim()).id, p_tur: 'yoklama', p_ver: is.ver }));
+    return al(vt.rpc('kendi_izinlerim'));
+  },
   yedekKodAl: (_hesap, sifre) => kapi('yedekKodAl', { sifre }, true),
   async cikisYap() {
     const j = silineniAl();

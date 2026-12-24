@@ -49,10 +49,10 @@ function bugunGorevi(g: GorevSatiri, gunun: GorevSatiri[], gunler: Parameters<ty
 }
 
 /** Görevlerin üstünde ve altında duran kartlar. */
-async function kartlar(id: string, tarih: string): Promise<Pick<BugunVerisi, 'kocIzinli' | 'yoklama' | 'gorusme' | 'randevuHaberi' | 'ozetHazir' | 'deneme'>> {
+async function kartlar(id: string, tarih: string): Promise<Pick<BugunVerisi, 'kocIzinli' | 'yoklama' | 'gorusme' | 'randevuHaberi' | 'ozetHazir' | 'deneme' | 'kendiIzni'>> {
   const g = haftaninGunu(tarih);
   const saat = saatYaz();
-  const [r, izin, ozet, karne, denemeler] = await Promise.all([
+  const [r, izin, ozet, karne, denemeler, [ben]] = await Promise.all([
     kisininRandevulari(),
     kocunIzni(),
     g === 0 && saat >= OZET.ogrenci && saat < OZET.veli
@@ -62,9 +62,11 @@ async function kartlar(id: string, tarih: string): Promise<Pick<BugunVerisi, 'ko
     al<{ deneme_ders: { yanlis: number; bos: number }[]; deneme_secimi: { secildi_at: string | null } | { secildi_at: string | null }[] | null }[]>(
       vt.from('deneme').select('deneme_ders(yanlis, bos), deneme_secimi(secildi_at)').eq('ogrenci_id', id).is('silindi_at', null).is('itiraz_at', null).gte('girildi_at', new Date(Date.now() - DENEME_GUN * 86_400_000).toISOString()),
     ),
+    al<{ veli_onayi_gerekli: boolean }[]>(vt.from('ogrenci').select('veli_onayi_gerekli').eq('id', id)),
   ]);
   const simdi = Date.now();
   return {
+    kendiIzni: ben.veli_onayi_gerekli ? undefined : true,
     kocIzinli: izin?.sure,
     yoklama: await yoklamaDurumu(id, r.randevular, izin),
     gorusme: bugunkuGorusme(r.ayar, r.randevular, id, simdi),

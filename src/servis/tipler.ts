@@ -70,6 +70,16 @@ export interface VeliIzni {
   yoklamaHazir: boolean;
 }
 
+/** 18 yaşını doldurmuş öğrencinin kendi verdiği izinler. */
+export interface KendiIzinleri {
+  id: string;
+  yoklama: boolean;
+  yoklamaHazir: boolean;
+  /** gorur: özetini ve denemelerini görebilir. */
+  veliler: { id: string; ad: string; gorur: boolean }[];
+}
+export type KendiIzinIsi = { tur: 'yoklama'; ver: boolean } | { tur: 'veli'; veli: string; ver: boolean };
+
 /** cikis: şifre başka yerden değişti, bu oturum kapanır. */
 export type VeliHesapSonucu = { tur: 'tamam'; hesap: VeliHesabi } | { tur: 'cikis'; an: string; yol: YenilemeYolu; islem: string };
 
@@ -149,6 +159,8 @@ export interface BugunVerisi {
   ozetHazir?: string;
   /** Denemelerim'de bekleyen iş. okundu: karnesi kontrol bekliyor. geldi: karnesini koçu yükledi. istendi: koçu yüklemesini istedi. */
   deneme?: 'okundu' | 'geldi' | 'istendi' | 'konular';
+  /** 18 yaşını doldurdu, izinlerini kendisi verir. */
+  kendiIzni?: true;
   isaretler: Isaretler;
 }
 
@@ -1245,6 +1257,9 @@ export interface Servis {
   veliIzinleri(hesap: Hesap): Promise<VeliIzni[]>;
   /** Hesap izni geri alınınca öğrencinin hesabı hemen kapanır. */
   veliIzniYaz(hesap: Hesap, cocuk: string, tur: 'hesap' | 'yoklama', ver: boolean): Promise<VeliIzni[]>;
+  /** null: izinlerini velisi veriyor. */
+  kendiIzinleri(hesap: Hesap): Promise<KendiIzinleri | null>;
+  kendiIzniYaz(hesap: Hesap, is: KendiIzinIsi): Promise<KendiIzinleri | null>;
   /** Kod yalnız burada, bir kez döner. Yenisi alınınca eskisi geçersizdir. */
   yedekKodAl(hesap: Hesap, sifre: string): Promise<{ tur: 'tamam'; kod: string } | { tur: 'uymadi' } | { tur: 'bekle'; bekleme: Bekleme }>;
   cikisYap(): Promise<void>;

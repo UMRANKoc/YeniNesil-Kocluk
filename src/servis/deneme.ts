@@ -25,7 +25,7 @@ import { yonetimOrnegi } from './denemeYonetim';
 import { acikPaketler, donusGunu, formEksigi, geriAl, iletisim, kayitEkle, kodGerekir, KuralHatasi, ogretmenOnayi, yonet } from '../yonetim/mantik';
 import type { YonetimVerisi } from '../yonetim/tipler';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
-import { UlasilamadiHatasi, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type GirisSonucu, type VeliHesapSonucu, type VeliIzni, type YenilemeYolu, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocIzni, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
+import { UlasilamadiHatasi, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type GirisSonucu, type VeliHesapSonucu, type KendiIzinleri, type VeliIzni, type YenilemeYolu, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocIzni, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
 
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
@@ -64,6 +64,8 @@ interface Durum {
   mesaj?: MesajKaydi;
   /** Velinin geri aldığı izinler. Yazmayan açıktır. */
   izinsiz?: Record<string, { hesap?: boolean; yoklama?: boolean }>;
+  /** 18 yaşını doldurmuş sayılan örnek öğrenci ve velisinin görüp görmediği. */
+  yetiskin?: { id: string; gorur: boolean };
   /** Öğrencinin bu haftaki yoklaması. */
   yoklama?: Record<string, YoklamaKaydi>;
   /** Deneme sayfası kartı her gün açık tutar. */
@@ -206,6 +208,10 @@ function izinleriVer({ kullaniciAdi }: Hesap): VeliIzni[] {
     return { id, ad: PROGRAMLAR[id].ogrenci.ad, hesap: !y?.hesap, kapali: !!y?.hesap, yoklama: !y?.yoklama, yoklamaHazir: true };
   });
 }
+const kendiIzniVer = ({ kullaniciAdi: id }: Hesap): KendiIzinleri | null => {
+  const { yetiskin, izinsiz } = oku();
+  return yetiskin?.id === id ? { id, yoklama: !izinsiz?.[id]?.yoklama, yoklamaHazir: true, veliler: [{ id: 'derya.v27', ad: 'Derya', gorur: yetiskin.gorur }] } : null;
+};
 /** Kısıtlı veliye yazışma ve randevu hiç gönderilmez. */
 const kisitli = (h: Hesap) => h.rol === 'veli' && !!guveni(h.kullaniciAdi).kisitli;
 
@@ -824,7 +830,7 @@ function bugunKur(kullaniciAdi: string): BugunVerisi {
   const d = oku();
   const h = HESAPLAR[kullaniciAdi];
   const tarih = bugunTarihi();
-  const ortak = { tarih, kocIzinli: izin(), yoklama: yoklamaDurumu(kullaniciAdi), gorusme: bugunkuGorusme(RANDEVU_AYARI, randevuKaydi().randevular, kullaniciAdi, Date.now()), randevuHaberi: randevuHaberi(randevuKaydi().randevular, kullaniciAdi, Date.now()), isaretler: d.isaretler[kullaniciAdi + '|' + tarih] ?? {}, ozetHazir: d.hal === 'erken' ? '18.00' : undefined, deneme: bugunDenemesi(kullaniciAdi) };
+  const ortak = { tarih, kocIzinli: izin(), kendiIzni: d.yetiskin?.id === kullaniciAdi || undefined, yoklama: yoklamaDurumu(kullaniciAdi), gorusme: bugunkuGorusme(RANDEVU_AYARI, randevuKaydi().randevular, kullaniciAdi, Date.now()), randevuHaberi: randevuHaberi(randevuKaydi().randevular, kullaniciAdi, Date.now()), isaretler: d.isaretler[kullaniciAdi + '|' + tarih] ?? {}, ozetHazir: d.hal === 'erken' ? '18.00' : undefined, deneme: bugunDenemesi(kullaniciAdi) };
   if (d.onayBekleyen.includes(kullaniciAdi)) return { ...ortak, durum: 'onayBekliyor' };
   const pazartesi = gunEkle(tarih, -haftaninGunu(tarih));
   if (d.hafta[kullaniciAdi]?.ilkKez && !d.programlar[programAnahtari(kullaniciAdi, pazartesi)]?.gonderildi) return { ...ortak, durum: 'ilkHafta' };
@@ -920,6 +926,22 @@ export const denemeServisi: Servis = {
     if (HESAPLAR[hesap.kullaniciAdi].cocuklar?.includes(cocuk))
       degistir((d) => (d.izinsiz = { ...d.izinsiz, [cocuk]: { ...d.izinsiz?.[cocuk], [tur]: !ver } }));
     return izinleriVer(hesap);
+  },
+
+  async kendiIzinleri(hesap) {
+    await yol(300);
+    return kendiIzniVer(hesap);
+  },
+
+  async kendiIzniYaz(hesap, is) {
+    await yol(400);
+    const id = hesap.kullaniciAdi;
+    degistir((d) => {
+      if (d.yetiskin?.id !== id) return;
+      if (is.tur === 'veli') d.yetiskin = { id, gorur: is.ver };
+      else d.izinsiz = { ...d.izinsiz, [id]: { ...d.izinsiz?.[id], yoklama: !is.ver } };
+    });
+    return kendiIzniVer(hesap);
   },
 
   async yedekKodAl({ kullaniciAdi: id }, sifre) {
@@ -1510,6 +1532,7 @@ export const denemeAyari = {
       d.guven = hal ? { 'sevgi.v27': g[hal] } : undefined;
       delete d.sayaclar.yedek;
       d.izinsiz = undefined;
+      d.yetiskin = undefined;
       for (const k of ['veli-yenileme', 'veli-kullanilmis']) {
         delete d.davetler[k];
         delete d.davetYanlis[k];
@@ -1528,6 +1551,8 @@ export const denemeAyari = {
   mesajSifirla: (hal?: MesajHali) => degistir((d) => (d.mesaj = mesajKur(hal))),
   programSil: () => degistir((d) => Object.assign(d, { programlar: {}, hafta: {} })),
   /** Öğrenci alışılmış haftasına döner. */
+  /** Bu öğrenci 18 yaşını doldurmuş, yoklamaya daha izin vermemiş. */
+  yetiskinKur: (id: string) => degistir((d) => { d.yetiskin = { id, gorur: false }; d.izinsiz = { [id]: { yoklama: true } }; }),
   haftaSil: (id: string) => degistir((d) => {
     if (d.hafta[id]?.ilkKez) d.kitap = undefined;
     delete d.hafta[id];
