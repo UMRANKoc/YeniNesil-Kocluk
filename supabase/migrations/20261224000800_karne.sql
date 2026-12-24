@@ -129,7 +129,7 @@ create trigger deneme_izi after update of yayin, ad, tarih on public.deneme
 -- Karnedeki cümle ile konunun bağı. Koç bir kez bağlar, sonraki karnelerde hatırlanır.
 create table public.kazanim (
   id uuid primary key default gen_random_uuid(),
-  yayin text not null check (length(yayin) between 1 and 120),
+  yayin text not null check (length(yayin) between 1 and 120 and yayin !~ '[0-9]{11}'),
   ders_id uuid not null references public.ders (id),
   -- Yan yana 11 rakam TC kimlik numarası olabilir, kaydedilmez.
   cumle text not null check (length(cumle) between 1 and 300 and cumle !~ '[0-9]{11}'),
@@ -183,7 +183,10 @@ declare
   k public.kazanim;
 begin
   select * into k from public.kazanim where id = p_kazanim for update;
+  -- Koç, yalnız kendi öğrencisinin karnesinde geçen kazanımı bağlar.
   perform gizli.yetki(k.id is not null and gizli.personel_mi()
+    and (gizli.yonetici_mi() or exists (
+      select 1 from public.deneme_kazanimi dk where dk.kazanim_id = k.id and dk.ogrenci_id in (select gizli.ogrencilerim())))
     and (k.baglayan_id is null or k.baglayan_id = auth.uid() or gizli.yonetici_mi()));
   if p_konu is not null and not exists (
     select 1 from public.konu where id = p_konu and ders_id = k.ders_id and onay_at is not null
@@ -227,8 +230,8 @@ create table public.karne (
   karnedeki_ad text check (length(karnedeki_ad) <= 120 and karnedeki_ad !~ '[0-9]{11}'),
   karnedeki_sinif text check (length(karnedeki_sinif) <= 20),
   sablon_id uuid references public.sinav_sablonu (id),
-  yayin text check (length(yayin) between 1 and 120),
-  ad text check (length(ad) between 1 and 120),
+  yayin text check (length(yayin) between 1 and 120 and yayin !~ '[0-9]{11}'),
+  ad text check (length(ad) between 1 and 120 and ad !~ '[0-9]{11}'),
   tarih date check (tarih >= '2024-01-01'),
   -- [{ders_id, dogru, yanlis, bos, net}] okunamayan sayı boş gelir, tahmin edilmez.
   dersler jsonb not null default '[]',
@@ -355,7 +358,8 @@ begin
     sablon_id = coalesce(p_sablon, sablon_id),
     -- Sayı değişince eski "Karnede böyle" onayı düşer.
     karnede_boyle = coalesce(p_karnede_boyle, karnede_boyle and p_dersler is null),
-    yerine_gecsin = coalesce(p_yerine_gecsin, yerine_gecsin),
+    -- Koçun kararı o anki sayılar içindir: öğrenci bir şey değiştirirse düşer.
+    yerine_gecsin = gizli.personel_mi() and coalesce(p_yerine_gecsin, yerine_gecsin),
     -- Yeni bilgiyle kaydederken yeniden bakılır.
     sorun = null,
     durum = 'bekliyor'
@@ -437,12 +441,18 @@ begin
     else
       v_onceki := gizli.deneme_dersleri(d.id);
       -- İki farklı karne varsa koça sorulur.
-      if d.karne_yuklendi_at is not null and not k.yerine_gecsin and (d.itiraz_at is not null or v_onceki <> v_yeni) then
-        update public.karne x set sorun = 'iki_karne' where x.id = k.id;
+      if d.karne_yuklendi_at is not null and (
+        (not k.yerine_gecsin and (d.itiraz_at is not null or v_onceki <> v_yeni))
+        or (d.itiraz_at is not null and not gizli.personel_mi())
+      ) then
+        update public.karne x set sorun = 'iki_karne', yerine_gecsin = false where x.id = k.id;
         continue;
       end if;
       v_onceki := jsonb_build_object('yayin', d.yayin, 'karne_yuklendi_at', d.karne_yuklendi_at, 'dersler', v_onceki,
-        'kazanimlar', (select coalesce(jsonb_agg(to_jsonb(x) - 'ogrenci_id'), '[]') from public.deneme_kazanimi x where x.deneme_id = d.id));
+        'kazanimlar', (select coalesce(jsonb_agg(to_jsonb(x) - 'ogrenci_id'), '[]') from public.deneme_kazanimi x where x.deneme_id = d.id),
+        'konular', (select coalesce(jsonb_agg(to_jsonb(x) - 'ogrenci_id'), '[]') from public.deneme_eksigi x where x.deneme_id = d.id),
+        -- Bundan sonraki izler karnenindir, geri alınınca onlar da gider.
+        'son_iz', (select coalesce(max(x.id), 0) from public.deneme_duzeltmesi x where x.deneme_id = d.id));
       update public.deneme x set yayin = k.yayin, karne_yuklendi_at = now() where x.id = d.id;
       delete from public.deneme_kazanimi x where x.deneme_id = d.id;
     end if;
@@ -541,6 +551,12 @@ begin
       from jsonb_to_recordset(k.onceki -> 'kazanimlar') as x (kazanim_id uuid, yanlis int, bos int);
       update public.deneme set yayin = k.onceki ->> 'yayin',
         karne_yuklendi_at = (k.onceki ->> 'karne_yuklendi_at')::timestamptz where id = d.id;
+      delete from public.deneme_eksigi where deneme_id = d.id;
+      insert into public.deneme_eksigi (deneme_id, ogrenci_id, konu_id, programa)
+      select d.id, d.ogrenci_id, x.konu_id, x.programa
+      from jsonb_to_recordset(k.onceki -> 'konular') as x (konu_id uuid, programa boolean);
+      -- İzler başka çocuğun netini taşır.
+      delete from public.deneme_duzeltmesi where deneme_id = d.id and id > (k.onceki ->> 'son_iz')::bigint;
     end if;
   end if;
   -- Ayrılan karne kişisi belli olmayanlara döner, onu artık yalnız yükleyen görür.
@@ -562,6 +578,13 @@ begin
   if p_ayir and (select k.yukleyen_id = k.ogrenci_id from public.karne k where k.id = p_karne) then
     raise exception 'Öğrencinin yüklediği karne ayrılamaz';
   end if;
+  -- Ayrılan karneyi yükleyen görür: öğrenci başka koça geçtiyse eski koça dönmesin.
+  if p_ayir and exists (
+    select 1 from public.karne k join public.ogrenci o on o.id = k.ogrenci_id
+    where k.id = p_karne and k.yukleyen_id not in (o.koc_id, auth.uid())
+  ) then
+    raise exception 'Bu karneyi önceki koç yükledi, ayrılamaz; geri alınabilir';
+  end if;
   perform gizli.karneyi_kaldir(p_karne, p_ayir);
 end $$;
 
@@ -576,8 +599,8 @@ declare
 begin
   perform gizli.yetki(gizli.personel_mi());
   select * into v_kayit from public.karne_kaydi
-  where koc_id = auth.uid() and geri_alindi_at is null order by kaydedildi_at desc limit 1 for update;
-  if v_kayit.id is null or v_kayit.kaydedildi_at < now() - interval '24 hours' then
+  where koc_id = auth.uid() order by kaydedildi_at desc limit 1 for update;
+  if v_kayit.id is null or v_kayit.geri_alindi_at is not null or v_kayit.kaydedildi_at < now() - interval '24 hours' then
     raise exception 'Geri alınacak kayıt yok';
   end if;
   -- Bu arada başka koça geçen öğrencininkine dokunulmaz.
@@ -639,6 +662,13 @@ begin
   perform gizli.yetki(p_deneme in (select gizli.duzeltebildigim()));
   if not coalesce((select b.koctan from public.karne_bilgisi(p_deneme) b), false) then
     raise exception 'Bu denemede koçunun yüklediği karne yok';
+  end if;
+  -- Koç bu karneye bakıp karar verdiyse saat bir daha durdurulamaz; öğrenci koçuna yazar.
+  if exists (
+    select 1 from public.deneme_itirazi i where i.deneme_id = p_deneme and i.sonuc in ('dogru', 'duzeltildi')
+      and i.acildi_at >= (select b.yuklendi_at from public.karne_bilgisi(p_deneme) b)
+  ) then
+    raise exception 'Koçun bu karneye baktı';
   end if;
   if p_ders is not null and not exists (select 1 from public.deneme_ders where deneme_id = p_deneme and ders_id = p_ders) then
     raise exception 'Bu ders bu denemede yok';
@@ -844,7 +874,7 @@ begin
   delete from public.karne_dosyasi where id = p_dosya;
 end $$;
 
--- 30 günü geçmiş silinmiş denemeler kalıcı olarak gider.
+-- 30 günü geçmiş silinmiş denemeler ve kimsenin karnesinde kalmayan, elle bağlanmamış kazanımlar kalıcı olarak gider.
 create function sunucu.silinen_denemeleri_temizle() returns int
 language plpgsql set search_path = ''
 as $$
@@ -852,6 +882,8 @@ declare n int;
 begin
   delete from public.deneme where silindi_at < now() - interval '30 days';
   get diagnostics n = row_count;
+  delete from public.kazanim z where z.baglayan_id is null
+    and not exists (select 1 from public.deneme_kazanimi dk where dk.kazanim_id = z.id);
   return n;
 end $$;
 
@@ -923,11 +955,11 @@ create policy oku on public.deneme_duzeltmesi for select to authenticated using 
   or (veli_gorur and deneme_id in (select gizli.sayisini_gordugum()))
 );
 
--- Öğrenci yalnız kendi karnesindeki cümleleri görür.
+-- Öğrenci kendi karnesindeki, koç kendi öğrencilerininkindeki cümleleri görür.
 create policy oku on public.deneme_kazanimi for select to authenticated
   using (ogrenci_id = (select gizli.ben_ogrenci()) or ogrenci_id in (select gizli.yonettigim()));
 create policy oku on public.kazanim for select to authenticated using (
-  (select gizli.personel_mi()) or id in (select dk.kazanim_id from public.deneme_kazanimi dk)
+  (select gizli.yonetici_mi()) or id in (select dk.kazanim_id from public.deneme_kazanimi dk)
 );
 
 -- Öğrenci kendisi için, koç sınıfı için dosya açar. Ayar kapalıyken kimse açamaz.

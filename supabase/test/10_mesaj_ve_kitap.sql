@@ -172,3 +172,70 @@ select test.ret('kontrol edilen değişmez', $$update public.ogrenci_testi set y
 select test.ret('kontrol edilen silinmez', $$delete from public.ogrenci_testi where kitap_test_id = test.n('t2')$$);
 update public.gorev_isareti set yanlis = 0 where gorev_id = test.n('g1');
 select test.deger('programdan da değişmez', $$select yanlis::text from public.ogrenci_testi where kitap_test_id = test.n('t2')$$, '3');
+
+-- 7. Programla kitap arasında sonuç kaybolmaz.
+select test.sahne();
+update public.ogrenci_testi set kontrol_at = null where ogrenci_id = test.k('elif');
+delete from public.gorev_isareti where gorev_id in (test.n('g1'), test.n('g2'), test.n('g3'));
+delete from public.ogrenci_testi where ogrenci_id = test.k('elif');
+create function test.kitapta(p text) returns text language sql stable security definer as $$
+  select durum || coalesce(' ' || dogru, '') from public.ogrenci_testi where kitap_test_id = test.n(p) and ogrenci_id = test.k('elif') $$;
+create function test.programda(p text) returns text language sql stable security definer as $$
+  select durum || coalesce(' ' || dogru, '') from public.gorev_isareti where gorev_id = test.n(p) $$;
+grant execute on all functions in schema test to anon, authenticated;
+
+select test.ol('elif');
+insert into public.gorev_isareti (gorev_id, ogrenci_id, durum, yanlis, bos) values (test.n('g1'), test.k('elif'), 'yapildi', 9, 3);
+select test.ol('deniz');
+update public.gorev_isareti set kontrol_at = now() where gorev_id = test.n('g1');
+select test.ol('elif');
+select test.ret('programda kontrol edilen, kitaptan değişmez', $$update public.ogrenci_testi set yanlis = 0 where kitap_test_id = test.n('t2')$$);
+select test.ret('... silinmez', $$delete from public.ogrenci_testi where kitap_test_id = test.n('t2')$$);
+
+insert into public.ogrenci_testi (ogrenci_id, kitap_test_id, durum, yanlis, bos) values (test.k('elif'), test.n('t4'), 'yapildi', 2, 1);
+insert into public.gorev_isareti (gorev_id, ogrenci_id, durum, yanlis, bos) values (test.n('g3'), test.k('elif'), 'yapildi', 1, 0);
+select test.deger('testin parçası, bütün sonucu silmez', $$select test.kitapta('t4')$$, 'yapildi 9');
+delete from public.gorev_isareti where gorev_id = test.n('g3');
+select test.deger('işareti kalkınca da kalır', $$select test.kitapta('t4')$$, 'yapildi 9');
+
+insert into public.ogrenci_testi (ogrenci_id, kitap_test_id, durum, yanlis, bos) values (test.k('elif'), test.n('t3'), 'yapildi', 1, 1);
+update public.ogrenci_testi set durum = 'sonucsuz', yanlis = null, bos = null where kitap_test_id = test.n('t3');
+select test.deger('hatırlamıyorum: görev yapıldı, sonuçsuz', $$select test.programda('g2')$$, 'yapildi');
+update public.ogrenci_testi set durum = 'atlandi' where kitap_test_id = test.n('t3');
+select test.deger('atlandı denince görevin işareti kalkar', $$select test.programda('g2')$$, null);
+update public.ogrenci_testi set durum = 'yapildi', yanlis = 0, bos = 0 where kitap_test_id = test.n('t3');
+select test.deger('yeniden yapılınca döner', $$select test.programda('g2')$$, 'yapildi 12');
+delete from public.ogrenci_testi where kitap_test_id = test.n('t3');
+select test.deger('silinince işaret de kalkar', $$select test.programda('g2')$$, null);
+
+-- Aynı test iki görevde: düzeltme yalnız yapılmış olana gider.
+select test.sahne();
+update public.gorev set kitap_test_id = test.n('t3'), soru_sayisi = 12 where id = test.n('g3');
+select test.ol('elif');
+insert into public.gorev_isareti (gorev_id, ogrenci_id, durum, yanlis, bos) values (test.n('g2'), test.k('elif'), 'yapildi', 2, 2);
+update public.ogrenci_testi set yanlis = 1 where kitap_test_id = test.n('t3');
+select test.deger('düzeltme doğru göreve gider', $$select test.programda('g2') || ', ' || coalesce(test.programda('g3'), 'işaretsiz')$$, 'yapildi 9, işaretsiz');
+
+-- Yarım kalan devredildi, yenisi bitti: eskisine dokunmak sonucu bozmaz.
+select test.sahne();
+update public.gorev_isareti set durum = 'yarim', yanlis = null, bos = null where gorev_id = test.n('g2');
+update public.gorev set onceki_id = test.n('g2'), devir_sayisi = 1 where id = test.n('g3');
+select test.ol('elif');
+insert into public.gorev_isareti (gorev_id, ogrenci_id, durum, yanlis, bos) values (test.n('g3'), test.k('elif'), 'yapildi', 1, 1);
+select test.ol('deniz');
+update public.gorev_isareti set kontrol_at = now() where gorev_id = test.n('g2');
+update public.gorev_isareti set durum = 'yapilmadi' where gorev_id = test.n('g2');
+select test.deger('eski göreve dokunmak yeni sonucu bozmaz', $$select test.kitapta('t3')$$, 'yapildi 10');
+
+-- Ortak kitaplık
+select test.ol('deniz', 'aal1');
+select test.satir('ikinci adımsız koç takvimi de görmez', 'select 1 from public.tatil', 0);
+select test.ol('deniz');
+create function pg_temp.dene(p text) returns text language plpgsql as $$
+begin
+  execute p; return 'oldu';
+exception when foreign_key_violation or raise_exception then return 'engellendi'; end $$;
+select test.deger('sonucu olan test silinmez', $$select pg_temp.dene('delete from public.kitap_test where id = test.n(''yks_testi'')')$$, 'engellendi');
+select test.deger('kitabı da silinmez', $$select pg_temp.dene('delete from public.kitap where id = (select kitap_id from public.kitap_test where id = test.n(''yks_testi''))')$$, 'engellendi');
+select test.deger('soru sayısı değişmez', $$select pg_temp.dene('update public.kitap_test set soru_sayisi = 1 where id = test.n(''yks_testi'')')$$, 'engellendi');
+select test.deger('adı düzeltilir', $$select pg_temp.dene('update public.kitap_test set ad = ''Test 1a'' where id = test.n(''yks_testi'')')$$, 'oldu');

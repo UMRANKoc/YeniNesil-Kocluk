@@ -16,6 +16,11 @@ bash supabase/test/calistir.sh
 |---|---|---|---|---|
 | Program, görev, işaret | Kendisi, gönderilmişse | Gönderilen plan ve haftalık toplam | Kendi öğrencileri | Hepsi |
 | Deneme | Kendisi | 24 saat sonra, öncesinde varlığı da belli olmaz | Kendi öğrencileri | Hepsi |
+| İtiraz edilen karne | Kendisi, sayılmaz | Daha görmediyse hiç; gördüyse yalnız adı | Kendi öğrencileri | Hepsi |
+| Karne dosyası, kazanım satırları | Kendi yüklediği, kendi satırları | Göremez | Kendi öğrencileri ve kendi sınıf dosyası | Hepsi |
+| Denemedeki düzeltmenin izi | Kendisi | Deneme ona açıldıktan sonrakiler | Kendi öğrencileri | Hepsi |
+| Kitap testleri | Kendisi | Göremez | Kendi öğrencileri | Hepsi |
+| Duyuru | Kendisine gelen | Kendisine gelen, öbür alıcılar görünmez | Kendi gönderdiği | Göremez |
 | Yanlışın nedeni (kaygı dahil) | Kendisi | Göremez | Kendi öğrencileri | Hepsi |
 | Koçun özete yazdığı | Hemen | 3 saat sonra, gece açılmaz | Kendi yazdığı ve öğrencileri | Hepsi |
 | Öğrenci-koç yazışması | Kendisi | Göremez | Kendisi | Göremez |
@@ -34,12 +39,24 @@ Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici 
 | `migrations/…100` - `400` | Tablolar ve kendiliğinden işleyen kurallar |
 | `migrations/…500_sunucu` | Hesap açma, davet, giriş beklemesi. Yalnız sunucu çağırır |
 | `migrations/…600_islemler` | Ekranların çağırdığı işlemler |
-| `migrations/…700_yetkiler` | **Bütün erişim kuralları** |
+| `migrations/…700_yetkiler` | İlk tabloların **erişim kuralları** |
+| `migrations/…800_karne` | Karne yükleme, geri alma, itiraz, izli düzeltme ve bunların erişim kuralları |
+| `migrations/…900_mesaj_ve_kitap` | Yanıt sözü, geri çekme, ek, duyuru, kitap testleri ve bunların erişim kuralları |
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
 | `test/01` | Bütün tablolar x bütün kişiler |
-| `test/02` - `08` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi |
+| `test/02` - `10` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap |
 
-Yeni tablo ekleyen, `700_yetkiler` gibi izin ve kural yazar, `test/01` listesine satır ekler. Eklemezse test kalır. Yeni tablo ve işlem kendiliğinden kapalı başlar.
+Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` listesine satır ekler. Eklemezse test kalır. Yeni tablo ve işlem kendiliğinden kapalı başlar.
+
+## Karne nasıl işler
+
+1. Öğrenci ya da koç `karne_dosyasi` satırı açar, dosya kapalı depoya bu numarayla konur. `karne_yukleme_acik` ayarı kapalı gelir; hukukçu onayından sonra açılır.
+2. Sunucu dosyayı okur, her karne için `sunucu.karne_ekle` çağırır. Kişi ad, soyad ve sınıfla bulunur. TC, okul numarası ve sıralama gönderilmez; gelirse atılır.
+3. `karne.sorun` boşsa hazırdır. Değilse `karne_coz`: `kisi`, `bilgi`, `sayi`, `iki_karne`. Okunamayan sayı boş gönderilir, tahmin edilmez.
+4. `karne_kaydet` hazır olanları kaydeder ve yalnız onları döndürür. Elle girilmiş aynı deneme tek kayıt kalır, veli saati değişmez.
+5. Geri alma: `karne_kaydini_geri_al` (son toplu kayıt, 24 saat), `karne_geri_al` (tek karne, süresiz; ayırma dosya durdukça).
+6. İtiraz: `itiraz_et` veli saatini durdurur, `itiraz_sonuclandir` ya da `itirazi_geri_cek` kaldığı yerden sürdürür. Koç karar verdikten sonra aynı karneye yeniden itiraz edilemez.
+7. Eğilime, nete ve programa yalnız `deneme_neti.sayilir` olanlar girer.
 
 ## LGS konuları
 
@@ -58,13 +75,18 @@ Yeni tablo ekleyen, `700_yetkiler` gibi izin ve kural yazar, `test/01` listesine
 7. "Tüm cihazlardan çıkış"ta ve hesap kapatmada Supabase oturumları da sonlandırılır.
 8. Koçun ikinci adımı ilk girişte, koçun yanında kurulur. İkinci adımı kurulmamış bir koç hesabının şifresini bilen kişi, adımı kendi telefonuna kurabilir.
 9. İlk yönetici hesabı elle eklenir.
+10. Karne ve mesaj ekleri için iki kapalı depo açılır. Dosyalar yalnız sunucunun verdiği kısa süreli adresle açılır; sunucu önce isteyenin ilgili satırı gördüğünü denetler ve dosya türünü, boyutunu kendisi ölçer. Fotoğraftan konum bilgisini siler.
+11. Zamanlanmış iş: `sunucu.silinecek_karne_dosyalari()` listesini depodan siler, her biri için `sunucu.karne_dosyasi_silindi()` çağırır; günde bir `sunucu.silinen_denemeleri_temizle()` çalıştırır.
+12. `tatil` tablosuna resmî tatiller girilir. Boşsa yanıt sözü tatilde de işler.
 
 ## Bilerek bırakılanlar
 
 - **Koça güvenilen yer:** Öğrencinin bağlantısını ve velinin kodunu koç üretir ve iletir. Kötü niyetli bir koç bunlarla öğrenci adına girebilir ya da veli yerine onay verebilir. Bağlantı üretimi ve şifre değişimi kayda geçer, ama engellenmez. Engellemek için kodun veliye doğrudan gitmesi gerekir.
 - Özetteki sayılar açılınca donmaz; koç geçmiş haftayı düzeltirse değişir.
-- Öğrenci, veliye açılmış denemeyi değiştiremez; koç düzeltir. Tasarımdaki "düzeltildi" izi henüz yok.
-- Karne yükleme, mesaj eki ve günlük görev sınırı (2 ve 3) burada yok.
+- Karnenin kendisini okuyan program, 3 konu önerisi ve gecikme uyarıları burada yok; burada yalnız kayıtları ve kuralları var. Günlük görev sınırı (2 ve 3) da yok.
+- Karne dosyası silinince (öğrencide en geç 24 saat, koçta 7 gün) kaydedilmemiş okumalar da silinir.
+- Öğrenci açılmamış denemesini silerse veli hiç görmez, koç görür.
+- "Vazgeç"in 10 saniyesi göndermeden öncedir, ekranda beklenir; veritabanına gelen mesaj gönderilmiştir.
 - Koç hesabı silinmez, kapatılır; yazışma kaydı ona bağlıdır.
-- Silinen kaydı 30 gün sonra temizleyen ve saklama süresi dolanı silen zamanlanmış iş yok. `sunucu.silinecekler()` yalnız listeler.
+- Yukarıdaki temizlikleri kendiliğinden çalıştıran zamanlanmış iş henüz yok. Saklama süresi dolan öğrencileri `sunucu.silinecekler()` yalnız listeler.
 - Veli metinleri ve yoklamanın ayrı izni hukukçu onayı bekler. `metin` tablosu boştur; onaysız yoklama gönderilemez.

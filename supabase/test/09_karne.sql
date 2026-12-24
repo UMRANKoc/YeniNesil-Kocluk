@@ -123,7 +123,12 @@ select test.ret('onaysız konuya bağlanmaz', $$select public.kazanim_bagla(test
 select test.ret('öbür dersin konusuna bağlanmaz', $$select public.kazanim_bagla(test.n('kaz_belirsiz'), test.n('Fiilimsiler'))$$);
 select test.olur('koç bağlar', $$select public.kazanim_bagla(test.n('kaz_belirsiz'), test.n('Veri Analizi'))$$);
 select test.ol('mine');
-select test.yetkisiz('öbür koç, bağlanmış kazanımı değiştiremez', $$select public.kazanim_bagla(test.n('kaz_belirsiz'))$$);
+select test.satir('öbür koç, öğrencisinde geçmeyen kazanımı görmez', $$select 1 from public.kazanim where id in (test.n('kaz_belirsiz'), test.n('kaz_bagli'))$$, 0);
+select test.yetkisiz('... bağlayamaz', $$select public.kazanim_bagla(test.n('kaz_bagli'))$$);
+select test.sahne();
+insert into public.deneme_kazanimi select id, ogrenci_id, z, 1, 0 from public.deneme, unnest(array[test.n('kaz_belirsiz'), test.n('kaz_bagli')]) z where ogrenci_id = test.k('toprak') and ad = 'Eski deneme';
+select test.ol('mine');
+select test.yetkisiz('öğrencisinde geçse de başka koçun bağını değiştiremez', $$select public.kazanim_bagla(test.n('kaz_belirsiz'))$$);
 select test.olur('sitenin bağladığını düzeltebilir', $$select public.kazanim_bagla(test.n('kaz_bagli'), test.n('Üslü İfadeler'))$$);
 select test.ol('yonetici');
 select test.olur('yönetici değiştirir: konuya bağlanmasın', $$select public.kazanim_bagla(test.n('kaz_belirsiz'))$$);
@@ -151,6 +156,11 @@ select test.olur('öğrenci itiraz eder', $$select public.itiraz_et(test.n('d_el
 select test.yetkisiz('ikinci itiraz açılmaz', $$select public.itiraz_et(test.n('d_elif'), 'benim_degil')$$);
 select test.deger('itirazda net sayılmaz', $$select sayilir::text from public.deneme_neti where deneme_id = test.n('d_elif')$$, 'false');
 select test.ret('itirazda sayı düzeltilemez', $$update public.deneme_ders set dogru = 20, yanlis = 0, bos = 0 where deneme_id = test.n('d_elif')$$);
+select test.yetkisiz('itirazda ders eklenemez', $$insert into public.deneme_ders values (test.n('d_elif'), test.k('elif'), test.n('tur'), 20, 0, 0)$$);
+select test.sahne();
+insert into public.deneme_yanlis_nedeni values (test.n('d_elif'), test.k('elif'), test.n('Veri Analizi'), 'dikkat');
+select test.ol('elif');
+select test.ret('itirazda yanlış nedeni değişmez', $$update public.deneme_yanlis_nedeni set neden = 'sure' where deneme_id = test.n('d_elif')$$);
 select test.yetkisiz('itirazda silinemez', $$select public.deneme_sil(test.n('d_elif'))$$);
 select test.yetkisiz('itirazda adı değişmez', $$select public.deneme_duzelt(test.n('d_elif'), 'x')$$);
 select test.yetkisiz('itirazda konu seçilmez', $$select public.deneme_konu_sec(test.n('d_elif'), array[test.n('Üslü İfadeler')])$$);
@@ -172,6 +182,10 @@ select test.olur('koç sayıyı düzeltir', $$update public.deneme_ders set dogr
 select test.olur('koç sonuçlandırır', $$select public.itiraz_sonuclandir(test.n('d_elif'), 'duzeltildi')$$);
 select test.satir('kalan 5 saat işlemeye devam eder', $$select 1 from public.deneme where id = test.n('d_elif') and itiraz_at is null and veliye_acik_at between now() + interval '4 hours 55 minutes' and now() + interval '5 hours'$$, 1);
 select test.ret('açık itiraz yokken sonuç yazılmaz', $$select public.itiraz_sonuclandir(test.n('d_elif'), 'dogru')$$);
+select test.ol('elif');
+select test.ret('koç karar verdikten sonra saat bir daha durdurulamaz', $$select public.itiraz_et(test.n('d_elif'), 'benim_degil')$$);
+select test.sahne();
+delete from public.deneme_itirazi where deneme_id = test.n('d_elif');
 select test.ol('elif');
 select test.olur('yeniden itiraz edip geri çeker', $$select public.itiraz_et(test.n('d_elif'), 'benim_degil')$$);
 select test.olur('... geri çeker', $$select public.itirazi_geri_cek(test.n('d_elif'))$$);
@@ -217,7 +231,7 @@ select test.sahne();
 update public.karne_kaydi set kaydedildi_at = now() where geri_alindi_at is null;
 select test.ol('deniz');
 select test.deger('son kayıt geri alınır (ayrılan sayılmaz)', 'select public.karne_kaydini_geri_al()::text', '1');
-select test.ret('ikinci kez alınmaz', 'select public.karne_kaydini_geri_al()');
+select test.ret('ikinci kez basınca önceki kayıt gitmez', 'select public.karne_kaydini_geri_al()');
 select test.sahne();
 select test.satir('veli görmediyse deneme hiç kalmaz', $$select 1 from public.deneme where id = test.n('d_kerem')$$, 0);
 
@@ -242,10 +256,18 @@ select test.satir('farklı ikinci karne kendiliğinden geçmez', $$select * from
 select test.deger('... koça sorulur', $$select sorun from public.karne where id = test.n('k_farkli')$$, 'iki_karne');
 select test.deger('koç bunun geçmesini seçer', $$select coalesce(public.karne_coz(test.n('k_farkli'), p_yerine_gecsin => true), 'hazır')$$, 'hazır');
 select test.satir('... geçer', $$select * from public.karne_kaydet(array[test.n('k_farkli')])$$, 1);
+select test.ol('elif');
+select public.deneme_konu_sec(test.n('elle'), array[test.n('Fiilimsiler')]);
+select test.ol('deniz');
 select test.ret('önce sonraki karne geri alınır', $$select public.karne_geri_al(test.n('k_elle'))$$);
 select test.olur('sonraki geri alınır', $$select public.karne_geri_al(test.n('k_farkli'))$$);
 select test.deger('önceki karne döner', $$select yanlis::text || ' ' || (select count(*) from public.deneme_kazanimi where deneme_id = test.n('elle')) from public.deneme_ders where deneme_id = test.n('elle') and ders_id = test.n('mat')$$, '3 2');
+select test.sahne();
+update public.deneme set veliye_acik_at = now() - interval '1 minute' where id = test.n('elle');
+select test.ol('deniz');
 select test.olur('ilki de geri alınır', $$select public.karne_geri_al(test.n('k_elle'))$$);
+select test.satir('yanlış karnenin neti izlerde de kalmaz', $$select 1 from public.deneme_duzeltmesi where deneme_id = test.n('elle')$$, 0);
+select test.satir('o karneyle seçilen konu da kalkar', $$select 1 from public.deneme_eksigi where deneme_id = test.n('elle')$$, 0);
 select test.deger('elle girilen hâli döner', $$select yanlis::text || coalesce(d.yayin, '-') || coalesce(d.karne_yuklendi_at::text, '-') from public.deneme_ders dd join public.deneme d on d.id = dd.deneme_id where dd.deneme_id = test.n('elle') and dd.ders_id = test.n('mat')$$, '2--');
 
 -- 10. Öğrencinin kendi karnesi
@@ -265,6 +287,24 @@ select test.satir('kendi farklı ikinci karnesi koça sorulur', $$select * from 
 insert into test.not_ select 'd_kendi', deneme_id from public.karne where id = test.n('k_kendi');
 select test.ret('kendi yüklediğine itiraz etmez, düzeltir', $$select public.itiraz_et(test.n('d_kendi'), 'sayi_yanlis')$$);
 select test.olur('vazgeçer', $$select public.karne_beklet(test.n('k_kendi2'), 'vazgecildi')$$);
+select test.sahne();
+select test.ekle('k_oyun', 'f_elif', test.okunan('Elif Naz Nalbant', '8/A', 6, 2, 10.00, gizli.bugun() - 5));
+select test.ol('elif');
+select test.satir('üçüncü karne de sorulur', $$select * from public.karne_kaydet(array[test.n('k_oyun')])$$, 0);
+select test.ol('deniz');
+select public.karne_coz(test.n('k_oyun'), p_yerine_gecsin => true);
+select test.ol('elif');
+select public.karne_coz(test.n('k_oyun'), p_dersler => test.d(20, 0, 0, 20) -> 'dersler');
+select test.satir('koç onayladıktan sonra sayı değişirse onay düşer', $$select * from public.karne_kaydet(array[test.n('k_oyun')])$$, 0);
+select test.sahne();
+update public.karne set yerine_gecsin = true where id = test.n('k_oyun');
+update public.deneme set itiraz_at = now() where id = test.n('d_kendi');
+select test.ol('elif');
+select test.satir('öğrenci itirazlı denemenin üstüne yazamaz', $$select * from public.karne_kaydet(array[test.n('k_oyun')])$$, 0);
+select test.sahne();
+update public.deneme set itiraz_at = null where id = test.n('d_kendi');
+select test.ol('elif');
+select test.ret('kişisel bilgi yayın adına yazılamaz', $t$do $x$ begin perform public.karne_coz(test.n('k_oyun'), p_yayin => 'Ad 10000000146'); exception when check_violation then raise exception 'engellendi'; end $x$ $t$);
 select test.ol('deniz');
 select test.ret('öğrencinin yüklediği karne ayrılamaz', $$select public.karne_geri_al(test.n('k_kendi'), true)$$);
 select test.sahne();
@@ -336,7 +376,14 @@ select test.olur('dosya silindikten sonra da geri alınır', $$select public.kar
 -- 14. Koç değişince
 select test.sahne();
 select test.ekle('k_son', 'f_ikinci', test.okunan('Elif Naz Nalbant', '8/A', 1, 1, 17.67, gizli.bugun() - 11));
+select test.ekle('k_devir', 'f_ikinci', test.okunan('Elif Naz Nalbant', '8/A', 1, 1, 17.67, gizli.bugun() - 12));
+select test.ol('deniz');
+select test.satir('koç devirden önce kaydeder', $$select * from public.karne_kaydet(array[test.n('k_devir')])$$, 1);
+select test.sahne();
 update public.ogrenci set koc_id = test.k('mine') where id = test.k('elif');
+select test.ol('mine');
+select test.ret('yeni koç ayırınca karne eski koça dönmesin', $$select public.karne_geri_al(test.n('k_devir'), true)$$);
+select test.olur('yeni koç geri alır', $$select public.karne_geri_al(test.n('k_devir'))$$);
 select test.ol('deniz');
 select test.satir('eski koç, yüklediği karneyi de göremez', $$select 1 from public.karne where id = test.n('k_son')$$, 0);
 select test.yetkisiz('... kaydedemez', $$select * from public.karne_kaydet(array[test.n('k_son')])$$);

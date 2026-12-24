@@ -272,7 +272,7 @@ create table public.ana_kitap (
 -- Koçun plan ayarı. Satırı olmayan test plandadır.
 create table public.test_plani (
   ogrenci_id uuid not null references public.ogrenci (id) on delete cascade,
-  kitap_test_id uuid not null references public.kitap_test (id) on delete cascade,
+  kitap_test_id uuid not null references public.kitap_test (id),
   plan_disi boolean not null default false,
   siraya_alindi boolean not null default false,
   primary key (ogrenci_id, kitap_test_id),
@@ -282,7 +282,7 @@ create table public.test_plani (
 -- Öğrencinin kitaptaki testi. Programdaki görevle iki yönlü eşlenir.
 create table public.ogrenci_testi (
   ogrenci_id uuid not null references public.ogrenci (id) on delete cascade,
-  kitap_test_id uuid not null references public.kitap_test (id) on delete cascade,
+  kitap_test_id uuid not null references public.kitap_test (id),
   -- yapildi: sayılar boşsa sonuç bekliyor. sonucsuz: hatırlamıyor. onceden: siteden önce çözmüş.
   -- Son ikisi hıza girmez.
   durum text not null check (durum in ('yapildi', 'yarim', 'sonucsuz', 'onceden', 'atlandi')),
@@ -334,7 +334,26 @@ create trigger test_kurali
   before insert or update of ogrenci_id, kitap_test_id, durum, atlama_nedeni, yanlis, bos, kontrol_at on public.ogrenci_testi
   for each row execute function gizli.test_kurali();
 
--- Programda işaretlenen test kitaba işlenir. Koçun kontrol ettiği sonuç değişmez.
+-- Kitaplık ortaktır: sonucu yazılmış testin soru sayısı değişirse başka koçların öğrencilerinin sonucu bozulur.
+-- Sonucu olan test silinemez de (yukarıdaki bağ).
+create function gizli.kitap_testi_kurali() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if exists (select 1 from public.ogrenci_testi where kitap_test_id = old.id) then
+    raise exception 'Bu testin sonucu yazılmış, soru sayısı ve kitabı değişmez';
+  end if;
+  return new;
+end $$;
+create trigger kitap_testi_kurali before update on public.kitap_test
+  for each row when (new.soru_sayisi <> old.soru_sayisi or new.kitap_id <> old.kitap_id)
+  execute function gizli.kitap_testi_kurali();
+
+create function gizli.devredildi(p_gorev uuid) returns boolean
+language sql stable security definer set search_path = ''
+as $$ select exists (select 1 from public.gorev where onceki_id = p_gorev and silindi_at is null) $$;
+
+-- Programda işaretlenen test kitaba işlenir. Koçun kontrol ettiği sonuç değişmez, yazılmış sayı silinmez.
 create function gizli.isaret_kitaba() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
@@ -342,12 +361,13 @@ declare
   g public.gorev;
   v_ayni boolean;
 begin
-  -- Kitaptan gelen işaret geri yazılmaz.
-  if pg_trigger_depth() > 1 then
+  -- Kitaptan gelen işaret geri yazılmaz. Koçun kontrolü ve yerine yenisi açılmış görev de kitabı değiştirmez.
+  if pg_trigger_depth() > 1
+    or (tg_op = 'UPDATE' and (new.durum, new.yanlis, new.bos) is not distinct from (old.durum, old.yanlis, old.bos)) then
     return null;
   end if;
   select * into g from public.gorev where id = case when tg_op = 'DELETE' then old.gorev_id else new.gorev_id end;
-  if g.kitap_test_id is null then
+  if g.kitap_test_id is null or gizli.devredildi(g.id) then
     return null;
   end if;
   if tg_op = 'DELETE' or new.durum not in ('yapildi', 'yarim') then
@@ -359,40 +379,57 @@ begin
   insert into public.ogrenci_testi as t (ogrenci_id, kitap_test_id, durum, yanlis, bos, gorev_id)
   values (g.ogrenci_id, g.kitap_test_id, new.durum, case when v_ayni then new.yanlis end, case when v_ayni then new.bos end, g.id)
   on conflict (ogrenci_id, kitap_test_id) do update
-    set durum = excluded.durum, atlama_nedeni = null, yanlis = excluded.yanlis, bos = excluded.bos, gorev_id = excluded.gorev_id
-    where t.kontrol_at is null;
+    set durum = excluded.durum, atlama_nedeni = null, yanlis = excluded.yanlis, bos = excluded.bos,
+      -- Bağ, işareti kaldırınca silinecek sonucu belirler: elle ya da başka bitmiş görevle yazılmış sonuç bağlanmaz.
+      gorev_id = case
+        when t.gorev_id is null and t.yanlis is not null then null
+        when exists (select 1 from public.gorev_isareti i where i.gorev_id = t.gorev_id and i.durum = 'yapildi') then t.gorev_id
+        else excluded.gorev_id end
+    where t.kontrol_at is null and (t.gorev_id = excluded.gorev_id or excluded.yanlis is not null
+      or t.durum in ('yarim', 'atlandi') or (t.yanlis is null and excluded.durum = 'yapildi'));
   return null;
 end $$;
 create trigger isaret_kitaba after insert or update or delete on public.gorev_isareti
   for each row execute function gizli.isaret_kitaba();
 
--- Kitapta yazılan sonuç, gönderilmiş programdaki aynı görevi de tamamlar.
+-- Kitapta yazılan sonuç, gönderilmiş programdaki aynı görevi de tamamlar; silinen sonuç işareti de kaldırır.
 create function gizli.kitap_isarete() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 declare
+  t public.ogrenci_testi := case when tg_op = 'DELETE' then old else new end;
   v_gorev uuid;
 begin
-  if pg_trigger_depth() > 1 or new.durum <> 'yapildi' then
+  if pg_trigger_depth() > 1 then
+    return null;
+  end if;
+  if tg_op = 'DELETE' or t.durum not in ('yapildi', 'sonucsuz') then
+    if gizli.devredildi(t.gorev_id) is not true then
+      delete from public.gorev_isareti where gorev_id = t.gorev_id and kontrol_at is null and durum in ('yapildi', 'yarim');
+    end if;
+    if tg_op <> 'DELETE' then
+      update public.ogrenci_testi set gorev_id = null where ogrenci_id = t.ogrenci_id and kitap_test_id = t.kitap_test_id and gorev_id is not null;
+    end if;
     return null;
   end if;
   select g.id into v_gorev from public.gorev g
   join public.haftalik_program p on p.id = g.program_id and p.gonderildi_at is not null
-  join public.kitap_test t on t.id = g.kitap_test_id and t.soru_sayisi = g.soru_sayisi
+  join public.kitap_test x on x.id = g.kitap_test_id and x.soru_sayisi = g.soru_sayisi
   left join public.gorev_isareti i on i.gorev_id = g.id
-  where g.ogrenci_id = new.ogrenci_id and g.kitap_test_id = new.kitap_test_id and g.silindi_at is null
-    and i.kontrol_at is null and i.durum is distinct from 'mazeretli'
-    and not exists (select 1 from public.gorev y where y.onceki_id = g.id and y.silindi_at is null)
+  where g.ogrenci_id = t.ogrenci_id and g.kitap_test_id = t.kitap_test_id and g.silindi_at is null
+    and i.kontrol_at is null and i.durum is distinct from 'mazeretli' and not gizli.devredildi(g.id)
+    -- Sonuç bir göreve bağlıysa yalnız o görev düzelir.
+    and (g.id = t.gorev_id or t.gorev_id is null or gizli.devredildi(t.gorev_id))
   order by g.gun desc limit 1;
   if v_gorev is not null then
     insert into public.gorev_isareti (gorev_id, ogrenci_id, durum, yanlis, bos)
-    values (v_gorev, new.ogrenci_id, 'yapildi', new.yanlis, new.bos)
+    values (v_gorev, t.ogrenci_id, 'yapildi', t.yanlis, t.bos)
     on conflict (gorev_id) do update set durum = 'yapildi', neden = null, yapilan_soru = null, yanlis = excluded.yanlis, bos = excluded.bos;
-    update public.ogrenci_testi set gorev_id = v_gorev where ogrenci_id = new.ogrenci_id and kitap_test_id = new.kitap_test_id;
+    update public.ogrenci_testi set gorev_id = v_gorev where ogrenci_id = t.ogrenci_id and kitap_test_id = t.kitap_test_id;
   end if;
   return null;
 end $$;
-create trigger kitap_isarete after insert or update of durum, yanlis, bos on public.ogrenci_testi
+create trigger kitap_isarete after insert or update of durum, yanlis, bos or delete on public.ogrenci_testi
   for each row execute function gizli.kitap_isarete();
 
 -- "Kaçıncı teste kadar çözdün?" Sonuç istenmez, hıza girmez. Yazılmış sonuca dokunmaz.
@@ -450,9 +487,14 @@ begin
   ) then
     raise exception 'Test bu kitapta yok ya da soru sayısı farklı';
   end if;
-  insert into public.ogrenci_testi (ogrenci_id, kitap_test_id, durum, yanlis, bos)
+  insert into public.ogrenci_testi as t (ogrenci_id, kitap_test_id, durum, yanlis, bos)
   values (b.ogrenci_id, p_test, 'yapildi', b.yanlis, b.bos)
-  on conflict (ogrenci_id, kitap_test_id) do nothing;
+  on conflict (ogrenci_id, kitap_test_id) do update
+    set durum = 'yapildi', atlama_nedeni = null, yanlis = excluded.yanlis, bos = excluded.bos
+    where t.yanlis is null and t.kontrol_at is null;
+  if not found then
+    raise exception 'Bu testin sonucu zaten yazılmış';
+  end if;
   delete from public.bekleyen_test where id = b.id;
 end $$;
 
@@ -522,11 +564,14 @@ grant delete, insert (ogrenci_id, kitap_test_id, durum, atlama_nedeni, yanlis, b
   update (durum, atlama_nedeni, yanlis, bos, kontrol_at) on public.ogrenci_testi to authenticated;
 create policy ogrenci_ekle on public.ogrenci_testi for insert to authenticated
   with check (ogrenci_id = (select gizli.ben_ogrenci()) and kontrol_at is null);
+-- Koçun programda kontrol ettiği görevin testi de kapalıdır.
 create policy ogrenci_duzenle on public.ogrenci_testi for update to authenticated
-  using (ogrenci_id = (select gizli.ben_ogrenci()) and kontrol_at is null)
+  using (ogrenci_id = (select gizli.ben_ogrenci()) and kontrol_at is null and not exists (
+    select 1 from public.gorev_isareti i where i.gorev_id = ogrenci_testi.gorev_id and i.kontrol_at is not null))
   with check (ogrenci_id = (select gizli.ben_ogrenci()) and kontrol_at is null);
 create policy ogrenci_sil on public.ogrenci_testi for delete to authenticated
-  using (ogrenci_id = (select gizli.ben_ogrenci()) and kontrol_at is null);
+  using (ogrenci_id = (select gizli.ben_ogrenci()) and kontrol_at is null and not exists (
+    select 1 from public.gorev_isareti i where i.gorev_id = ogrenci_testi.gorev_id and i.kontrol_at is not null));
 
 grant delete, insert (id, ogrenci_id, ogrenci_kitap_id, konu_id, ad, soru_sayisi, yanlis, bos),
   update (konu_id, ad, soru_sayisi, yanlis, bos) on public.bekleyen_test to authenticated;
