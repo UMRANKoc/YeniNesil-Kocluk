@@ -12,7 +12,11 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['simge.svg', 'apple-touch-icon.png'],
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2}'],
+        // PDF okuyucu yalnız karne yüklerken, internetten iner.
+        globIgnores: ['**/pdf*'],
+      },
       manifest: {
         id: './',
         name: 'Yeni Nesil Koçluk',

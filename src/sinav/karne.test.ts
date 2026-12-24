@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { netYaz, toplamNet } from '../ortak/net';
 import type { KarneDosyasi, KocKarneIsi } from '../servis';
 import { DERSLER, KARNE_KISILERI, ornekKarne, ornekSayfalar, ornekSinavlar, sinavTemeli } from '../servis/denemeSinav';
-import { dersSorunu, dosyaBitti, dosyaKur, dosyaUygula, eslestir, karneCoz, kazanimAnahtari, kazanimBagla, kesit, konusuzKazanimlar, okunanSayi, sayfaDersleri, sayfaDurumu, toplamTutuyor } from './karne';
+import { bilgisiEksik, dersSorunu, dosyaBitti, dosyaKur, dosyaUygula, eslestir, karneCoz, karneSayfalari, kazanimAnahtari, kazanimBagla, kesit, konusuzKazanimlar, okunanSayi, okunmamaNedeni, sayfaDersleri, sayfaDurumu, toplamTutuyor } from './karne';
 import { gecerliKazanimlar, konuNedeni, konuOner, sinavUygula } from './mantik';
 
 const B = { dersler: DERSLER, goturme: 3 };
@@ -21,6 +21,22 @@ describe('okuma', () => {
     expect(ornekSayfalar(TARIH)[1]).toContain('00000000000');
     expect(JSON.stringify([karne, elif])).not.toMatch(/00000000000|1203|"101"/);
   });
+  it('başka düzen: yan yana alanlar, uzun ders adları, değişik sütun sırası, fazla sütun', () => {
+    const k = karneCoz(B, [
+      'Kurum: Örnek Kurum\tSınav Adı: LGS 5\tSınav Tarihi: 20-12-2026', 'Adı Soyadı: ELİF NAZ NALBANT\tSınıf/Şube: 8 / A\tT.C. No: 10000000146',
+      'Ders\tD\tY\tB\tN\tBaşarı %', 'Fen Bilimleri\t14\t5\t1\t12,33\t62', 'T.C. İnkılap Tarihi ve Atatürkçülük\t8\t1\t1\t7,67\t77', 'Din Kültürü\t9\t1\t62',
+      'Fen Bilimleri\tMevsimlerin oluşumunu açıklar. 10000000146\t2\t1',
+    ].join('\n'))!;
+    expect(k.kisi).toMatchObject({ ad: 'ELİF NAZ NALBANT', sinif: '8/A' });
+    expect(k.karne).toMatchObject({ yayin: 'Örnek Kurum', ad: 'LGS 5', tarih: '2026-12-20', kazanimlar: [{ ders: 'Fen', cumle: 'Mevsimlerin oluşumunu açıklar.', yanlis: 2, bos: 1 }] });
+    // Sütunu eksik satırdan sayı tahmin edilmez.
+    expect(k.karne.dersler).toEqual({ Fen: { dogru: 14, yanlis: 5, bos: 1, net: 12.33 }, İnkılap: { dogru: 8, yanlis: 1, bos: 1, net: 7.67 } });
+    expect(JSON.stringify(k)).not.toContain('10000000146');
+  });
+  it('adı yazmayan sayfa önceki karnenin devamıdır', () => {
+    expect(karneSayfalari(['kapak', 'Ad Soyad: A B\nx', 'devam', 'Öğrenci Adı Soyadı: C D'])).toEqual(['kapak', 'Ad Soyad: A B\nx\ndevam', 'Öğrenci Adı Soyadı: C D']);
+  });
+  it('neden okunamadığı', () => expect(['', 'Doğru Yanlış Boş', 'Okul gezisi'].map(okunmamaNedeni)).toEqual(['okunamadi', 'taninmadi', 'karneDegil']));
   it('karne olmayan yazı tanınır', () => expect(karneCoz(B, 'Okul gezisi izin belgesi')).toBeNull());
 });
 
@@ -108,4 +124,21 @@ describe('toplu dosya', () => {
     expect(dosyaBitti(B, d)).toBe(false);
   });
   it('aynı öğrenciye ikinci karne verilmez', () => expect(isle(dosya, { tur: 'kisi', sayfa: 's28', kisi: 'mert-a' }, { tur: 'kisi', sayfa: 's29', kisi: 'mert-a' }).sayfalar[29].kisi).toBeUndefined());
+});
+
+describe('dosyada yazmayan bilgi ve ikinci karne', () => {
+  const an = AN;
+  const b = B;
+  it('yayın yazmıyorsa bir kez sorulur, yazılmadan kaydedilmez', () => {
+    const d = dosyaKur(b, ornekSayfalar(TARIH).slice(0, 3).map((s) => s.replace(/^Yayın.*$/m, '')), KARNE_KISILERI, an);
+    expect(bilgisiEksik(d)).toBeDefined();
+    expect(dosyaUygula(b, d, { tur: 'kaydet' }, an).kayitlar).toEqual([]);
+    const y = dosyaUygula(b, d, { tur: 'bilgi', yayin: 'Örnek', ad: 'Örnek 4', tarih: TARIH }, an);
+    expect([bilgisiEksik(y), dosyaUygula(b, y, { tur: 'kaydet' }, an).kayitlar.length]).toEqual([undefined, 1]);
+  });
+  it('koç seçmeden ikinci karne kaydedilmez', () => {
+    const d = dosyaKur(b, ornekSayfalar(TARIH).slice(1, 2), KARNE_KISILERI, an);
+    const iki = { ...d, sayfalar: [{ ...d.sayfalar[0], ikiKarne: true }] };
+    expect([sayfaDurumu(b, iki.sayfalar[0]), sayfaDurumu(b, dosyaUygula(b, iki, { tur: 'yerine', sayfa: iki.sayfalar[0].id }, an).sayfalar[0])]).toEqual(['iki', 'hazir']);
+  });
 });

@@ -22,7 +22,7 @@ function yeniTaslak(v: DenemelerBilgisi): Taslak {
 function ElleGir({ v, b }: Pick<P, 'v' | 'b'>) {
   return (
     <section className="kutu bolum">
-      <p><strong>Karnen yok mu?</strong><span>Yanlış ve boş sayılarını yaz, 1 dakika sürer.</span></p>
+      <p>{!v.karneKapali && <strong>Karnen yok mu?</strong>}<span>Yanlış ve boş sayılarını yaz, 1 dakika sürer.</span></p>
       <Dugme bos onClick={() => { b.taslakYaz(yeniTaslak(v)); yerineGit('denemelerim/giris'); }}>Elle gir</Dugme>
     </section>
   );
@@ -45,13 +45,13 @@ export function KarneYukle({ v, b, oturum }: P & { oturum: Oturum }) {
     <Govde>
       <Bas geri={listeye} geriYazi="Kapat" baslik="Deneme ekle" />
       {(is.uyari || b.cevrimdisi) && <p role="alert" className="uyari">{b.cevrimdisi ? 'Karne okumak için internet gerekiyor. Elle girebilirsin.' : is.uyari?.metin}</p>}
-      <section className="kutu bolum">
+      {!v.karneKapali && <section className="kutu bolum">
         <h2>Karneni yükle</h2>
         <p>Sayıları ve konuları karnenden biz okuruz. Sen yalnız kontrol edersin.</p>
         <input ref={secici} type="file" hidden accept="application/pdf,.pdf" onChange={(e) => { geldi(e.target.files?.[0]); e.target.value = ''; }} />
-        <Dugme kapali={is.mesgul || b.cevrimdisi} onClick={() => !is.mesgul && !b.cevrimdisi && secici.current?.click()}>{is.mesgul ? 'Yükleniyor…' : 'PDF seç'}</Dugme>
-        <p className="soluk">TC kimlik numaran ve sıralaman kaydedilmez. Dosyan sen kaydedince, en geç 24 saatte silinir.</p>
-      </section>
+        <Dugme kapali={is.mesgul || b.cevrimdisi} onClick={() => !is.mesgul && !b.cevrimdisi && secici.current?.click()}>{is.mesgul ? 'Okunuyor…' : 'PDF seç'}</Dugme>
+        <p className="soluk">Karnen bu cihazda okunur, dosyan bize gönderilmez. TC kimlik numaranı ve sıralamanı almayız.</p>
+      </section>}
       <ElleGir v={v} b={b} />
       {DENEME && <p className="soluk">Deneme sürümünde dosyan okunmaz, örnek karne gelir.</p>}
     </Govde>
@@ -70,6 +70,9 @@ const karneTaslagi = (v: DenemelerBilgisi, k: OkunanKarne): Taslak => ({
   g: Object.fromEntries(v.dersler.map((d) => [d.ad, [k.dersler[d.ad]?.yanlis, k.dersler[d.ad]?.bos].map((n) => (n === undefined ? '' : String(n))) as [string, string]])),
 });
 
+/** Karnede yayın, ad ya da tarih yazmıyorsa öğrenciye sorulur. */
+const bilgisiTam = (t: Taslak) => !!t.yayin.trim() && !!t.ad.trim() && !!t.tarih;
+
 export function Okuma({ v, b, oturum }: P & { oturum: Oturum }) {
   const is = useIslem();
   const { okuma } = v;
@@ -77,8 +80,9 @@ export function Okuma({ v, b, oturum }: P & { oturum: Oturum }) {
   useEffect(() => {
     if (!okuma) return yerineGit('denemelerim/ekle');
     if (okuma.durum !== 'okundu') return;
-    if (!taslak?.karne) taslakYaz(karneTaslagi(v, okuma.karne));
-    yerineGit('denemelerim/sayilar');
+    const t = taslak?.karne ? taslak : karneTaslagi(v, okuma.karne);
+    if (t !== taslak) taslakYaz(t);
+    yerineGit(bilgisiTam(t) ? 'denemelerim/sayilar' : 'denemelerim/giris');
   }, [okuma, taslak, taslakYaz, v]);
   if (!okuma || okuma.durum === 'okundu') return <Govde><p role="status">Açılıyor…</p></Govde>;
 
@@ -256,6 +260,7 @@ export function Sayilar({ v, b, t, bildir }: P & { t: Taslak }) {
   };
   const kaydet = (gg?: Giris) => {
     if (t.karne) {
+      if (!bilgisiTam(t)) return git('denemelerim/giris');
       const fazla = adlar.find((ad) => sorun(ad) === 'fazla');
       if (fazla) return git_([fazla, 0]);
       if (eksikler.length) return git_(eksikler[0]);
@@ -367,7 +372,7 @@ function KarneVazgec({ b, kapat }: Pick<P, 'b'> & { kapat: () => void }) {
   const is = useIslem();
   return (
     <Pencere baslik="Bu karneden vazgeçelim mi?" kapat={kapat}>
-      <p>Kaydetmedik. Dosyan silinir.</p>
+      <p>Kaydetmedik. Karnenden okuduklarımız silinir.</p>
       {is.uyari && <p role="alert" className="uyari">{is.uyari.metin}</p>}
       <Dugme kapali={is.mesgul} onClick={() => void is.calistir(b.karneSil, (y) => { b.taslakYaz(null); b.al(y); listeye(); })}>Vazgeç, sil</Dugme>
       <Dugme bos onClick={kapat}>Kontrole dön</Dugme>

@@ -1,4 +1,4 @@
-import { bulunma, saatte } from '../ortak/metin';
+import { bulunma, kullaniciAdiDuzelt, saatte } from '../ortak/metin';
 import { dersNeti, egilim, kapsamYazisi, netYaz, tamMi, toplamNet } from '../ortak/net';
 import { bugunTarihi, gunEkle, kisaTarih, saatYaz } from '../ortak/tarih';
 import type { DenemelerBilgisi, KarneKazanimi, KonuluDers, Sinav, SinavIsi, SinavSonucu } from '../servis';
@@ -196,9 +196,10 @@ export const tarihVeKapsam = (b: B, x: Sinav) => `${kisaTarih(x.tarih)} · ${kap
 
 // --- Kayıt
 
-/** Aynı deneme tek kayıttır: karne, aynı yayın ve tarihteki kaydın üstüne yazılır. */
-export const birlesecek = (l: Sinav[], t: { id: string; yayin: string; tarih: string }) =>
-  sirali(l).find((x) => x.id === t.id) ?? sirali(l).find((x) => x.yayin === t.yayin && x.tarih === t.tarih && x.kapsam === 'tam');
+const sade = (s: string) => kullaniciAdiDuzelt(s).replace(/\s+/g, ' ');
+/** Aynı deneme tek kayıttır: karne, aynı tarihte yayını ya da adı aynı kaydın üstüne yazılır. */
+export const birlesecek = (l: Sinav[], t: { id: string; yayin: string; ad?: string; tarih: string }) =>
+  sirali(l).find((x) => x.id === t.id) ?? sirali(l).find((x) => x.tarih === t.tarih && x.kapsam === 'tam' && (sade(x.yayin) === sade(t.yayin) || sade(x.ad) === sade(t.ad ?? '')));
 
 /** "Matematik yanlışı sende 6, karnede 7. Karnedekini yazdık." */
 export function karneFarki(eski: Sinav, dersler: D) {

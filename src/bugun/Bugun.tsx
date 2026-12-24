@@ -28,6 +28,7 @@ const BILGI = {
 const DENEME_ISI = {
   okundu: ['Karnen okundu.', 'Sayılara bir kez bak, kaydet.', 'Kontrol et'],
   geldi: ['Karnen geldi.', 'Koçun yükledi.', 'Karneme bak'],
+  istendi: ['Koçun karneni istiyor.', 'Kurumun dosyasında seninki okunamadı.', 'Karnemi yükle'],
   konular: ['Yeni denemen', 'Konuların seçilmeyi bekliyor.', 'Konuları seç'],
 };
 
