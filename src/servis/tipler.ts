@@ -82,7 +82,6 @@ export interface Program {
 export interface BugunVerisi {
   /** YYYY-AA-GG, İstanbul saatiyle. */
   tarih: string;
-  yeniMesaj: boolean;
   gorusme?: { saat: string };
   /** baslangic: ilk programı daha gelmedi, başlangıç soruları açık. */
   durum: 'hazir' | 'dinlenme' | 'programYok' | 'onayBekliyor' | 'baslangic';
@@ -107,8 +106,10 @@ export interface KocSatiri {
   /** Kaç iş günüdür bekliyor. */
   gun: number;
   is:
-    | { tur: 'ara'; telefon: string }
-    | { tur: 'yanit'; mesaj: string; soz: string }
+    /** yazisma: istek mesaj kutusundan geldiyse. */
+    | { tur: 'ara'; telefon: string; yazisma?: string }
+    /** Mesajlar sayfasında yapılır. yazisma: açılacak yazışma. */
+    | { tur: 'yanit'; yazisma: string }
     | { tur: 'soru'; dugme: string; hazir: string; test?: string }
     | { tur: 'plan'; baslik: string; bilgi: string; secenekler: Secenek[]; yerine?: Secenek[]; konusunca?: string }
     | { tur: 'incele'; secenekler: Secenek[] }
@@ -136,7 +137,7 @@ export type KocIsareti =
   | { is: 'secim'; secim: string; sonuc: string }
   | { is: 'ulasilamadi'; saat: string }
   | { is: 'not'; notlar: string[] }
-  | { is: 'gorustu' | 'konusuldu' | 'yarin' | 'yanitGerekmiyor' | 'testAc' | 'onayla' | 'reddet' | 'okundu' | 'gorusecek' };
+  | { is: 'gorustu' | 'konusuldu' | 'yarin' | 'testAc' | 'onayla' | 'reddet' | 'okundu' | 'gorusecek' };
 
 export interface KocVerisi {
   tarih: string;
@@ -871,6 +872,101 @@ export interface ExcelOnizleme {
   siraDisi: { ad: string; soru: number }[];
 }
 
+// --- Mesajlaşma
+
+/** Dosya seçilince yüklenir, mesaj yalnız kimliğini taşır. */
+export interface MesajEki {
+  id: string;
+  ad: string;
+  /** Bayt. */
+  boyut: number;
+  foto?: boolean;
+}
+
+export interface Mesaj {
+  id: string;
+  /** karsi: öğrenci ya da veli. */
+  kim: 'koc' | 'karsi';
+  an: number;
+  yazi: string;
+  ekler?: MesajEki[];
+  okundu?: number;
+  /** Düzeltilen mesajın ilk hâli. İki taraf da görür. */
+  ilk?: string;
+  /** Yanlış kişiye gitti. Aslı yalnız kayıtta durur. */
+  geri?: boolean;
+  /** "Sorum yanıtlanmadı" ile yazıldı: hangi mesajdan sonra. */
+  sorum?: string;
+  soruldu?: boolean;
+  /** Koç "Yanıt gerekmiyor" dedi. */
+  kapandi?: boolean;
+  /** "Bugün görüşeceğim" yazısı ya da öğrencinin ona yanıtı. Ders sorusunu kapatmaz. */
+  gorusme?: boolean;
+  /** Koç aradı, ulaşamadı. */
+  aradi?: boolean;
+  /** Daha sunucuya ulaşmadı. */
+  gidiyor?: boolean;
+}
+
+/** Koçla bir öğrencinin ya da bir velinin yazışması. */
+export interface Yazisma {
+  id: string;
+  ogrenciId: string;
+  /** Öğrencinin adı. Velide hangi çocuk için yazıldığı. */
+  ogrenci: string;
+  sinif: string;
+  /** Velinin adı. Yoksa öğrencinin yazışmasıdır. */
+  veli?: string;
+  mesajlar: Mesaj[];
+  /** "Koçumla konuşmak istiyorum" dediği an. Yalnız "Görüştüm" kapatır. */
+  konus?: number;
+  /** Koçun "Bugün görüşeceğim" dediği an. */
+  gorus?: number;
+  gorusYanit?: boolean;
+  ulasilamadi?: number;
+  /** Bugünkü görüşmenin saati. */
+  gorusme?: string;
+  /** Yalnız koça gider. */
+  telefon?: string;
+}
+
+/** Hepsi panelden değişir. Saatler İstanbul saatidir. */
+export interface MesajAyari {
+  acilis: number;
+  kapanis: number;
+  /** Konuşma isteği bu saatten önceyse aynı gün aranır, sonraysa ertesi iş günü aramaSaati'ne kadar. */
+  aramaSiniri: number;
+  aramaSaati: number;
+  tatiller: string[];
+  duzeltDakika: number;
+  vazgecSaniye: number;
+  ekMb: number;
+  ekSayisi: number;
+}
+
+export type DuyuruGrubu = 'hepsi' | 'dershaneli' | 'dershanesiz';
+
+export interface MesajVerisi {
+  koc: string;
+  ayar: MesajAyari;
+  /** Öğrencide tek, velide çocuk başına bir, koçta hepsi. */
+  yazismalar: Yazisma[];
+  /** Kişiye giden son duyuru. */
+  duyuru?: string;
+  /** Yalnız koçta: duyuru kaç kişiye gider. */
+  alicilar?: Record<'veli' | 'ogrenci', Record<DuyuruGrubu, number>>;
+}
+
+/** Yazışmadaki tek iş. Aynı kimlikle iki kez gönderilirse sonuç değişmez. */
+export type MesajIsi =
+  | { tur: 'gonder'; yazisma: string; id: string; an: number; yazi: string; ekler?: MesajEki[]; sorum?: string; gorusme?: boolean }
+  | { tur: 'duzelt'; yazisma: string; id: string; an: number; yazi: string }
+  | { tur: 'geriCek'; yazisma: string; id: string }
+  | { tur: 'oku' | 'konus' | 'gorustu'; yazisma: string; an: number }
+  | { tur: 'ulasilamadi'; yazisma: string; id: string; an: number }
+  | { tur: 'gerekmez'; yazisma: string; idler: string[] }
+  | { tur: 'duyuru'; id: string; kime: 'veli' | 'ogrenci'; grup: DuyuruGrubu; yazi: string };
+
 /** Sunucuya ulaşılamadı. Yazılanlar silinmeden yeniden denenir. */
 export class UlasilamadiHatasi extends Error {
   constructor(readonly neden: 'internet' | 'sunucu') {
@@ -951,6 +1047,13 @@ export interface Servis {
   kitapGeriAl(hesap: Hesap, geri: string): Promise<KocKitapVerisi>;
   /** null: dosya okunamadı. */
   excelOku(hesap: Hesap, dosya: File, ders: string): Promise<ExcelOnizleme | null>;
+
+  /** Öğrenci ve veli yalnız kendi yazışmasını görür. Geri çekilen mesajın metni gönderilmez. */
+  mesajlariOku(hesap: Hesap): Promise<MesajVerisi>;
+  /** Yanıt süresi, mesajın sunucuya ulaştığı anda başlar. */
+  mesajYaz(hesap: Hesap, is: MesajIsi): Promise<MesajVerisi>;
+  /** Fotoğraftan konum bilgisi silinir. */
+  mesajEkiYukle(hesap: Hesap, dosya: File): Promise<MesajEki>;
 
   /** Parmak izi veya telefon şifresiyle, ekran başındakinin koç olduğunu doğrular. */
   yenidenDogrula(hesap: Hesap): Promise<boolean>;

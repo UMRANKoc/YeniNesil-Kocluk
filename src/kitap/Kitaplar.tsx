@@ -39,7 +39,7 @@ export function Kitaplar({ oturum, sayfa }: { oturum: Oturum; sayfa?: string }) 
   );
 
   return (
-    <KocDuzeni bolum="Program" pencere={pencere} bosYan="Bir teste, işe ya da düğmeye bas, burada açılsın. Kitaplar yerinde kalır." bildir={bildir} bildirim={bildirim}>
+    <KocDuzeni bolum="Program" pencere={pencere} bosYan="Bir teste, işe ya da düğmeye bas, burada açılsın. Kitaplar yerinde kalır." bildirim={bildirim}>
       {o ? (
         <header>
           <Bag className="kucuk duz" onClick={() => yerineGit('kitaplar')}><span aria-hidden="true">‹ </span>Kitaplar, öğrenciler</Bag>

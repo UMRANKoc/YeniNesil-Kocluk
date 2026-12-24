@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { oturumDeposu, oturumKapat, type Oturum } from '../ortak/oturum';
+import { Cikis } from '../ortak/Cikis';
+import { oturumDeposu, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
 import { bugunTarihi, saatYaz, sonrakiGunAdi, uzunTarih } from '../ortak/tarih';
 import { git } from '../ortak/yol';
@@ -45,7 +46,7 @@ export function Koc({ oturum }: { oturum: Oturum }) {
     if (!i) return bildir('Mesaj gönderilmeyecek.');
     const d = satirDurumu(s, i, g.cevrimdisi, sonrakiGun);
     if (d.bekliyor) bildir('Mesaj henüz gitmedi. Satır listede kalıyor.');
-    else if (i.is === 'mesaj') bildir(s.is.tur === 'yanit' ? 'Yanıt gönderildi.' : 'Mesaj gönderildi.');
+    else if (i.is === 'mesaj') bildir('Mesaj gönderildi.');
     else if (d.hal === 'kapandi') bildir(`${d.yazi}.${d.geriAlinir ? ' Aşağıdan geri alabilirsin.' : ''}`);
   }
 
@@ -92,7 +93,7 @@ export function Koc({ oturum }: { oturum: Oturum }) {
   })();
 
   return (
-    <KocDuzeni bolum="Bugün" pencere={pencere} bosYan="Bir öğrencinin düğmesine bas, işin burada açılsın. Liste yerinde kalır." bildir={bildir} bildirim={bildirim}>
+    <KocDuzeni bolum="Bugün" pencere={pencere} bosYan="Bir öğrencinin düğmesine bas, işin burada açılsın. Liste yerinde kalır." bildirim={bildirim}>
       <header>
         <p>{uzunTarih(veri?.tarih ?? bugunTarihi())}</p>
         <h1>Bugün kime bakmalıyım</h1>
@@ -117,10 +118,11 @@ export function Koc({ oturum }: { oturum: Oturum }) {
         bildir('');
         if (a.tur === 'is' && a.satir.is.tur === 'baslangic') git('program/' + a.satir.ogrenciId);
         else if (a.tur === 'is' && a.satir.is.tur === 'karne') git('karneler');
+        else if (a.tur === 'is' && a.satir.is.tur === 'yanit') git('mesajlar/' + a.satir.is.yazisma);
         else setAcik(a);
       }} bildir={bildir} />}
 
-      <Bag className="kucuk duz cikis" onClick={oturumKapat}>Çıkış yap</Bag>
+      <Cikis oturum={oturum} />
     </KocDuzeni>
   );
 }

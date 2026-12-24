@@ -17,8 +17,8 @@ export function satirDurumu(s: KocSatiri, i: KocIsareti | undefined, gonderilmed
   if (!i) return { hal: s.grup === 'bekleyen' ? 'soruldu' : 'acik', yazi: s.neden };
   if (i.is === 'mesaj') {
     // Gitmeyen mesaj satırı kapatmaz, yoksa koç yanıt verdiğini sanır.
-    if (gonderilmedi) return { hal: 'acik', yazi: 'Gönderilmedi, bağlanınca gidecek' + (s.is.tur === 'yanit' ? `. Söz saati ${s.is.soz}` : ''), bekliyor: true };
-    return s.is.tur === 'yanit' ? { hal: 'kapandi', yazi: 'Yanıt gönderildi' } : { hal: 'soruldu', yazi: 'Bugün soruldu' };
+    if (gonderilmedi) return { hal: 'acik', yazi: 'Gönderilmedi, bağlanınca gidecek', bekliyor: true };
+    return { hal: 'soruldu', yazi: 'Bugün soruldu' };
   }
   if (i.is === 'ulasilamadi') return { hal: 'acik', yazi: `Ulaşılamadı, ${i.saat}. Yeniden ara.` };
   if (i.is === 'konusuldu') return { hal: 'acik', yazi: (s.is.tur === 'plan' && s.is.konusunca) || s.neden };
@@ -30,7 +30,6 @@ function kapanis(s: KocSatiri, i: KocIsareti, sonrakiGun: string): [string, bool
   switch (i.is) {
     case 'secim': return [i.sonuc, true];
     case 'yarin': return [`${sonrakiGun} “${sonrakiGun === 'Yarın' ? 'Dünden' : 'Cumadan'} kaldı” diye çıkacak`, true];
-    case 'yanitGerekmiyor': return ['Yanıt gerekmiyor dedin', true];
     case 'testAc': return [(s.is.tur === 'soru' && s.is.test ? s.is.test : 'Test') + ' açıldı', true];
     case 'onayla': return [`${s.ad} onaylandı, görevleri açıldı`, true];
     case 'reddet': return ['Oturum ve bağlantı kapatıldı. Numarayı öğrenci sayfasından düzelt', false];

@@ -10,13 +10,12 @@ const MENU = [
 ];
 
 /** Koç ekranlarının ortak iskeleti: telefonda menü altta, bilgisayarda solda, açılan iş sağda. */
-export function KocDuzeni({ bolum, pencere, bosYan, alt, bildir, bildirim, children }: {
-  bolum: 'Bugün' | 'Öğrenciler' | 'Program';
+export function KocDuzeni({ bolum, pencere, bosYan, alt, bildirim, children }: {
+  bolum: 'Bugün' | 'Öğrenciler' | 'Program' | 'Mesajlar';
   pencere: ReactNode;
   bosYan?: string;
   /** Hep görünen alt şerit. */
   alt?: ReactNode;
-  bildir: (m: string) => void;
   bildirim: ReactNode;
   children: ReactNode;
 }) {
@@ -26,10 +25,10 @@ export function KocDuzeni({ bolum, pencere, bosYan, alt, bildir, bildirim, child
     else if (ad === 'Program') git('program');
     // Öğrenci listesi yazılana dek denemeler açılır.
     else if (ad === 'Öğrenciler') git('karneler');
-    else bildir(`${ad} ekranı henüz hazır değil.`);
+    else git('mesajlar');
   };
   return (
-    <div className={alt ? 'koc altli' : 'koc'}>
+    <div className={`koc ${alt ? 'altli' : ''} ${bolum === 'Mesajlar' ? 'mesaj-duzeni' : ''}`}>
       <main><div className="sutun">{children}</div></main>
       {alt && <div className="alt">{alt}</div>}
       <nav aria-label="Ana menü">

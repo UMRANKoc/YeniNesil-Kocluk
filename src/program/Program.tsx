@@ -7,6 +7,7 @@ import { sayiIyelik, yonelme } from '../ortak/metin';
 import { bugunTarihi, gunEkle, haftaYazisi, kisaTarih, saatYaz } from '../ortak/tarih';
 import { git, yerineGit } from '../ortak/yol';
 import { BaslangicYanitlari } from './BaslangicYanitlari';
+import { useMesajlar } from '../mesaj/MesajSaglayici';
 import { servis, type BaslangicKarari, type ProgramBilgisi, type ProgramTaslagi } from '../servis';
 import {
   bekleyenVar, dakika, dersVar, gonderEngeli, gundekiler, gune, GUNLER, ilkBosGun, kaynakYazisi, kilitli,
@@ -23,6 +24,7 @@ export function Program({ oturum, ogrenci }: { oturum: Oturum; ogrenci: string }
   const { bilgi: b, taslak: t } = p;
   const kilit = useKilit(oturum);
   const [bildirim, bildir] = useBildirim();
+  const mesajlar = useMesajlar();
   const [acik, setAcik] = useState<Acik | null>(null);
   const islem = useIslem();
   if (kilit) return kilit;
@@ -74,7 +76,6 @@ export function Program({ oturum, ogrenci }: { oturum: Oturum; ogrenci: string }
       pencere={pencere}
       bosYan={duzenlenir ? 'Bir göreve ya da “Görev ekle”ye bas, burada açılsın. Hafta yerinde kalır.' : ''}
       alt={duzenlenir && <Gonderme b={b} t={t} p={p} islem={islem} gonder={gonder} geriCek={geriCek} sirada={sirada} />}
-      bildir={bildir}
       bildirim={bildirim}
     >
       <header>
@@ -104,7 +105,7 @@ export function Program({ oturum, ogrenci }: { oturum: Oturum; ogrenci: string }
         <section className="bilgi">
           <h2>Öneri hazırlanamadı.</h2>
           <p>{b.ogrenci.ad} başlangıç sorularını henüz yanıtlamadı.</p>
-          <Dugme onClick={() => bildir('Hatırlatma, Mesajlar ekranıyla birlikte gelecek.')}>Öğrenciye hatırlat</Dugme>
+          <Dugme onClick={() => { mesajlar.taslakYaz(ogrenci, (t) => ({ yazi: t.yazi || 'Başlangıç soruların bekliyor. Uygun olunca yanıtlar mısın?' })); git('mesajlar/' + ogrenci); }}>Öğrenciye hatırlat</Dugme>
           <Dugme bos onClick={() => bildir('Birlikte doldurma, öğrenci sayfasıyla birlikte gelecek.')}>Birlikte dolduralım</Dugme>
         </section>
       )}

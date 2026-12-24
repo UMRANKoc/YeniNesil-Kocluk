@@ -103,7 +103,7 @@ export function Kamplar({ oturum, sayfa }: { oturum: Oturum; sayfa?: string }) {
   const uyari = cevrimdisi && v && <p className="uyari">İnternet yok. Son bilgiler {kisaTarih(bugunTarihi(new Date(v.alindi)))} {saatYaz(new Date(v.alindi))} itibarıyla. Bağlanınca değişiklik yapabilirsin.</p>;
 
   return (
-    <KocDuzeni bolum="Program" pencere={genis ? yan : null} bosYan="Soldan bir kamp seç, burada açılsın." bildir={bildir} bildirim={bildirim}>
+    <KocDuzeni bolum="Program" pencere={genis ? yan : null} bosYan="Soldan bir kamp seç, burada açılsın." bildirim={bildirim}>
       {!genis && yan ? <>{uyari}{yan}</> : (
         <>
           <header className="iki-uc">
