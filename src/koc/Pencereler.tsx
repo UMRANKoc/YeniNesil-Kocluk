@@ -59,8 +59,8 @@ export function IsPenceresi(p: IsPenceresiProps) {
 
   if (is.tur === 'ara')
     return (
-      <Cerceve {...cerceve} baslik={s.neden === 'Seninle konuşmak istiyor' ? 'Konuşmak istiyor' : 'Bugün görüş'}>
-        <p>Bugün yüz yüze veya telefonla görüş. Mesajla yetinme. Acil tehlikede 112.</p>
+      <Cerceve {...cerceve} baslik={s.neden.startsWith('Seninle') ? 'Konuşmak istiyor' : 'Bugün görüş'}>
+        <p>Bugün yüz yüze veya telefonla görüş. Mesajla yetinme. Şu an tehlike varsa bekleme, acil yardım iste.</p>
         <p className="telefon">{is.telefon}</p>
         <Dugme
           onClick={() => {
@@ -72,19 +72,6 @@ export function IsPenceresi(p: IsPenceresiProps) {
           Ara
         </Dugme>
         <Dugme className="secenek" onClick={() => karar({ is: 'gorustu' })}>Yüz yüze görüştüm</Dugme>
-        {alt(false)}
-      </Cerceve>
-    );
-
-  if (is.tur === 'yanit')
-    return (
-      <Cerceve {...cerceve} baslik="Veliye yanıt" gonder={gonder}>
-        <p>Velinin mesajı: “{is.mesaj}”</p>
-        <p>Bugün saat {is.soz} için yanıt sözün var.</p>
-        {yazi('Yanıtın')}
-        <Uyari>{uyari}</Uyari>
-        <Dugme type="submit">Gönder</Dugme>
-        <Dugme className="secenek" onClick={() => karar({ is: 'yanitGerekmiyor' })}>Yanıt gerekmiyor</Dugme>
         {alt(false)}
       </Cerceve>
     );
@@ -122,7 +109,7 @@ export function IsPenceresi(p: IsPenceresiProps) {
     );
   }
 
-  if (is.tur === 'baslangic' || is.tur === 'karne') return null;
+  if (is.tur === 'baslangic' || is.tur === 'karne' || is.tur === 'yanit') return null;
 
   const incele = is.tur === 'incele';
   const yerine = adim === 'yerine';

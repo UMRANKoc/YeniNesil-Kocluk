@@ -3,6 +3,7 @@ import { oturumAc, oturumKapat } from '../ortak/oturum';
 import { Dugme, Ekran, Kutu, useBildirim } from '../ortak/parcalar';
 import type { Hesap } from '../servis';
 import { yerineGit } from '../ortak/yol';
+import type { MesajHali } from '../servis/denemeMesaj';
 import { denemeAyari, type DenemeHali } from '../servis/deneme';
 
 /** Uydurma hesaplarla bütün hâlleri açan sayfa. Gerçek sunucu bağlanınca kalkar. */
@@ -11,9 +12,10 @@ export function DenemeSayfasi() {
   const git = (yol: string) => () => (location.hash = '/' + yol);
   const ogrenci = (id: string) => gir(id, 'normal', '', () => denemeAyari.baslangicSil(id));
   const basla = (id: string) => gir(id, 'normal', '', () => denemeAyari.baslangicAc(id));
-  const gir = (kullaniciAdi: string, hal: DenemeHali = 'normal', yol = '', once?: () => void) => () => {
+  const gir = (kullaniciAdi: string, hal: DenemeHali = 'normal', yol = '', once?: () => void, mesajHali?: MesajHali) => () => {
     once?.();
     denemeAyari.halSec(hal);
+    denemeAyari.mesajSifirla(mesajHali);
     const rol: Hesap['rol'] = kullaniciAdi === 'deniz.koc' ? 'koc' : /\.v27$/.test(kullaniciAdi) ? 'veli' : 'ogrenci';
     if (rol === 'ogrenci') denemeAyari.kocOnayla(kullaniciAdi);
     oturumAc({ kullaniciAdi, rol }, rol === 'koc' ? 'ortak' : 'ben');
@@ -22,6 +24,7 @@ export function DenemeSayfasi() {
   const veli = (kullaniciAdi: string, hal: DenemeHali = 'normal') => gir(kullaniciAdi, hal, '', () => denemeAyari.sinavSifirla());
   const sinav = (kullaniciAdi: string, yol: string, hal?: 'yeni' | 'bos' | 'koctan', ekran: DenemeHali = 'normal') =>
     gir(kullaniciAdi, ekran, yol, () => { denemeAyari.baslangicSil('elif.n27'); denemeAyari.sinavSifirla(hal); denemeAyari.programSil(); });
+  const mesaj = (kullaniciAdi: string, hal?: MesajHali, ekran: DenemeHali = 'normal', yol = 'mesajlar') => gir(kullaniciAdi, ekran, yol, () => denemeAyari.baslangicSil(kullaniciAdi), hal);
   const kamp = (yol: string, bos = false) => gir('deniz.koc', 'normal', yol, () => { denemeAyari.kampSifirla(bos); denemeAyari.programSil(); });
   const kitap = (kullaniciAdi: string, yol: string, hal: DenemeHali = 'normal', bos = false) => gir(kullaniciAdi, hal, yol, () => { denemeAyari.kitapSifirla(bos); denemeAyari.programSil(); });
   const program = (id: string, once: () => void = () => {}) => () => {
@@ -69,6 +72,24 @@ export function DenemeSayfasi() {
           ['Öğrenci özeti velisinden önce görüyor', gir('elif.n27', 'erken', '', () => denemeAyari.baslangicSil('elif.n27'))],
         ]}
       />
+      <Liste
+        baslik="Mesajlar"
+        liste={[
+          ['Elif Naz’ın mesajları', mesaj('elif.n27')],
+          ['Kerem’in mesajları, bugün görüşme var', mesaj('kerem.a27')],
+          ['Koç bugün görüşecek', mesaj('elif.n27', 'gorusme')],
+          ['Koçun yanıtı gecikti', mesaj('kerem.a27', 'gecikti')],
+          ['Henüz mesaj yok', mesaj('elif.n27', 'bos')],
+          ['Elif Naz’ın velisinin mesajları', mesaj('sevgi.v27')],
+          ['Veli, yanıt gecikti', mesaj('sevgi.v27', 'gecikti')],
+          ['İki çocuklu velinin mesajları', mesaj('ikiz.v27')],
+          ['Koçun mesajları', mesaj('deniz.koc')],
+          ['Toprak’ın velisiyle yazışma', mesaj('deniz.koc', undefined, 'normal', 'mesajlar/v_toprak')],
+          ['Koçta bekleyen mesaj yok', mesaj('deniz.koc', 'bos')],
+          ['Mesajlar açılamadı', mesaj('elif.n27', undefined, 'hata')],
+        ]}
+      />
+      <Kutu baslik="Mesajlar kimseye gitmez">Yazdığın yalnız bu telefonda kalır. Yanıtı görmek için aynı telefonda koç olarak girip yazabilirsin, ama örnek hesap düğmesi yazışmaları başa alır; giriş ekranından gir. Dosyanın adında hata geçerse dosya gitmez.</Kutu>
       <Liste
         baslik="Haftalık program (koç)"
         liste={[

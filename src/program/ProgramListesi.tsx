@@ -3,7 +3,7 @@ import { KocDuzeni } from '../koc/KocDuzeni';
 import { ProgramSekmeleri } from '../koc/ProgramSekmeleri';
 import { useKilit } from '../koc/Kilit';
 import { oturumDeposu, type Oturum } from '../ortak/oturum';
-import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
+import { Bag, Dugme } from '../ortak/parcalar';
 import { useCevrimdisi } from '../ortak/useCevrimdisi';
 import { git } from '../ortak/yol';
 import { servis, UlasilamadiHatasi, type ProgramListesi as Liste } from '../servis';
@@ -14,7 +14,6 @@ export function ProgramListesi({ oturum }: { oturum: Oturum }) {
   const depo = oturumDeposu(oturum);
   const [liste, setListe] = useState(() => depo.oku<Liste>('programlar'));
   const [hata, setHata] = useState(false);
-  const [bildirim, bildir] = useBildirim();
   const cevrimdisi = useCevrimdisi();
   const kilit = useKilit(oturum);
 
@@ -39,7 +38,7 @@ export function ProgramListesi({ oturum }: { oturum: Oturum }) {
   if (kilit) return kilit;
   const kalan = liste ? liste.toplam - liste.kisiler.length : 0;
   return (
-    <KocDuzeni bolum="Program" pencere={null} bildir={bildir} bildirim={bildirim}>
+    <KocDuzeni bolum="Program" pencere={null} bildirim={null}>
       <header>
         <p>{liste ? `${haftaYazisi(liste.hafta)} haftası` : 'Haftalık program'}</p>
         <h1>{liste ? (liste.toplam ? `Programı hazır olmayan: ${liste.toplam}` : 'Bütün programlar gönderildi.') : 'Programlar'}</h1>

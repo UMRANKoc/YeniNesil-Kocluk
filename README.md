@@ -15,6 +15,7 @@ LGS ve YKS öğrencileri için koçluk sitesinin ilk hâli. Önce telefon için 
 - Öğrencinin kitapları ve koçun kitap kontrolü: sıradaki test, bekleyen sonuç, plan azaltma, kütüphane ve kitap onayı
 - Öğrencinin denemeleri: karne yükleme, yalnız okunamayan sayıyı sorma, elle giriş, sıradaki 3 konu, veliye açılma saati
 - Koçun karneleri: sınıfın dosyasını yükleme, belirsiz karneleri çözme, kazanımı konuya bağlama, geri alma, itiraz
+- Mesajlar: öğrenci, veli ve koç kutuları; her mesajda kesin yanıt saati, konuşma isteği, 10 saniye Vazgeç, şablon ve duyuru
 - Velinin haftalık özeti ve Denemeler; öğrenci aynı ekranı “Velim ne görüyor?” ile önizler
 - İnternet yokken işaretleme; bağlanınca kendiliğinden gönderme
 
@@ -45,6 +46,7 @@ Giriş ekranının altındaki **Örnek hesaplar** (`#/deneme`) bütün hâlleri 
 | `src/kamp` | Video ve kamp takibi; bitiş, tempo ve kayma hesabı `mantik.ts` |
 | `src/kitap` | Kitaplarım ve koçun Kitaplar ekranı; sıradaki test, hız, azaltma ve koça düşen işler `mantik.ts` |
 | `src/sinav` | Denemelerim ve koçun Karneler ekranı; 3 konu ve veli saati `mantik.ts`, karne okuma ve eşleştirme `karne.ts` |
+| `src/mesaj` | Mesajlar; yanıt ve arama sözü, sıra, düzeltme ve şablon kuralları `mantik.ts`, kutunun ortak hâli `MesajSaglayici.tsx` |
 | `src/veli` | Velinin haftalık özeti ve Denemeler; cümleler `mantik.ts`, net ve eğilim `src/ortak/net.ts` |
 | `src/servis` | Sunucuyla konuşan tek kapı |
 | `src/ortak` | Oturum, depo, gönderilmeyi bekleyenler (`kuyruk.ts`), metin ve ortak parçalar |
@@ -58,5 +60,6 @@ Giriş ekranının altındaki **Örnek hesaplar** (`#/deneme`) bütün hâlleri 
    Velisine açılmamış deneme velinin cihazına hiç gönderilmez. Plan gönderilirken işaret, neden ve yarım kalan görev çıkarılır.
    Koçun baktığı sonucu öğrenci değiştiremez; onaysız ve yedek kitaptan test ödev verilmez. Excel dosyası sunucuda okunur, sayfa ve soru metni saklanmaz.
    Karne PDF'inin yazısı sunucuda çıkarılır ve `src/sinav/karne.ts` kurallarıyla okunur; bu adım henüz yok, deneme sürümü hazır yazı kullanır. TC kimlik no ve sıralama kaydedilmez. Öğrencinin dosyası kaydedince, en geç 24 saatte; koçunki iş bitince, en geç 7 günde silinmelidir. Eşleşmeyi ve sayıları sunucu yeniden denetler. Hukukçu onaylamadan gerçek karne yüklenmez.
+   Mesajlarda yanıt süresi, mesaj sunucuya ulaşınca başlar. Öğrencinin yazışması veliye, geri çekilen mesajın metni kimseye gönderilmez; asıl metin yalnız kayıtta durur. Düzeltme ve geri çekme hakkını, ekin türünü ve boyutunu sunucu yeniden denetler, fotoğraftan konumu siler. Bildirimde yalnız “Yeni mesajınız var” yazar. Saklama süresini ve silme isteğini hukukçu belirler.
    YouTube'dan video bilgisi sunucuda alınır. Yayından önce YouTube'un 18 yaş altı ve toplam izleme süresi kuralları kontrol edilir.
 4. Veli onayı ve aydınlatma metinlerini önce hukukçu onaylar.

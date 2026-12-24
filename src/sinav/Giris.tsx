@@ -70,7 +70,7 @@ const karneTaslagi = (v: DenemelerBilgisi, k: OkunanKarne): Taslak => ({
   g: Object.fromEntries(v.dersler.map((d) => [d.ad, [k.dersler[d.ad]?.yanlis, k.dersler[d.ad]?.bos].map((n) => (n === undefined ? '' : String(n))) as [string, string]])),
 });
 
-export function Okuma({ v, b, oturum, bildir }: P & { oturum: Oturum }) {
+export function Okuma({ v, b, oturum }: P & { oturum: Oturum }) {
   const is = useIslem();
   const { okuma } = v;
   const { taslak, taslakYaz } = b;
@@ -100,7 +100,7 @@ export function Okuma({ v, b, oturum, bildir }: P & { oturum: Oturum }) {
       <Bas geri={listeye} baslik={baslik} alt={metin} />
       {uyari}
       <Dugme kapali={is.mesgul} onClick={vazgec}>{okuma.durum === 'okunamadi' ? 'Yeniden dene' : 'Başka dosya seç'}</Dugme>
-      {okuma.durum === 'baskasi' && <Dugme bos onClick={() => bildir('Mesajlar ekranı henüz hazır değil.')}>Koçuma sor</Dugme>}
+      {okuma.durum === 'baskasi' && <Dugme bos onClick={() => git('mesajlar')}>Koçuma sor</Dugme>}
       <Dugme bos onClick={() => { void servis.karneSil(oturum).then(b.al).catch(() => {}); b.taslakYaz(yeniTaslak(v)); yerineGit('denemelerim/giris'); }}>Elle gir</Dugme>
     </Govde>
   );

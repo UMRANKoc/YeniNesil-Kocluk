@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Baslangic } from '../baslangic/Baslangic';
 import { Cikis } from '../ortak/Cikis';
+import { useMesajlar } from '../mesaj/MesajSaglayici';
 import { oturumDeposu, oturumKapat, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, Ekran, Kutu, useBildirim } from '../ortak/parcalar';
 import { saatte } from '../ortak/metin';
@@ -31,6 +32,7 @@ export function Bugun({ oturum }: { oturum: Oturum }) {
   const b = useGunluk(oturum, KAYNAK);
   const [bildirim, bildir] = useBildirim();
   const { veri } = b;
+  const mesajlar = useMesajlar();
 
   if (b.hal === 'hazir' && veri?.durum === 'baslangic') return <Baslangic oturum={oturum} />;
   if (b.hal === 'hazir' && veri?.durum === 'onayBekliyor') return <OnayBekliyor oturum={oturum} yenile={b.yenile} />;
@@ -42,10 +44,10 @@ export function Bugun({ oturum }: { oturum: Oturum }) {
     <div className="sayfa bugun menulu">
       <header>
         <h1>Bugün<span>{uzunTarih(veri?.tarih ?? bugunTarihi())}</span></h1>
-        <button type="button" className="mesajlar" onClick={() => bildir('Mesaj kutusu henüz hazır değil.')}>
+        <button type="button" className="mesajlar" onClick={() => git('mesajlar')}>
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v11H9l-5 4z" /></svg>
-          {veri?.yeniMesaj ? 'Yeni mesaj' : 'Mesajlar'}
-          {veri?.yeniMesaj && <i aria-hidden="true" />}
+          {mesajlar.yeni ? 'Yeni mesaj' : 'Mesajlar'}
+          {mesajlar.yeni && <i aria-hidden="true" />}
         </button>
       </header>
 

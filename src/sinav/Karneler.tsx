@@ -68,7 +68,6 @@ export function Karneler({ oturum }: { oturum: Oturum }) {
       pencere={v && acik && <KarnePenceresi k={k} v={v} acik={acik} ac={setAcik} bildir={bildir} bildirim={bildirim} />}
       bosYan={d ? 'Bir karneye bas, burada açılsın. Liste yerinde kalır.' : 'Yüklediğin karneler solda çıkar, kararını burada verirsin.'}
       alt={alt || undefined}
-      bildir={bildir}
       bildirim={bildirim}
     >
       <header>

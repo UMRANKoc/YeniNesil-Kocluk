@@ -6,7 +6,6 @@ export interface DenemeHesabi {
   rol: Rol;
   ad: string;
   program?: Program;
-  yeniMesaj?: boolean;
   gorusme?: { saat: string };
   /** Velinin öğrencileri. */
   cocuklar?: string[];
@@ -29,7 +28,6 @@ export const HESAPLAR: Record<string, DenemeHesabi> = {
   'kerem.a27': {
     rol: 'ogrenci',
     ad: 'Kerem Akın',
-    yeniMesaj: true,
     gorusme: { saat: '19.30' },
     program: {
       satir: ['Bu hafta:', 'Kareköklü İfadeler'],

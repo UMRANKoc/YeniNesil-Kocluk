@@ -70,6 +70,14 @@ export function saatte(saat: string) {
   return `${saat}'${ek}`;
 }
 
+/** "18.00" → "18.00'e", "16.30" → "16.30'a" */
+export function saate(saat: string) {
+  const [s, d] = saat.split('.').map(Number);
+  const n = d || s;
+  const ek = n === 0 ? 'a' : n % 10 ? ['', 'e', 'ye', 'e', 'e', 'e', 'ya', 'ye', 'e', 'a'][n % 10] : ['', 'a', 'ye', 'a', 'a', 'ye'][n / 10];
+  return `${saat}'${ek}`;
+}
+
 /** "Zeynep" → "Zeynep mi", "Zehra" → "Zehra mı" */
 export function soruEki(ad: string) {
   const unlu = [...kucuk(ad)].filter((h) => 'aıeiouöüâîû'.includes(h)).at(-1) ?? 'e';

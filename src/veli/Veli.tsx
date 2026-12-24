@@ -12,13 +12,7 @@ import { GUNLER } from '../program/mantik';
 import { Denemeler } from './Denemeler';
 import { anYazisi, bekleyenOzet, egilimYazisi, haftaSonucu, kocYazisi, ozetAcilisi } from './mantik';
 import { useVeli } from './useVeli';
-
-const MENU = [
-  ['Haftalık özet', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 15l2.5 2 5-4'],
-  ['Denemeler', 'M4 20h16M7 16v-5M12 16V6M17 16v-8'],
-  ['Mesajlar', 'M4 5h16v11H9l-5 4z'],
-  ['Randevu', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2'],
-];
+import { VeliMenusu } from './VeliMenusu';
 
 type Acik = { tur: 'plan'; hafta: string; plan: PlanGunu[] } | { tur: 'paylas' };
 
@@ -36,8 +30,10 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
 
   useEffect(() => void ana.current?.scrollTo(0, 0), [denemeler, b.secili]);
 
+  const mesajAc = () => git('mesajlar' + (v && !oniz ? `/${oturum.kullaniciAdi}_${v.cocuk.id}` : ''));
   const ac = (i: number) => () => {
-    if (i > 1) hazirDegil(MENU[i][0]);
+    if (i === 2) mesajAc();
+    else if (i === 3) hazirDegil('Randevu');
     else if (oniz) yerineGit(i ? 'velim/denemeler' : 'velim');
     else if (i) git('denemeler');
     else yerineGit('');
@@ -116,7 +112,7 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
           {v && (
             <>
               <div className="kapilar">
-                <Dugme bos kapali={oniz} onClick={() => !oniz && hazirDegil('Mesajlar')}>{yonelme(v.koc)} yazın</Dugme>
+                <Dugme bos kapali={oniz} onClick={() => !oniz && mesajAc()}>{yonelme(v.koc)} yazın</Dugme>
                 <Dugme bos kapali={oniz} onClick={() => !oniz && hazirDegil('Randevu')}>Randevu alın</Dugme>
                 <p className="not">{oniz ? 'Bu iki düğme yalnız velinde çalışır.' : `${v.koc} hafta içi 24 saat içinde yanıtlar.`}</p>
               </div>
@@ -128,24 +124,14 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
           {oniz && v && (
             <section className="yanlis">
               <strong>Yanlış bir şey mi var?</strong>
-              <Dugme bos onClick={() => hazirDegil('Mesajlar')}>Koçuma yaz</Dugme>
+              <Dugme bos onClick={mesajAc}>Koçuma yaz</Dugme>
             </section>
           )}
           {!oniz && <div className="dip-baglar"><Cikis oturum={oturum} siz /></div>}
         </div>
       </main>
 
-      <nav aria-label="Ana menü">
-        {MENU.map(([ad, ikon], i) => {
-          const simdi = i === Number(denemeler);
-          return (
-            <button type="button" key={ad} aria-current={simdi ? 'page' : undefined} aria-disabled={(oniz && i > 1) || undefined} onClick={oniz && i > 1 ? undefined : ac(i)}>
-              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={simdi ? 3 : 2} strokeLinecap="round" strokeLinejoin="round"><path d={ikon} /></svg>
-              {ad}
-            </button>
-          );
-        })}
-      </nav>
+      <VeliMenusu bolum={Number(denemeler)} oniz={oniz} ac={(i) => ac(i)()} />
 
       {acik?.tur === 'plan' && (
         <Pencere baslik={`${haftaYazisi(acik.hafta)} planı`} kapat={kapat}>

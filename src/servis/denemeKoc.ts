@@ -3,7 +3,7 @@ import type { KocSatiri, KocVerisi, Secenek, YoklamaYaniti } from './tipler';
 
 // Bütün adlar ve numaralar uydurmadır. Şube yazan öğrenci dershanelidir.
 
-const TELEFON = '0500 000 00 00';
+export const TELEFON = '0500 000 00 00';
 
 export function satirlar(tarih: string): KocSatiri[] {
   const yarin = uzunTarih(isGunuSonra(tarih));
@@ -17,8 +17,6 @@ export function satirlar(tarih: string): KocSatiri[] {
     { ad: `${obur}, 16.30`, alt: 'Okul çıkışı', sonuc: `Görüşme kondu: ${obur}, 16.30` },
   ] };
   return [
-    { id: 'deniz', ogrenciId: 'deniz', ad: 'Deniz', sinif: '8/B', grup: 'once', neden: 'Seninle konuşmak istiyor', sure: 'Bugün 10.40', gun: 0, is: { tur: 'ara', telefon: TELEFON } },
-    { id: 'toprak', ogrenciId: 'toprak', ad: 'Toprak', sinif: '12. sınıf', grup: 'sira', neden: 'Veli mesajı, yanıt için 3 saat kaldı', sure: 'Dün 14.10', gun: 1, is: { tur: 'yanit', mesaj: 'Cumartesi denemesinin saati değişti mi? Bir de bu hafta neden daha az ödev var?', soz: '14.10' } },
     { id: 'yagmur', ogrenciId: 'yagmur', ad: 'Yağmur', sinif: '8. sınıf', grup: 'sira', neden: 'Üslü İfadeler videosunda takıldı, testi bekliyor', sure: '2 iş günüdür', gun: 2, is: { tur: 'soru', dugme: 'Takıldığı yeri sor', hazir: 'Üslü İfadeler videosunda hangi dakikada takıldın? Yaz, birlikte bakalım.', test: 'Üslü İfadeler testi' } },
     { id: 'umut', ogrenciId: 'umut', ad: 'Umut', sinif: '12/C', grup: 'sira', neden: '5 gündür işaret yok, nedeni bilinmiyor', sure: '2 iş günüdür', gun: 2, is: { tur: 'soru', dugme: 'Halini sor', hazir: 'Birkaç gündür işaret görmedim. Nasıl gidiyor?' } },
     { id: 'elif', ogrenciId: 'elif.n27', ad: 'Elif Naz', sinif: '8/A', grup: 'sira', neden: 'Fiilimsiler testi yarım: 12 sorunun 7’si yapıldı. Neden: Zaman yetmedi', sure: 'Dünden beri', gun: 1, is: { tur: 'plan', baslik: 'Kalan 5 soru ne olsun?', bilgi: 'Fiilimsiler testi. Bugün 2 görevi var.', secenekler: [ertele, bol('3 soru ve 2 soru, iki ayrı güne'), sil('Kalan sorular programdan çıkar')] } },

@@ -12,6 +12,10 @@ export interface IsKaynagi<V, I> {
   yaz: (h: Hesap, is: I) => Promise<V>;
   /** Sunucuyla aynı kural. */
   uygula: (v: V, is: I) => V;
+  /** İş kaç ms sonra gönderilebilir. O zamana dek geri alınabilir. */
+  bekle?: (is: I) => number;
+  /** Ortak cihazda bekleyenler de çıkışta silinir. */
+  gizli?: boolean;
 }
 
 /** Öğrencinin yazdığı hemen görünür, internet gelince sunucuya gider. kaynak bileşen dışında tanımlanır. */
@@ -19,8 +23,9 @@ export function useIsKuyrugu<V, I>(oturum: Oturum, kaynak: IsKaynagi<V, I>) {
   // Gönderilmeyi bekleyen işler sırayla durur. Çıkış yapılsa da silinmez,
   // aynı hesap yeniden girince gönderilir.
   const anahtar = kaynak.kuyruk + '.' + oturum.kullaniciAdi;
-  const kuyrukOku = useCallback(() => kalici.oku<I[]>(anahtar) ?? [], [anahtar]);
   const depo = oturumDeposu(oturum);
+  const kuyrukDeposu = kaynak.gizli ? depo : kalici;
+  const kuyrukOku = useCallback(() => kuyrukDeposu.oku<I[]>(anahtar) ?? [], [anahtar, kuyrukDeposu]);
   const cevrimdisi = useCevrimdisi();
   const [veri, setVeri] = useState(() => depo.oku<V>(kaynak.ad));
   const [kuyruk, setKuyruk] = useState(kuyrukOku);
@@ -28,12 +33,14 @@ export function useIsKuyrugu<V, I>(oturum: Oturum, kaynak: IsKaynagi<V, I>) {
   const [gonderilemedi, setGonderilemedi] = useState(false);
   const acik = useRef(true);
   const gonderiyor = useRef(false);
+  const yolda = useRef(false);
+  const zaman = useRef(0);
 
   const kuyrukYaz = useCallback((l: I[]) => {
-    if (l.length) kalici.yaz(anahtar, l);
-    else kalici.sil(anahtar);
+    if (l.length) kuyrukDeposu.yaz(anahtar, l);
+    else kuyrukDeposu.sil(anahtar);
     setKuyruk(l);
-  }, [anahtar]);
+  }, [anahtar, kuyrukDeposu]);
 
   const al = useCallback((v: V) => {
     // Çıkış yapıldıktan sonra gelen yanıt cihaza yazılmaz.
@@ -42,13 +49,22 @@ export function useIsKuyrugu<V, I>(oturum: Oturum, kaynak: IsKaynagi<V, I>) {
     setVeri(v);
   }, [depo, kaynak]);
 
+  const gonderRef = useRef<() => Promise<void>>(async () => {});
   const gonder = useCallback(async () => {
     if (gonderiyor.current) return;
     gonderiyor.current = true;
     try {
       for (let ilk; acik.current && (ilk = kuyrukOku()[0]); ) {
+        const kalan = kaynak.bekle?.(ilk) ?? 0;
+        if (kalan > 0) {
+          clearTimeout(zaman.current);
+          zaman.current = window.setTimeout(() => void gonderRef.current(), kalan);
+          break;
+        }
+        yolda.current = true;
         const v = await kaynak.yaz(oturum, ilk);
         kuyrukYaz(kuyrukOku().slice(1));
+        yolda.current = false;
         al(v);
       }
       setGonderilemedi(false);
@@ -56,9 +72,12 @@ export function useIsKuyrugu<V, I>(oturum: Oturum, kaynak: IsKaynagi<V, I>) {
       if (!(e instanceof UlasilamadiHatasi)) console.error(e);
       setGonderilemedi(true);
     } finally {
+      yolda.current = false;
       gonderiyor.current = false;
     }
   }, [al, kaynak, kuyrukOku, kuyrukYaz, oturum]);
+
+  gonderRef.current = gonder;
 
   const yenile = useCallback(async () => {
     setHata(false);
@@ -82,6 +101,7 @@ export function useIsKuyrugu<V, I>(oturum: Oturum, kaynak: IsKaynagi<V, I>) {
     document.addEventListener('visibilitychange', gorundu);
     return () => {
       acik.current = false;
+      clearTimeout(zaman.current);
       document.removeEventListener('visibilitychange', gorundu);
     };
   }, [yenile, cevrimdisi]);
@@ -97,6 +117,15 @@ export function useIsKuyrugu<V, I>(oturum: Oturum, kaynak: IsKaynagi<V, I>) {
     void gonder();
   }, [gonder, kuyrukOku, kuyrukYaz]);
 
+  /** Gitmemiş işten vazgeçer. Yola çıktıysa false. */
+  const cikar = useCallback((uyan: (is: I) => boolean) => {
+    const l = kuyrukOku();
+    const i = l.findIndex(uyan);
+    if (i < 0 || (i === 0 && yolda.current)) return false;
+    kuyrukYaz(l.filter((_, j) => j !== i));
+    return true;
+  }, [kuyrukOku, kuyrukYaz]);
+
   const gorunen = useMemo(() => veri && kuyruk.reduce(kaynak.uygula, veri), [veri, kuyruk, kaynak]);
-  return { veri: gorunen, hata: hata && !gorunen, cevrimdisi, yaz, yenile, al, bekleyen: kuyruk.length > 0 };
+  return { veri: gorunen, hata: hata && !gorunen, cevrimdisi, yaz, yenile, al, cikar, kuyruk, gonderilemedi, bekleyen: kuyruk.length > 0 };
 }

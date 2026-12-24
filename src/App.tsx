@@ -8,7 +8,9 @@ import { Kitaplar } from './kitap/Kitaplar';
 import { Kitaplarim } from './kitap/Kitaplarim';
 import { Program } from './program/Program';
 import { ProgramListesi } from './program/ProgramListesi';
-import { useOturum } from './ortak/oturum';
+import { KocMesajlari, OgrenciMesajlari, VeliMesajlari } from './mesaj/Mesajlar';
+import { MesajSaglayici } from './mesaj/MesajSaglayici';
+import { useOturum, type Oturum } from './ortak/oturum';
 import { useYol } from './ortak/yol';
 import { DENEME } from './servis';
 import { Denemelerim } from './sinav/Denemelerim';
@@ -23,6 +25,14 @@ export function App() {
   if (davet) return <Davet key={davet} davet={davet} />;
   if (DENEME && yol === 'deneme') return <DenemeSayfasi />;
   if (!oturum) return <Giris />;
+  return <MesajSaglayici key={oturum.kullaniciAdi} oturum={oturum}><Ekranlar yol={yol} oturum={oturum} /></MesajSaglayici>;
+}
+
+function Ekranlar({ yol, oturum }: { yol: string; oturum: Oturum }) {
+  const mesajlar = /^mesajlar(?:\/([\w.-]+))?$/.exec(yol);
+  if (mesajlar && oturum.rol === 'ogrenci') return <OgrenciMesajlari />;
+  if (mesajlar && oturum.rol === 'veli') return <VeliMesajlari sayfa={mesajlar[1]} />;
+  if (mesajlar) return <KocMesajlari oturum={oturum} sayfa={mesajlar[1]} />;
   // Öğrenci, velisinin gördüğü ekranı önizler.
   const velim = /^velim(\/denemeler)?$/.exec(yol);
   if (oturum.rol === 'ogrenci' && velim) return <Veli oturum={oturum} denemeler={!!velim[1]} />;
