@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest';
 import type { SinavSonucu } from '../servis';
+import { ornekSinavlar } from '../servis/denemeSinav';
 import { sinavBilgisi } from '../servis/denemeVeli';
 import { dersNeti, egilim, kapsamYazisi, netYaz, sayimlar, toplamNet } from './net';
 
-const elif = sinavBilgisi('elif.n27', '2026-12-21');
-const kerem = sinavBilgisi('kerem.a27', '2026-12-21');
+const elif = sinavBilgisi(ornekSinavlar('elif.n27', '2026-12-21'));
+const kerem = sinavBilgisi(ornekSinavlar('kerem.a27', '2026-12-21'));
 /** Yalnız Türkçede boş bırakılmış denemeler: 90 − boş net. */
 const uclu = (...bos: number[]) => ({
   ...elif,

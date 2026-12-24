@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { VeliBilgisi } from '../servis';
+import { ornekSinavlar, yeniSinav } from '../servis/denemeSinav';
 import { planKur, veliKur } from '../servis/denemeVeli';
 import { programTemeli } from '../servis/denemeProgram';
 import { oneriKur, yeniTaslak } from '../program/mantik';
 import { anYazisi, bekleyenOzet, egilimYazisi, haftaSonucu, kocYazisi } from './mantik';
 
+const AN = Date.parse('2026-12-24T18:00:00Z');
+const yeni = yeniSinav('2026-12-24', '2026-12-24T17:15:00.000Z');
+const dort = [...ornekSinavlar('elif.n27', '2026-12-21'), yeni];
 const kur = (id: string, hal = 'normal', ek: Partial<Parameters<typeof veliKur>[0]> = {}) =>
-  veliKur({ id, kisiler: [id], onizleme: false, bugun: '2026-12-24', hal, paylasilan: [], baslangicta: false, kamplar: [], program: () => undefined, ...ek });
+  veliKur({ id, kisiler: [id], onizleme: false, bugun: '2026-12-24', hal, sinavlar: ornekSinavlar(id, '2026-12-21'), an: AN, baslangicta: false, kamplar: [], program: () => undefined, ...ek });
 const elif = kur('elif.n27');
 const kerem = kur('kerem.a27');
 const sonuc = (v: VeliBilgisi) => {
@@ -42,15 +46,21 @@ it('koç yazmadıysa söylenir', () => {
 
 describe('denemeler', () => {
   it('bekleyen deneme veliye hiç gitmez', () => {
-    expect(JSON.stringify(elif)).not.toContain('e4');
-    expect(elif).toMatchObject({ bekleyen: undefined });
-    const oniz = kur('elif.n27', 'normal', { onizleme: true });
+    const veli = kur('elif.n27', 'normal', { sinavlar: dort });
+    expect(JSON.stringify(veli)).not.toContain('e4');
+    expect(veli).toMatchObject({ bekleyen: undefined });
+    const oniz = kur('elif.n27', 'normal', { onizleme: true, sinavlar: dort });
     expect(oniz.bekleyen?.sinav.id).toBe('e4');
     expect(oniz.sinav.sinavlar.length).toBe(3);
   });
   it('paylaşılınca ya da süresi dolunca açılır', () => {
-    expect(kur('elif.n27', 'normal', { paylasilan: ['e4'] }).sinav.sinavlar.at(-1)!.tarih).toBe('2026-12-24');
+    expect(kur('elif.n27', 'normal', { sinavlar: [...dort.slice(0, 3), { ...yeni, paylasildi: true }] }).sinav.sinavlar.at(-1)!.tarih).toBe('2026-12-24');
     expect(kur('elif.n27', 'gec').sinav.sinavlar.length).toBe(4);
+  });
+  it('konu, işaret ve ad veliye gitmez', () => {
+    const v = kur('elif.n27', 'normal', { sinavlar: [...dort.slice(0, 3), { ...yeni, paylasildi: true }] });
+    expect(Object.keys(v.sinav.sinavlar[3]).sort()).toEqual(['dersler', 'id', 'izler', 'kapsam', 'tarih', 'yayin', 'yukleme']);
+    expect(v.konular?.adlar).toEqual(['Üslü İfadeler', 'Parçada Anlam', 'DNA ve Genetik Kod']);
   });
   it('eğilim cümlesi', () => {
     expect(egilimYazisi(elif.sinav).metin).toBe('Son 3 denemede belirgin bir değişim yok.');

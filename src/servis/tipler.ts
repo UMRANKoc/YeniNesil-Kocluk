@@ -89,6 +89,8 @@ export interface BugunVerisi {
   program?: Program;
   /** Pazartesi: haftalık özet öğrenciye açıldı, velisi bu saatte görecek. */
   ozetHazir?: string;
+  /** Denemelerim'de bekleyen iş. okundu: karnesi kontrol bekliyor. geldi: karnesini koçu yükledi. */
+  deneme?: 'okundu' | 'geldi' | 'konular';
   isaretler: Isaretler;
 }
 
@@ -112,7 +114,9 @@ export interface KocSatiri {
     | { tur: 'incele'; secenekler: Secenek[] }
     | { tur: 'onay'; yazilanAd: string; acilis: string }
     /** Program sayfasında yapılır. */
-    | { tur: 'baslangic' };
+    | { tur: 'baslangic' }
+    /** Denemeler sayfasında yapılır. */
+    | { tur: 'karne' };
 }
 
 export interface Secenek {
@@ -445,6 +449,10 @@ export interface SinavSonucu {
   izler?: { tarih: string; metin: string }[];
   /** Açıldıktan sonra silindiği gün. */
   silindi?: string;
+  /** Karnenin yüklendiği gün. */
+  yukleme?: string;
+  /** Öğrenci karneye itiraz etti, koç bakıyor. Sayılar gönderilmez. */
+  kontrolde?: boolean;
 }
 
 export interface SinavBilgisi {
@@ -455,6 +463,170 @@ export interface SinavBilgisi {
   esik: number;
   sinavlar: SinavSonucu[];
 }
+
+/** Öğrenci ekranındaki ders: konular işlenme sırasıyla. */
+export interface KonuluDers extends SinavDersi {
+  katsayi: number;
+  konular: string[];
+}
+
+/** Karnedeki kazanım cümlesi ve o cümlede kaçan sorular. */
+export interface KarneKazanimi {
+  ders: string;
+  cumle: string;
+  yanlis: number;
+  bos: number;
+  /** Bağlandığı konu. Yoksa koç bağlayacak. */
+  konu?: string;
+}
+
+/** Öğrencinin kendi denemesi. Veliye bu hâliyle hiç gönderilmez. */
+export interface Sinav extends SinavSonucu {
+  ad: string;
+  /** Yanlış ya da boş bıraktığı konular. */
+  isaret: string[];
+  /** "Konusunu bilmiyorum" denen dersler, koç bakar. */
+  bilinmeyen: string[];
+  /** Programa girecek en çok 3 konu. Yoksa seçim bekliyor. */
+  secili?: string[];
+  /** Seçerken önerilenler: elle seçilen konu bundan ayırt edilir. */
+  oneri?: string[];
+  /** İlk kayıt anı (ISO). Veliye açılma bundan sayılır, düzeltme değiştirmez. */
+  kayit: string;
+  /** Öğrenci beklemeden paylaştı. */
+  paylasildi?: boolean;
+  silinmeAni?: string;
+  kazanimlar?: KarneKazanimi[];
+  /** Karneyi koç yükledi. */
+  koctan?: boolean;
+  /** Koçun yüklediği karneye öğrenci daha bakmadı. */
+  gelen?: boolean;
+  /** Koç bakana dek nete, eğilime ve programa girmez, veliye açılmaz. */
+  itiraz?: { neden: 'benimDegil' | 'sayi'; ders?: string; an: string };
+  /** İtirazda geçen süre (ms), velinin saatinden düşülür. */
+  bekledi?: number;
+  /** Sayı karnedeki netle tutmadı, öğrenci "Karnede böyle yazıyor" dedi. Koç bakar. */
+  boyle?: boolean;
+}
+
+/** Karneden okunan sayılar. Okunamayan sayı tahmin edilmez, yazılmaz. */
+export interface OkunanSayilar {
+  dogru?: number;
+  yanlis?: number;
+  bos?: number;
+  net?: number;
+}
+
+/** TC kimlik no ve sıralama okunsa da buraya hiç alınmaz. */
+export interface OkunanKarne {
+  yayin: string;
+  ad: string;
+  tarih: string;
+  dersler: Record<string, OkunanSayilar>;
+  toplam?: number;
+  kazanimlar: KarneKazanimi[];
+}
+
+/** Okuma sunucuda sürer, öğrenci sayfadan çıkabilir. */
+export type KarneOkuma =
+  | { durum: 'okunuyor' | 'okunamadi' | 'karneDegil' | 'taninmadi' | 'baskasi' }
+  | { durum: 'okundu'; karne: OkunanKarne };
+
+export interface DenemelerBilgisi {
+  tarih: string;
+  dersler: KonuluDers[];
+  goturme: number;
+  esik: number;
+  /** Veli yeni denemeyi kaç saat sonra görür. */
+  veliBekleme: number;
+  /** İşlenmesi bitmiş konular. */
+  biten: string[];
+  sinavlar: Sinav[];
+  okuma?: KarneOkuma;
+}
+
+/** Öğrencinin denemelerindeki tek iş. İki kez gönderilirse sonuç değişmez. an: ISO. */
+export type SinavIsi =
+  /** karne: aynı yayın ve tarihteki kayıtla birleşir. */
+  | { tur: 'kaydet'; an: string; karne?: boolean; sinav: Pick<Sinav, 'id' | 'yayin' | 'ad' | 'tarih' | 'kapsam' | 'dersler' | 'kazanimlar' | 'boyle'> }
+  | { tur: 'konular'; id: string; isaret: string[]; bilinmeyen: string[]; oneri?: string[]; secili?: string[] }
+  | { tur: 'islendi'; konu: string }
+  | { tur: 'bakti'; id: string }
+  | { tur: 'itiraz'; id: string; an: string; neden: 'benimDegil' | 'sayi'; ders?: string }
+  | { tur: 'itirazGeri'; id: string; an: string }
+  /** paylas geri alınamaz. Silinen 30 gün geri alınır, koç görür. */
+  | { tur: 'paylas' | 'sil' | 'geriAl'; id: string; an: string };
+
+export interface KarneKisisi {
+  id: string;
+  ad: string;
+  sinif: string;
+}
+
+/** Toplu dosyadaki tek karne. */
+export interface KarneSayfasi {
+  id: string;
+  /** Karnede yazan ad ve varsa sınıf. */
+  yazan: string;
+  okunan: OkunanKarne;
+  /** Eşleşen öğrenci. Yoksa koç seçer. */
+  kisi?: string;
+  adaylar: string[];
+  /** Neden kendiliğinden eşleşmedi. */
+  neden?: string;
+  /** Koçun yazdığı sayılar. */
+  yazilan?: Sinav['dersler'];
+  boyle?: boolean;
+  /** Bekleyen bir karneydi, koç karar verdi. */
+  cozuldu?: boolean;
+  istendi?: boolean;
+  ayrildi?: boolean;
+}
+
+export interface KarneDosyasi {
+  yuklendi: string;
+  sayfalar: KarneSayfasi[];
+  /** Her Kaydet'in karneleri. Yalnız sonuncusu topluca geri alınır. */
+  kayitlar: { an: string; sayfalar: string[] }[];
+}
+
+/** Öğrencinin denemesinden koça düşen iş. itiraz karar ister, diğerleri bilgidir. */
+export interface DenemeNotu {
+  id: string;
+  ogrenci: string;
+  ad: string;
+  metin: string;
+  itiraz?: { sinav: Sinav };
+}
+
+export interface KocKarneVerisi {
+  alindi: string;
+  tarih: string;
+  dersler: KonuluDers[];
+  goturme: number;
+  veliBekleme: number;
+  /** Dosya en geç kaç günde silinir. */
+  dosyaGun: number;
+  ogrenciler: KarneKisisi[];
+  okuma?: { toplam: number; okunan: number };
+  /** Dosyada deneme sonucu bulunamadı. */
+  okunamadi?: boolean;
+  dosya?: KarneDosyasi;
+  /** Koçun bağladığı kazanımlar. null: konuya bağlanmasın. */
+  baglar: Record<string, string | null>;
+  notlar: DenemeNotu[];
+}
+
+export type KocKarneIsi =
+  | { tur: 'kisi'; sayfa: string; kisi: string }
+  /** boyle: tutmasa da karnede böyle yazıyor. */
+  | { tur: 'sayi'; sayfa: string; dersler: Sinav['dersler']; boyle?: boolean }
+  /** ayir: kararı geri alır ya da hazır karneyi kenara koyar. Kaydedildiyse öğrenciden kalkar. */
+  | { tur: 'iste' | 'ayir' | 'geriKoy'; sayfa: string }
+  | { tur: 'kazanim'; anahtar: string; konu: string | null }
+  | { tur: 'kaydet' | 'sonKaydiGeri' | 'kapat' }
+  | { tur: 'itiraz'; ogrenci: string; sinav: string; karar: 'dogru' | 'duzelt' | 'kaldir'; dersler?: Sinav['dersler'] }
+  | { tur: 'not'; id: string };
 
 /** Haftası biten bir görev ne oldu. yarimDevir: yarım, kalanı devredildi. karar: koç henüz karar vermedi. */
 export type GorevSonu = 'yapildi' | 'sonucsuz' | 'yarim' | 'yarimDevir' | 'devir' | 'cikarildi' | 'karar' | 'mazeret';
@@ -733,6 +905,17 @@ export interface Servis {
   veliOku(hesap: Hesap, cocuk?: string): Promise<VeliBilgisi>;
   /** Öğrenci bekleyen denemesini velisine hemen açar. Geri alınamaz. */
   denemePaylas(hesap: Hesap, sinavId: string): Promise<VeliBilgisi>;
+
+  denemeleriOku(hesap: Hesap): Promise<DenemelerBilgisi>;
+  /** İlk kayıt anını, düzeltme izini ve birleştirmeyi sunucu yeniden hesaplar. */
+  denemeYaz(hesap: Hesap, is: SinavIsi): Promise<DenemelerBilgisi>;
+  /** Okumayı başlatır, sonucu denemeleriOku ile gelir. Kaydedince, vazgeçince ya da 24 saatte dosya silinir. */
+  karneYukle(hesap: Hesap, dosya: File): Promise<DenemelerBilgisi>;
+  karneSil(hesap: Hesap): Promise<DenemelerBilgisi>;
+  kocKarneleri(hesap: Hesap): Promise<KocKarneVerisi>;
+  karneleriYukle(hesap: Hesap, dosyalar: File[]): Promise<KocKarneVerisi>;
+  /** Eşleşmeyi ve sayıları sunucu yeniden denetler. */
+  kocKarneYaz(hesap: Hesap, is: KocKarneIsi): Promise<KocKarneVerisi>;
 
   baslangicOku(hesap: Hesap): Promise<BaslangicBilgisi>;
   /** taslak: yalnız saklar. gonder: koça gider. kocla: koça "birlikte dolduralım" işi düşer. */

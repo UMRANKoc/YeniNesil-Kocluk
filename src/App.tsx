@@ -11,6 +11,8 @@ import { ProgramListesi } from './program/ProgramListesi';
 import { useOturum } from './ortak/oturum';
 import { useYol } from './ortak/yol';
 import { DENEME } from './servis';
+import { Denemelerim } from './sinav/Denemelerim';
+import { Karneler } from './sinav/Karneler';
 import { Veli } from './veli/Veli';
 
 export function App() {
@@ -26,6 +28,8 @@ export function App() {
   if (oturum.rol === 'ogrenci' && velim) return <Veli oturum={oturum} denemeler={!!velim[1]} />;
   const kitaplarim = /^kitaplarim(?:\/([\w-]+))?$/.exec(yol);
   if (oturum.rol === 'ogrenci' && kitaplarim) return <Kitaplarim key={oturum.kullaniciAdi} oturum={oturum} sayfa={kitaplarim[1]} />;
+  const denemelerim = /^denemelerim(?:\/([\w-]+)(?:\/(\w+))?)?$/.exec(yol);
+  if (oturum.rol === 'ogrenci' && denemelerim) return <Denemelerim key={oturum.kullaniciAdi} oturum={oturum} sayfa={denemelerim[1]} alt={denemelerim[2]} />;
   if (oturum.rol === 'ogrenci') return <Bugun key={oturum.kullaniciAdi} oturum={oturum} />;
   const ogrenci = /^program\/([\w.-]+)$/.exec(yol)?.[1];
   if (oturum.rol === 'koc' && ogrenci) return <Program key={ogrenci} oturum={oturum} ogrenci={ogrenci} />;
@@ -34,6 +38,7 @@ export function App() {
   if (oturum.rol === 'koc' && kamplar) return <Kamplar oturum={oturum} sayfa={kamplar[1]} />;
   const kitaplar = /^kitaplar(?:\/([\w.-]+))?$/.exec(yol);
   if (oturum.rol === 'koc' && kitaplar) return <Kitaplar oturum={oturum} sayfa={kitaplar[1]} />;
+  if (oturum.rol === 'koc' && yol === 'karneler') return <Karneler oturum={oturum} />;
   if (oturum.rol === 'koc') return <Koc key={oturum.kullaniciAdi} oturum={oturum} />;
   return <Veli key={oturum.kullaniciAdi} oturum={oturum} denemeler={yol === 'denemeler'} />;
 }

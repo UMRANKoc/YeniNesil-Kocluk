@@ -1,32 +1,14 @@
 import { gunEkle, haftaninGunu } from '../ortak/tarih';
 import { gundekiler, yeniTaslak } from '../program/mantik';
+import { acilisAni, veliyeAcik, veliyeGiden } from '../sinav/mantik';
 import { PROGRAMLAR, programTemeli } from './denemeProgram';
-import type { GorevSonu, PlanGunu, ProgramBilgisi, ProgramGorevi, ProgramTaslagi, SinavBilgisi, SinavDersi, SinavSonucu, VeliBilgisi } from './tipler';
+import { DERSLER, SINAV_AYARI, yeniSinav } from './denemeSinav';
+import type { GorevSonu, PlanGunu, ProgramBilgisi, ProgramGorevi, ProgramTaslagi, Sinav, SinavBilgisi, SinavSonucu, VeliBilgisi } from './tipler';
 
 // Bütün adlar, yayınlar ve sayılar uydurmadır. Tarihler bugüne göre kayar.
 
 /** ilk: ilk hafta. gec: program geç gitti. bekliyor: pazartesi, özet saati gelmedi. erken: öğrenci özeti önce görüyor. duzeltildi: açılmış denemede iz var. */
 export type VeliHali = 'ilk' | 'gec' | 'bekliyor' | 'erken' | 'duzeltildi';
-
-const DERSLER: SinavDersi[] = [
-  { ad: 'Türkçe', soru: 20, bolum: 'sozel' },
-  { ad: 'İnkılap', soru: 10, bolum: 'sozel' },
-  { ad: 'Din', soru: 10, bolum: 'sozel' },
-  { ad: 'İngilizce', soru: 10, bolum: 'sozel' },
-  { ad: 'Matematik', soru: 20, bolum: 'sayisal' },
-  { ad: 'Fen', soru: 20, bolum: 'sayisal' },
-];
-
-/** Sayılar ders sırasıyla yanlış/boş, "-" çözülmedi. gun: bu haftanın pazartesisine göre. */
-const sinav = (id: string, gun: number, yayin: string, sayilar: string, kapsam: SinavSonucu['kapsam'] = 'tam') => ({ id, gun, yayin, sayilar, kapsam });
-type Kayit = ReturnType<typeof sinav>;
-const sonuc = ({ gun, sayilar, ...x }: Kayit, pazartesi: string): SinavSonucu => ({
-  ...x,
-  tarih: gunEkle(pazartesi, gun),
-  dersler: Object.fromEntries(sayilar.split(' ').flatMap((s, i) => (s === '-' ? [] : [[DERSLER[i].ad, s.split('/').map(Number) as [number, number]]]))),
-});
-
-const BEKLEYEN: Kayit = sinav('e4', 3, 'Örnek Dershane', '5/2 3/0 0/1 2/1 6/3 4/2');
 
 interface Kisi {
   sinif: string;
@@ -36,7 +18,6 @@ interface Kisi {
   aciklama: { gun: number; metin?: string };
   neden: string;
   plan: PlanGunu[];
-  sinavlar: Kayit[];
 }
 
 const gun = (g: number, bilgi: string, ...isler: string[]): PlanGunu => ({ gun: g, bilgi, isler });
@@ -57,11 +38,6 @@ const KISILER: Record<string, Kisi> = {
       gun(5, 'Dershane: Matematik, İngilizce', 'İngilizce: Ders notunu gözden geçir'),
       gun(6, 'Dinlenme günü'),
     ],
-    sinavlar: [
-      sinav('e1', -30, 'Örnek Dershane', '5/2 2/1 1/0 3/1 7/2 5/1'),
-      sinav('e2', -16, 'Örnek Dershane', '4/1 2/1 1/0 2/1 6/3 4/2'),
-      sinav('e3', -2, 'Örnek Dershane', '5/1 2/1 1/0 2/1 6/4 4/1'),
-    ],
   },
   'kerem.a27': {
     sinif: '8. sınıf',
@@ -79,20 +55,10 @@ const KISILER: Record<string, Kisi> = {
       gun(5, '', 'İnkılap Tarihi: Millî Uyanış, 12 soru'),
       gun(6, 'Dinlenme günü'),
     ],
-    sinavlar: [
-      sinav('k1', -23, 'Örnek Yayın A', '6/2 3/2 2/0 4/2 8/4 6/2'),
-      sinav('k2', -9, 'Örnek Yayın B', '- - - - 7/4 5/2', 'sayisal'),
-      sinav('k3', -2, 'Örnek Yayın A', '6/1 3/1 1/1 3/2 7/4 5/1'),
-    ],
   },
 };
 
-export const sinavBilgisi = (id: string, pazartesi: string, ek: Kayit[] = []): SinavBilgisi => ({
-  dersler: DERSLER,
-  goturme: 3,
-  esik: 6,
-  sinavlar: [...KISILER[id].sinavlar, ...ek].map((x) => sonuc(x, pazartesi)),
-});
+export const sinavBilgisi = (sinavlar: SinavSonucu[]): SinavBilgisi => ({ dersler: DERSLER.map(({ ad, soru, bolum }) => ({ ad, soru, bolum })), goturme: SINAV_AYARI.goturme, esik: SINAV_AYARI.esik, sinavlar });
 
 /** Yarım kalan görev de yalnız soru sayısıyla yazar, "kalan" denmez. */
 function isYazisi(x: ProgramGorevi) {
@@ -110,13 +76,15 @@ export function planKur(b: ProgramBilgisi, t: ProgramTaslagi): PlanGunu[] {
   }));
 }
 
-export function veliKur({ id, kisiler, onizleme, bugun, hal, paylasilan, baslangicta, kamplar, program }: {
+export function veliKur({ id, kisiler, onizleme, bugun, hal, sinavlar: hepsi, an, baslangicta, kamplar, program }: {
   id: string;
   kisiler: string[];
   onizleme: boolean;
   bugun: string;
   hal: string;
-  paylasilan: string[];
+  /** Öğrencinin denemeleri. Veliye yalnız açılmış olanlar gider. */
+  sinavlar: Sinav[];
+  an: number;
   baslangicta: boolean;
   kamplar: VeliBilgisi['kamplar'];
   /** O hafta gönderilen program. */
@@ -141,11 +109,13 @@ export function veliKur({ id, kisiler, onizleme, bugun, hal, paylasilan, baslang
   if (hal === 'gec')
     plan = plan.map((g) => (g.gun === 0 ? { ...g, bilgi: '', isler: ['Program henüz gönderilmemişti'] } : g.gun === 3 ? { ...g, isler: [...g.isler, 'Türkçe: Fiilimsiler, 5 soru'] } : g));
 
-  const yeni = sonraki ? BEKLEYEN : { ...BEKLEYEN, gun: haftaninGunu(bugun) };
-  const yeniVar = id === 'elif.n27' && !ilk;
-  const yeniAcik = yeniVar && (sonraki || paylasilan.includes(BEKLEYEN.id));
-  const sinavlar = sinavBilgisi(id, buHafta, yeniAcik ? [yeni] : []);
-  if (ilk) sinavlar.sinavlar = [];
+  // Gelecek haftanın hâllerinde perşembe girilen deneme çoktan açılmıştır.
+  const kendi = id === 'elif.n27' && sonraki && !hepsi.some((x) => x.yayin === 'Örnek Dershane' && x.tarih === gunEkle(buHafta, 3)) ? [...hepsi, yeniSinav(gunEkle(buHafta, 3), gunEkle(buHafta, 3) + 'T17:15:00.000Z')] : hepsi;
+  const simdi = sonraki ? Date.parse(tarih + 'T09:00:00Z') : an;
+  const sinavlar = sinavBilgisi(ilk ? [] : veliyeGiden(SINAV_AYARI, kendi, simdi));
+  const acik = kendi.filter((x) => !x.silindi && !x.itiraz && veliyeAcik(SINAV_AYARI, x, simdi)).sort((x, y) => x.tarih.localeCompare(y.tarih));
+  const konulu = acik.at(-1);
+  const bekleyen = kendi.filter((x) => !x.silindi && !x.itiraz && !x.gelen && !veliyeAcik(SINAV_AYARI, x, simdi)).at(-1);
   if (hal === 'duzeltildi')
     sinavlar.sinavlar = sinavlar.sinavlar.map((x) =>
       x.id === 'k2' ? { ...x, dersler: {}, silindi: bugun } : x.id === 'k3' ? { ...x, izler: [{ tarih: bugun, metin: 'Türkçe 9,67 idi, 11,00 oldu.' }] } : x);
@@ -174,7 +144,7 @@ export function veliKur({ id, kisiler, onizleme, bugun, hal, paylasilan, baslang
     aciklama: ilk ? undefined : { tarih: gunEkle(buHafta, aciklama.gun), metin: aciklama.metin },
     aciklamaEnGec: gunEkle(buHafta, ilk ? 28 : aciklama.gun + 28),
     sinav: sinavlar,
-    konular: ilk ? undefined : sonraki && yeniAcik ? { tarih: gunEkle(buHafta, yeni.gun), adlar: ['Üslü İfadeler', 'Parçada Anlam', 'DNA ve Genetik Kod'] } : { tarih: gunEkle(buHafta, -2), adlar: ['Üslü İfadeler', 'Parçada Anlam', 'Basınç'] },
-    bekleyen: onizleme && yeniVar && !yeniAcik ? { sinav: sonuc(yeni, buHafta), acilis: gunEkle(bugun, 1) + 'T17:15:00.000Z' } : undefined,
+    konular: ilk || !konulu?.secili?.length ? undefined : { tarih: konulu.tarih, adlar: konulu.secili },
+    bekleyen: onizleme && !ilk && bekleyen ? { sinav: veliyeGiden(SINAV_AYARI, [{ ...bekleyen, paylasildi: true }], simdi)[0], acilis: new Date(acilisAni(SINAV_AYARI, bekleyen)).toISOString() } : undefined,
   };
 }

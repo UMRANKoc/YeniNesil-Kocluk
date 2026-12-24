@@ -8,10 +8,11 @@ const MENU = [
 ];
 
 /** Öğrenci ekranlarının alt menüsü. */
-export function OgrenciMenusu({ bolum, bildir }: { bolum: 'Bugün' | 'Kitaplarım'; bildir: (m: string) => void }) {
+export function OgrenciMenusu({ bolum, bildir }: { bolum: 'Bugün' | 'Kitaplarım' | 'Denemelerim'; bildir: (m: string) => void }) {
   const ac = (ad: string) => () => {
     if (ad === 'Bugün') yerineGit('');
     else if (ad === 'Kitaplarım') git('kitaplarim');
+    else if (ad === 'Denemelerim') git('denemelerim');
     else bildir(`${ad} ekranı henüz hazır değil.`);
   };
   return (
