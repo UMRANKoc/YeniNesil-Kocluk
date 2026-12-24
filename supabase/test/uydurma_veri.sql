@@ -69,6 +69,8 @@ select id, 'Örnek Soru Bankası', 'Örnek Yayın', 2026, '8', '2018', test.k('d
 insert into public.kitap_test (kitap_id, sira, ad, soru_sayisi) select id, 1, 'Test 1', 12 from public.kitap;
 insert into public.kamp (ad, ekleyen_id) values ('Deniz kampı', test.k('deniz')), ('Mine kampı', test.k('mine'));
 insert into public.kamp_video (kamp_id, sira, baslik, youtube_id, sure_sn) select id, 1, 'Örnek video', 'abcdefghijk', 1020 from public.kamp;
+insert into public.tatil values ('2027-01-01', 'Yılbaşı');
+update public.ayar set deger = 'true' where anahtar = 'karne_yukleme_acik';
 insert into public.paket (ad, sure_ay, gorunurluk) values ('Kapalı', 1, 'kapali'), ('Bağlantılı', 1, 'baglanti'), ('Açık', 1, 'acik');
 insert into public.paket_fiyati (paket_id, tutar_kurus) select id, 100000 from public.paket;
 
@@ -78,6 +80,7 @@ declare
   o record;
   v_hafta date := date_trunc('week', gizli.bugun())::date;
   v_ders uuid; v_konu uuid; v_prog uuid; v_gorev uuid; v_deneme uuid; v_yazisma uuid; v_randevu uuid; v_yoklama uuid; v_kamp uuid;
+  v_kitap uuid; v_test uuid; v_kazanim uuid; v_dosya uuid; v_mesaj uuid; v_duyuru uuid;
 begin
   for o in select x.id, x.koc_id, x.sinav, (select vo.veli_id from public.veli_ogrenci vo where vo.ogrenci_id = x.id order by vo.veli_id limit 1) as veli_id
     from public.ogrenci x loop
@@ -122,8 +125,33 @@ begin
       insert into public.deneme_yanlis_nedeni values (v_deneme, o.id, v_konu, 'kaygi');
     end loop;
 
+    -- Eski denemede düzeltme izi, kapanmış itiraz, kazanım ve öğrencinin kendi yüklediği karne.
+    select d.id into v_deneme from public.deneme d where d.ogrenci_id = o.id and d.ad = 'Eski deneme';
+    insert into public.kazanim (yayin, ders_id, cumle, konu_id) values ('Örnek Yayın', v_ders, 'Kazanım ' || o.id, v_konu) returning id into v_kazanim;
+    insert into public.deneme_kazanimi values (v_deneme, o.id, v_kazanim, 1, 1);
+    insert into public.deneme_duzeltmesi (deneme_id, ogrenci_id, alan, ders_id, eski, yeni, veli_gorur) values
+      (v_deneme, o.id, 'net', v_ders, '12.00', '13.00', true), (v_deneme, o.id, 'net', v_ders, '11.00', '12.00', false);
+    insert into public.deneme_itirazi (deneme_id, ogrenci_id, tur, kapandi_at, sonuc) values (v_deneme, o.id, 'sayi_yanlis', now(), 'dogru');
+    insert into public.karne_dosyasi (yukleyen_id, ogrenci_id) values (o.id, o.id) returning id into v_dosya;
+    insert into public.karne (dosya_id, yukleyen_id, ogrenci_id) values (v_dosya, o.id, o.id);
+
+    select k.id into v_kitap from public.kitap k where k.ders_id = v_ders;
+    select t.id into v_test from public.kitap_test t where t.kitap_id = v_kitap;
+    insert into public.ogrenci_kitap (ogrenci_id, kitap_id) values (o.id, v_kitap) returning id into v_kitap;
+    insert into public.ana_kitap values (o.id, v_konu, v_kitap);
+    insert into public.test_plani (ogrenci_id, kitap_test_id, siraya_alindi) values (o.id, v_test, true);
+    insert into public.ogrenci_testi (ogrenci_id, kitap_test_id, durum, yanlis, bos) values (o.id, v_test, 'yapildi', 2, 1);
+    insert into public.bekleyen_test (ogrenci_id, ogrenci_kitap_id, ad, soru_sayisi, yanlis, bos)
+    select o.id, ok.id, 'Test 3', 10, 2, 1 from public.ogrenci_kitap ok where ok.ogrenci_id = o.id and ok.yazilan_ad is not null;
+
+    insert into public.duyuru (koc_id, kime, govde) values (o.koc_id, 'veli', 'Cuma tatil') returning id into v_duyuru;
+    insert into public.duyuru_alici select v_duyuru, vo.veli_id, o.id from public.veli_ogrenci vo where vo.ogrenci_id = o.id;
+    insert into public.duyuru (koc_id, kime, govde) values (o.koc_id, 'ogrenci', 'Cuma tatil') returning id into v_duyuru;
+    insert into public.duyuru_alici values (v_duyuru, o.id, o.id);
+
     insert into public.yazisma (ogrenci_id, koc_id) values (o.id, o.koc_id) returning id into v_yazisma;
-    insert into public.mesaj (yazisma_id, gonderen_id, govde) values (v_yazisma, o.id, 'Öğrenciden koça, özel');
+    insert into public.mesaj (yazisma_id, gonderen_id, govde) values (v_yazisma, o.id, 'Öğrenciden koça, özel') returning id into v_mesaj;
+    insert into public.mesaj_eki (mesaj_id, sira, tur, boyut) values (v_mesaj, 1, 'jpg', 1000);
     insert into public.mesaj_okundu values (v_yazisma, o.koc_id);
     insert into public.yazisma (ogrenci_id, koc_id, veli_id)
     select o.id, o.koc_id, vo.veli_id from public.veli_ogrenci vo where vo.ogrenci_id = o.id;
@@ -146,6 +174,7 @@ begin
     insert into public.veri_talebi (ogrenci_id, isteyen_id, tur) values (o.id, o.id, 'indirme');
   end loop;
 end $$;
+insert into public.karne_kaydi (koc_id, geri_alindi_at) select id, now() from test.kisi where rol = 'koc';
 insert into public.uygun_saat (koc_id, baslangic, bitis)
 select k.id, now() + s * interval '1 day', now() + s * interval '1 day' + interval '30 minutes'
 from test.kisi k, generate_series(2, 3) s where k.rol = 'koc';
@@ -237,6 +266,7 @@ create function test.sahibi(p_tablo text, r jsonb) returns uuid language sql sta
     when p_tablo = 'ogrenci' then (r ->> 'id')::uuid
     when r ? 'ogrenci_id' then (r ->> 'ogrenci_id')::uuid
     when p_tablo in ('mesaj', 'mesaj_okundu') then (select y.ogrenci_id from public.yazisma y where y.id = (r ->> 'yazisma_id')::uuid)
+    when p_tablo = 'mesaj_eki' then (select y.ogrenci_id from public.mesaj m join public.yazisma y on y.id = m.yazisma_id where m.id = (r ->> 'mesaj_id')::uuid)
     when p_tablo = 'gorusme_notu' then (select x.ogrenci_id from public.randevu x where x.id = (r ->> 'randevu_id')::uuid)
     when p_tablo in ('yoklama_karari', 'yoklama_goruntuleme') then (select y.ogrenci_id from public.yoklama y where y.id = (r ->> 'yoklama_id')::uuid)
     when p_tablo in ('hesap', 'giris_bilgisi', 'iletisim') then (select o.id from public.ogrenci o where o.id = coalesce(r ->> 'hesap_id', r ->> 'id')::uuid)

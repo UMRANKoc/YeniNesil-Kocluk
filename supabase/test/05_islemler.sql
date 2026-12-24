@@ -12,6 +12,12 @@ union all select 'gonderilmis', min(id::text)::uuid from public.haftalik_program
 union all select 'gorev', min(gorev_id::text)::uuid from public.gorev_isareti where ogrenci_id = test.k('elif') and durum = 'yapilmadi'
 union all select 'yoklama', min(id::text)::uuid from public.yoklama where ogrenci_id = test.k('elif')
 union all select 'yeni_deneme', id from public.deneme where ogrenci_id = test.k('elif') and ad = 'Yeni deneme'
+union all select 'karne', id from public.karne where ogrenci_id = test.k('elif')
+union all select 'kazanim', kazanim_id from public.deneme_kazanimi where ogrenci_id = test.k('elif')
+union all select 'kitap', id from public.ogrenci_kitap where ogrenci_id = test.k('elif') and kitap_id is not null
+union all select 'bekleyen_test', id from public.bekleyen_test where ogrenci_id = test.k('elif')
+union all select 'test', kitap_test_id from public.ogrenci_testi where ogrenci_id = test.k('elif')
+union all select 'mesaj', m.id from public.mesaj m join public.yazisma y on y.id = m.yazisma_id where y.ogrenci_id = test.k('elif') and y.veli_id is null
 union all select 'randevu', id from public.randevu where ogrenci_id = test.k('elif') and bitis > now() + interval '5 days'
 union all select 'saat', min(id::text)::uuid from public.uygun_saat where koc_id = test.k('deniz')
 union all select 'metin', id from public.metin where tur = 'yoklama'
@@ -41,6 +47,24 @@ insert into test.islem values
   ($$select public.program_geri_al(test.n('gonderilmis'))$$,            '{elif,sevgi,mine}'),
   ($$select public.gorev_devret(test.n('gorev'), gizli.bugun() + 1)$$,   '{elif,sevgi,mine}'),
   ($$select public.deneme_kaydet(test.k('elif'), test.n('sablon'), 'x', gizli.bugun(), '[]')$$, '{kerem,sevgi,mine}'),
+  ($$select public.deneme_duzelt(test.n('yeni_deneme'), 'x')$$,         '{kerem,sevgi,mine}'),
+  ($$select public.deneme_sil(test.n('yeni_deneme'))$$,                 '{kerem,sevgi,mine,deniz,yonetici}'),
+  ($$select public.deneme_geri_getir(test.n('yeni_deneme'))$$,          '{kerem,sevgi,mine}'),
+  ($$select public.deneme_konu_sec(test.n('yeni_deneme'), '{}')$$,      '{kerem,sevgi,mine}'),
+  ($$select public.kazanim_bagla(test.n('kazanim'))$$,                  '{elif,kerem,sevgi}'),
+  ($$select public.karne_coz(test.n('karne'))$$,                        '{kerem,sevgi,mine}'),
+  ($$select public.karne_beklet(test.n('karne'), 'vazgecildi')$$,       '{kerem,sevgi,mine}'),
+  ($$select * from public.karne_kaydet(array[test.n('karne')])$$,       '{kerem,sevgi,mine}'),
+  ($$select * from public.karne_kaydet('{}')$$,                         '{elif,sevgi,deniz,yonetici}'),
+  ($$select public.karne_geri_al(test.n('karne'))$$,                    '{elif,kerem,sevgi,mine}'),
+  ($$select public.karne_kaydini_geri_al()$$,                           '{elif,sevgi}'),
+  ($$select public.itiraz_et(test.n('yeni_deneme'), 'benim_degil')$$,   '{kerem,sevgi,deniz,mine,yonetici}'),
+  ($$select public.itirazi_geri_cek(test.n('yeni_deneme'))$$,           '{kerem,sevgi,deniz,mine,yonetici}'),
+  ($$select public.itiraz_sonuclandir(test.n('yeni_deneme'), 'dogru')$$, '{elif,kerem,sevgi,mine}'),
+  ($$select public.mesaj_geri_cek(test.n('mesaj'))$$,                   '{elif,kerem,sevgi,deniz,mine,yonetici}'),
+  ($$select public.duyuru_gonder('veli', 'hepsi', 'x')$$,               '{elif,sevgi,yonetici}'),
+  ($$select public.onceden_cozdum(test.n('kitap'), null, 3)$$,          '{kerem,sevgi,mine}'),
+  ($$select public.bekleyen_testi_isle(test.n('bekleyen_test'), test.n('test'))$$, '{elif,kerem,sevgi,mine}'),
   ($$select public.yazisma_ac(test.k('elif'))$$,                        '{kerem,nur,mine,yonetici}'),
   ($$select public.yazisma_ac(test.k('elif'), test.k('hakan'))$$,       '{kerem,nur,deniz,mine,yonetici}'),
   ($$select public.yazisma_ac(null)$$,                                  '{elif,sevgi,deniz,yonetici}'),
@@ -87,5 +111,6 @@ select test.satir('izinsiz denemeler hiçbir şeyi değiştirmedi', $$select 1 f
 select test.sonuc('public altındaki her işlem denendi', count(*) = 0, string_agg(p.proname, ', '))
 from pg_proc p where p.pronamespace = 'public'::regnamespace
   and p.proname not in ('durumum', 'tum_cihazlardan_cik', 'giris_istekleri', 'acik_paketler', 'baglantili_paket',
-    'veli_haftalik_plan', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen')
+    'veli_haftalik_plan', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen',
+    'karne_bilgisi', 'karneye_bak', 'mesaj_ilk_hali', 'duyuru_sayisi', 'kitapta_yerimi_hatirlamiyorum')
   and not exists (select 1 from test.islem where cagri like '%public.' || p.proname || '(%');

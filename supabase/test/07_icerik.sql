@@ -44,13 +44,13 @@ select test.olur('koç saat açar', $$insert into public.uygun_saat (baslangic, 
 select test.yetkisiz('koç başkasının saatini açamaz', $$insert into public.uygun_saat (koc_id, baslangic, bitis) values (test.k('deniz'), now() + interval '9 days', now() + interval '10 days')$$);
 select test.ol('elif');
 select test.yetkisiz('öğrenci saat açamaz', $$insert into public.uygun_saat (baslangic, bitis) values (now() + interval '9 days', now() + interval '10 days')$$);
-select test.yetkisiz('öğrenci açılmış denemeye ders ekleyemez', $$insert into public.deneme_ders select d.id, d.ogrenci_id, x.id, 20, 0, 0 from public.deneme d, public.ders x where d.ad = 'Eski deneme' and x.sinav = 'LGS' and x.ad = 'Türkçe'$$);
+select test.olur('öğrenci çözülmemiş yazdığı dersi sonradan ekler', $$insert into public.deneme_ders select d.id, d.ogrenci_id, x.id, 20, 0, 0 from public.deneme d, public.ders x where d.ad = 'Eski deneme' and x.sinav = 'LGS' and x.ad = 'Türkçe'$$);
 select test.satir('öğrenci taslak sınavı görmez', 'select 1 from public.sinav_sablonu where not yayinda', 0);
 select test.satir('öğrenci taslak metni görmez', 'select 1 from public.metin where yayin_at is null', 0);
 select test.olur('listede olmayan kitabı yazar', $$insert into public.ogrenci_kitap (ogrenci_id, yazilan_ad) values (test.k('elif'), 'Başka kitap')$$);
 select test.deger('... koç onayı bekler', $$select durum from public.ogrenci_kitap where yazilan_ad = 'Başka kitap'$$, 'bekliyor');
-select test.olur('listedeki kitabı seçer', $$insert into public.ogrenci_kitap (ogrenci_id, kitap_id) select test.k('elif'), id from public.kitap limit 1$$);
-select test.deger('... hemen işler', $$select durum from public.ogrenci_kitap where kitap_id is not null$$, 'onayli');
+select test.olur('listedeki kitabı seçer', $$insert into public.ogrenci_kitap (ogrenci_id, kitap_id) select test.k('elif'), id from public.kitap k where not exists (select 1 from public.ogrenci_kitap ok where ok.kitap_id = k.id) limit 1$$);
+select test.deger('... hemen işler', $$select string_agg(distinct durum, ',') from public.ogrenci_kitap where kitap_id is not null$$, 'onayli');
 
 -- Oturumu eski olan hiçbir ortak içeriği de görmez.
 select test.sahne();
@@ -98,7 +98,6 @@ from (values ('calisma_gunu', 'blok'), ('dershane_dersi', 'sira'), ('konu_takvim
   ('ogrenci_kitap', 'durum'), ('haftalik_program', 'aciklama'), ('program_gunu', 'tur'), ('gorev', 'sira'),
   ('deneme', 'ad'), ('konusma_istegi', 'kapandi_at'), ('veri_talebi', 'sonuclandi_at'), ('koc_aciklamasi', 'govde'),
   ('yazisma', 'yanit_gerekmiyor_at'), ('randevu', 'baglanti'), ('ogrenci', 'hedef'), ('hesap', 'ad')) x (t, s);
-select test.degismez('öğrenci açılmış denemenin yanlış nedenini değiştiremez', $$update public.deneme_yanlis_nedeni set neden = neden where deneme_id = (select id from public.deneme where ad = 'Eski deneme')$$);
 select test.degismez('öğrenci koçun okuma saatini değiştiremez', 'update public.mesaj_okundu set okundu_at = okundu_at');
 select test.ol('mine');
 select test.degismez('koç öğrencinin izleme kaydını değiştiremez', 'update public.video_ilerleme set izlenen_yuzde = izlenen_yuzde');
