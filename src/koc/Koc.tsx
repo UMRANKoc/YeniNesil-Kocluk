@@ -278,7 +278,12 @@ function Liste({ veri, g, taslak, sonrakiGun, ac, izniKaldir, bildir }: {
         dugme: s.is.tur === 'soru' && s.is.test ? 'Testi aç' : 'Görüştüm',
         yap: () => g.isaretle(s.id, { is: s.is.tur === 'plan' ? 'konusuldu' : s.is.tur === 'soru' && s.is.test ? 'testAc' : 'gorustu' }),
       })))}
-      {veri.toplu.length > 0 && katlama('toplu', `Toplu işler: ${veri.toplu.reduce((n, t) => n + parseInt(t.ad), 0)}`, veri.topluEnEski && `En eskisi: ${veri.topluEnEski}`, veri.toplu.map((t) => ({ ...t, id: t.ad, dugme: 'Aç', yap: () => bildir('Toplu işler ekranı henüz hazır değil.') })))}
+      {veri.toplu.length > 0 && (
+        <div className="serit">
+          <span><strong>Toplu işler: {veri.toplu.reduce((n, t) => n + t.n, 0)}</strong><small>{veri.toplu.map((t) => `${t.n} ${t.ad}`).join(', ')}{veri.topluEnEski && `. En eskisi: ${veri.topluEnEski}`}</small></span>
+          <Bag className="kucuk" aria-label="Toplu işleri aç" onClick={() => git('toplu')}>Aç</Bag>
+        </div>
+      )}
       {l.kapanan.length > 0 && katlama('kapanan', `Bugün kapananlar: ${l.kapanan.length}`, 'Gün sonuna dek geri alabilirsin', l.kapanan.map(({ satir: s, durum }) => ({
         id: s.id,
         ad: `${s.ad} · ${s.sinif}`,

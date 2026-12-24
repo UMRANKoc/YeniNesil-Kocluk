@@ -396,6 +396,15 @@ details.yanitlari { display: block; padding: 0 16px; }
 .yanitlari ul { margin: 0; padding: 10px 14px 10px 32px; border-radius: 14px; background: var(--uyari); color: var(--uyari-yazi); font-weight: 600; }
 .yanitlari .karar { display: flex; flex-direction: column; gap: 10px; }
 
+/* Koç: toplu işler */
+.toplu .sutun { padding-bottom: 64px; }
+.toplu .siradaki .secim { padding: 0 0 6px; border: 0; }
+.toplu .siradaki .iki-uc { padding: 8px 0; border-top: 1px solid #d3dee2; }
+.toplu .siradaki .iki-uc small { display: block; color: var(--soluk); }
+.toplu .serit small.dikkat { color: #8a3b00; }
+.toplu .pencere details.yanitlari { background: var(--zemin); }
+.mesaj-metni { padding-bottom: 14px; white-space: pre-line; }
+
 /* Video ve kamp */
 .kamp { display: flex; flex-direction: column; gap: 14px; }
 /* Bildirim son düğmeyi örtmesin. */

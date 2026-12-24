@@ -91,6 +91,7 @@ export function DenemeSayfasi() {
         baslik="Koç ekranı"
         liste={[
           ['Bugün kime bakmalıyım', gir('deniz.koc')],
+          ['Koçun toplu işleri', gir('deniz.koc', 'normal', 'toplu', () => denemeAyari.topluSifirla())],
           ['Bekleyen öğrenci yok', gir('deniz.koc', 'bos')],
           ['Mesajlar alınamadı', gir('deniz.koc', 'mesajsiz')],
         ]}

@@ -1,4 +1,5 @@
 import { isGunuFarki, kampSatirlari, kocSatirlari, mesajSatirlari, type KocKaynagi, type KocOgrencisi } from '../../koc/satirlar';
+import { kayanKamplar, topluOzeti } from '../../koc/toplu';
 import { bugunTarihi, saatYaz } from '../../ortak/tarih';
 import { kocunGorusmeleri } from '../../randevu/mantik';
 import { KuralHatasi, UlasilamadiHatasi, type KocIsareti, type KocSatiri, type KocVerisi, type Servis } from '../tipler';
@@ -14,7 +15,7 @@ type Gelen = Omit<KocKaynagi, 'ogrenciler' | 'yerler' | 'tatiller' | 'ayar' | 'i
   ayar: KocKaynagi['ayar'] & { en_cok_ogrenci: number };
   ogrenciler: (Omit<KocOgrencisi, 'sinif'> & Pick<OgrenciSatiri, 'sinif' | 'sube'>)[];
   isler: (Omit<KocKaynagi['isler'][number], 'neden'> & { neden: string | null })[];
-  toplu: { isaretsiz: number; isaretsiz_an: string | null; sonucsuz: number; sonucsuz_an: string | null; kitap: number };
+  toplu: { isaretsiz: number; isaretsiz_an: string | null; sonucsuz: number; sonucsuz_an: string | null; aciklama: number; kitap: number };
 };
 
 /** Son okunan liste. Karar, satırın ekrandaki hâliyle birlikte yazılır. */
@@ -54,11 +55,6 @@ async function kocVerisi(): Promise<KocVerisi> {
   );
   satirlar = new Map(l.satirlar.map((s) => [s.id, s]));
   const { toplu: t } = k;
-  const toplu = [
-    { n: t.isaretsiz, ad: 'işaretsiz ödev', alt: 'Kontrol et' },
-    { n: t.sonucsuz, ad: 'testin sonucu eksik', alt: 'Öğrenci henüz girmedi' },
-    { n: t.kitap, ad: 'kitap onayı', alt: 'Öğrenci ekledi' },
-  ].filter((x) => x.n > 0).map(({ n, ad, alt }) => ({ ad: `${n} ${ad}`, alt }));
   const enEski = [t.isaretsiz_an, t.sonucsuz_an].filter((x) => x !== null).sort()[0];
   return {
     tarih,
@@ -68,7 +64,7 @@ async function kocVerisi(): Promise<KocVerisi> {
     yoklamalar: yoklamalar.map(({ karar: _, an: __, ...y }) => ({ ...y, telefon: y.telefon ?? '' })),
     izin: izin?.sure,
     sorumlu: sorumlu ?? undefined,
-    toplu,
+    toplu: topluOzeti({ ...t, kamp: kayanKamplar(kamplar).length }),
     topluEnEski: enEski ? `${Math.max(1, isGunuFarki(enEski, tarih, kapali))} iş günü` : '',
     uzunKalan: l.uzunKalan,
     mesajlarEksik: !m,

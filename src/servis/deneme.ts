@@ -7,8 +7,9 @@ import { baglantiTuru, durum as kampDurumu, haftaSatirlari, hesapla, oburleri, s
 import { kocUygula, siradaki, uygula } from '../kitap/mantik';
 import { dersVar, gonderEngeli, gunlereUydur, oneriKur, yeniTaslak } from '../program/mantik';
 import { bugunTarihi, gunEkle, haftaninGunu, programHaftasi, saatYaz } from '../ortak/tarih';
-import { elifOnayi, satirlar, TELEFON, TOPLU, yanitKur, YOKLAMA_YANITLARI, YOKLAMALAR } from './denemeKoc';
+import { elifOnayi, satirlar, TELEFON, yanitKur, YOKLAMA_YANITLARI, YOKLAMALAR } from './denemeKoc';
 import { kendiGunleri, PROFILLER, type HaftaDefteri, type HaftaKaydi } from './denemeHafta';
+import { bosToplu, topluKur, topluUygula, type TopluKaydi } from './denemeToplu';
 import { gununGorevleri, PROGRAM_KISILERI, PROGRAMLAR, programAnahtari, programTemeli, tatiller } from './denemeProgram';
 import { DERSLER, KARNE_KISILERI, ornekKarne, ornekSayfalar, ornekSinavlar, SINAV_AYARI, sinavTemeli, yeniSinav } from './denemeSinav';
 import { veliKur, type VeliHali } from './denemeVeli';
@@ -19,13 +20,14 @@ import { guncelle, ornekRandevular, RANDEVU_AYARI, randevuUygula, randevuVer, ty
 import { baslangic, bugunkuGorusme, kocunGorusmeleri, randevuHaberi } from '../randevu/mantik';
 import { kartAcik, okumaSirasi, tercihGunu } from '../yoklama/mantik';
 import { mesajUygula } from '../mesaj/mantik';
-import { HAFTA_ISI, kampSatirlari, mesajSatirlari } from '../koc/satirlar';
+import { kayanKamplar, topluOzeti } from '../koc/toplu';
+import { HAFTA_ISI, isGunuFarki, kampSatirlari, mesajSatirlari } from '../koc/satirlar';
 import { aramaIsle, aramaIste, baglantiIste, degistirmedim, istemedim, sifreYenilendi, YEDEK_BOY, YEDEK_HARF, yedekYaz, yeniGuven, type Guven } from '../giris/guvenlik';
 import { yonetimOrnegi } from './denemeYonetim';
 import { acikPaketler, donusGunu, formEksigi, geriAl, iletisim, kayitEkle, kodGerekir, KuralHatasi, ogretmenOnayi, yonet } from '../yonetim/mantik';
 import type { YonetimVerisi } from '../yonetim/tipler';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
-import { UlasilamadiHatasi, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type GirisSonucu, type VeliHesapSonucu, type KendiIzinleri, type VeliIzni, type YenilemeYolu, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocIzni, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
+import { UlasilamadiHatasi, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type GirisSonucu, type VeliHesapSonucu, type KendiIzinleri, type VeliIzni, type YenilemeYolu, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocVerisi, type KocIzni, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type TopluVerisi, type Yazisma } from './tipler';
 
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
@@ -60,6 +62,8 @@ interface Durum {
   kamplar?: Kamp[];
   /** Yoksa örnek kitaplar. */
   kitap?: KitapKaydi;
+  /** Koçun Toplu işler'de yaptıkları. */
+  toplu?: TopluKaydi;
   /** Yoksa örnek yazışmalar. */
   mesaj?: MesajKaydi;
   /** Velinin geri aldığı izinler. Yazmayan açıktır. */
@@ -253,6 +257,29 @@ const kamplariDegistir = (f: (l: Kamp[]) => Kamp[]) => {
   degistir((d) => (d.kamplar = l));
   return kampKurVerisi();
 };
+
+function topluVer(): TopluVerisi {
+  const tarih = bugunTarihi();
+  return {
+    tarih,
+    tatiller: kapaliGunler(),
+    ...topluKur(tarih, oku().toplu ?? bosToplu()),
+    kitaplar: kitapKaydi().ogrenciler.flatMap((o) => (o.onay.length ? [{ ogrenciId: o.id, ad: o.ad, sinif: o.sinif, sayi: o.onay.length }] : [])),
+    kamplar: kayanKamplar(kampKurVerisi()),
+  };
+}
+
+/** Koçun Bugün ekranındaki sayılar, Toplu işler ekranıyla aynı yerden çıkar. */
+function topluSayilari(): Pick<KocVerisi, 'toplu' | 'topluEnEski'> {
+  const v = topluVer();
+  const isler = v.ogrenciler.flatMap((o) => o.isler);
+  const kac = (eksik: string) => isler.filter((g) => g.eksik === eksik).length;
+  const enEski = isler.map((g) => g.gun).sort()[0];
+  return {
+    toplu: topluOzeti({ isaretsiz: kac('isaret'), sonucsuz: kac('sonuc'), aciklama: v.aciklamalar.length, kitap: v.kitaplar.reduce((n, k) => n + k.sayi, 0), kamp: v.kamplar.length }),
+    topluEnEski: enEski ? `${Math.max(1, isGunuFarki(enEski, v.tarih, v.tatiller))} iş günü` : '',
+  };
+}
 
 const kitapKaydi = (): KitapKaydi => oku().kitap ?? { ogrenciler: ornekOgrenciler(bugunTarihi()), raf: ORNEK_RAF };
 
@@ -1048,8 +1075,7 @@ export const denemeServisi: Servis = {
       yoklamalar: d.hal === 'bos' ? [] : gelenYoklamalar(),
       izin: izin(),
       sorumlu: yonetimKaydi().hesaplar.find((h) => h.id === yonetimKaydi().sorumlu)?.ad,
-      toplu: TOPLU,
-      topluEnEski: '3 iş günü',
+      ...(d.hal === 'bos' ? { toplu: [], topluEnEski: '' } : topluSayilari()),
       uzunKalan: 4,
       mesajlarEksik: d.hal === 'mesajsiz',
       ayar: { enCokOgrenci: 5 },
@@ -1317,6 +1343,22 @@ export const denemeServisi: Servis = {
     return kitaplarVer(kullaniciAdi);
   },
 
+  async topluIsler() {
+    await gunlukOku();
+    return topluVer();
+  },
+
+  async topluYaz(_, is) {
+    await yol(250);
+    if (is.tur === 'sor')
+      for (const m of is.mesajlar) {
+        const y = mesajKaydi().yazismalar.find((x) => x.ogrenciId === m.ogrenciId && !x.veli);
+        if (y) mesajIsle(KOC, { tur: 'gonder', yazisma: y.id, id: m.id, an: Date.now(), yazi: m.yazi });
+      }
+    degistir((d) => topluUygula((d.toplu ??= bosToplu()), is, bugunTarihi()));
+    return topluVer();
+  },
+
   async kocKitaplari() {
     await gunlukOku();
     return kocKitapVer();
@@ -1549,6 +1591,7 @@ export const denemeAyari = {
   },
   randevuSifirla: (hal?: RandevuHali) => degistir((d) => (d.randevu = ornekRandevular(Date.now(), hal))),
   mesajSifirla: (hal?: MesajHali) => degistir((d) => (d.mesaj = mesajKur(hal))),
+  topluSifirla: () => degistir((d) => delete d.toplu),
   programSil: () => degistir((d) => Object.assign(d, { programlar: {}, hafta: {} })),
   /** Öğrenci alışılmış haftasına döner. */
   /** Bu öğrenci 18 yaşını doldurmuş, yoklamaya daha izin vermemiş. */
