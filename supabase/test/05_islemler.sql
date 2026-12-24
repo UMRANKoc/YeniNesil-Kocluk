@@ -69,6 +69,8 @@ insert into test.islem values
   ($$select public.deneme_sil(test.n('yeni_deneme'))$$,                 '{kerem,sevgi,mine,deniz,yonetici}'),
   ($$select public.deneme_geri_getir(test.n('yeni_deneme'))$$,          '{kerem,sevgi,mine}'),
   ($$select public.deneme_konu_sec(test.n('yeni_deneme'), '{}')$$,      '{kerem,sevgi,mine}'),
+  ($$select public.deneme_yaz(test.n('yeni_deneme'), test.n('sablon'), 'x', 'x', gizli.bugun(), 'tam', '[]')$$, '{kerem,sevgi,mine,deniz,yonetici}'),
+  ($$select public.deneme_konulari(test.n('yeni_deneme'), '{}', '{}')$$, '{kerem,sevgi,mine,deniz,yonetici}'),
   ($$select public.kazanim_bagla(test.n('kazanim'))$$,                  '{elif,kerem,sevgi}'),
   ($$select public.karne_coz(test.n('karne'))$$,                        '{kerem,sevgi,mine}'),
   ($$select public.karne_beklet(test.n('karne'), 'vazgecildi')$$,       '{kerem,sevgi,mine}'),

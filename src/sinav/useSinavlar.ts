@@ -50,4 +50,4 @@ export function useSinavlar(oturum: Oturum) {
 export type Sinavlar = ReturnType<typeof useSinavlar>;
 
 /** İnternet yokken verilen kimlik sunucuda da geçerlidir. */
-export const yeniKimlik = (): Sinav['id'] => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+export const yeniKimlik = (): Sinav['id'] => crypto.randomUUID();
