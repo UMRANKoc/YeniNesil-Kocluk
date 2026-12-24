@@ -67,6 +67,7 @@ Ziyaretçi veritabanına hiç ulaşamaz; yayındaki paketleri, bilgi formunu ve 
 | `migrations/…2500_veli_izinleri` | Velinin izinlerini görmesi, yoklamaya ayrı izin vermesi, onayını geri alması |
 | `migrations/…2600_sabit_gorusme` | Her hafta ya da iki haftada bir aynı saatte olan görüşme |
 | `migrations/…2700_zamanlanmis` | Açılan özetin sayılarını dondurma, zamanlanmış günlük işler |
+| `migrations/…2800_kendi_izinlerim` | 18 yaşını doldurmuş öğrencinin kendi izinleri |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
 | `functions/videolar` | YouTube bağlantısındaki videoları getirir. YouTube anahtarı yalnız burada durur |
 | `functions/dosya` | Mesaja eklenen fotoğraf ve PDF'i depoya koyar, açar, siler |
@@ -175,7 +176,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 
 ## Bilerek bırakılanlar
 
-- Hesap ve yoklama izninin metni `metin` tablosunda yayınlanmadan izin alınmaz; metni hukukçu onaylar. Veli onayını geri alınca hesap hemen kapanır, panelde nedeni yazar ama yöneticiye ayrıca haber gitmez. Veli onayı aranmayan (18 yaşını doldurmuş) öğrencinin yoklama iznini kendisinin vereceği ekran daha yok; o öğrenciye yoklama çıkmaz.
+- Hesap ve yoklama izninin metni `metin` tablosunda yayınlanmadan izin alınmaz; metni hukukçu onaylar. Veli onayını geri alınca hesap hemen kapanır, panelde nedeni yazar ama yöneticiye ayrıca haber gitmez. Veli onayı aranmayan (18 yaşını doldurmuş) öğrenci yoklama iznini ve velisinin görmesini İzinlerim ekranından kendisi verir.
 - Koçun listesindeki satırları site kurar (`src/koc/satirlar.ts`), veritabanı yalnız bekleyen kayıtları verir. Veli başka yolla şifresini yenilerse bağlantı isteği sessizce kalkar, "yenilendi" satırı çıkmaz. Kamp en geç tarihini de aşarsa listeye düşer; daha az kayan yalnız Kamplar ekranında görünür. Koç izindeyken bakılmayan yoklama, sorumlu yöneticinin panelinde satır olur; bildirim gitmez.
 - Koçun şifre bağlantısında kurum kodu yoktur, kullanıcı adı sorulur. Bağlantıyı yönetici koçun kendisine verir.
 - Şifre değiştiği saniyede açılmış eski oturum kapanmış sayılmaz (an saniyeyle tutulur).

@@ -161,6 +161,7 @@ export function DenemeSayfasi() {
           ['Elif Naz, koçu okudu', yoklama('elif.n27', null)],
           ['Koç, Kerem’in yanıtı geldi', yoklama('deniz.koc', 'gonderildi')],
           ['Koç, yanıtlar açılmadı', yoklama('deniz.koc', 'gonderildi', 'kilithata')],
+          ['18 yaşını dolduran öğrenci, iznini kendisi veriyor', () => { yoklama('kerem.a27', null)(); denemeAyari.yetiskinKur('kerem.a27'); }],
           ['Kerem, koçu bugün izinli', yoklama('kerem.a27', 'bugun')],
           ['Kerem, koçu bu hafta izinli', yoklama('kerem.a27', 'hafta')],
           ['Veli, koç bu hafta izinli', yoklama('sevgi.v27', 'hafta')],

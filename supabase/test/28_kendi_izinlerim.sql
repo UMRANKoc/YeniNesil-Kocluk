@@ -1,0 +1,22 @@
+-- 18 yaşını doldurmuş öğrencinin (Irmak) kendi izinleri.
+grant execute on all functions in schema test to anon, authenticated;
+select test.ol('elif');
+select test.deger('velisi onaylayan öğrencide boş', 'select public.kendi_izinlerim()::text', null);
+select test.ol('sema');
+select test.deger('velide boş', 'select public.kendi_izinlerim()::text', null);
+select test.ol('irmak');
+select test.olur('hazır izni geri alır', $$select public.izin_degistir(test.k('irmak'), 'yoklama', false)$$);
+select test.deger('baştan izin yok', $$select concat_ws(' ', public.kendi_izinlerim() ->> 'yoklama', public.kendi_izinlerim() #>> '{veliler,0,gorur}')$$, 'false false');
+select test.yetkisiz('izinsiz yoklama yazılamaz', 'select public.yoklama_yaz(5, 5, 5, 5)');
+select test.olur('yoklama iznini kendisi verir', $$select public.izin_degistir(test.k('irmak'), 'yoklama', true)$$);
+select test.olur('velisinin görmesine izin verir', $$select public.veliye_izin(test.k('sema'), true)$$);
+select test.deger('ikisi de görünür', $$select concat_ws(' ', public.kendi_izinlerim() ->> 'yoklama', public.kendi_izinlerim() #>> '{veliler,0,gorur}')$$, 'true true');
+select test.ol('sema');
+select test.yetkisiz('velisi izni geri alamaz', $$select public.izin_degistir(test.k('irmak'), 'yoklama', false)$$);
+select test.satir('velisi çocuğunu görür', $$select 1 from public.ogrenci where id = test.k('irmak')$$, 1);
+select test.ol('irmak');
+select test.olur('izni geri alır', $$select public.izin_degistir(test.k('irmak'), 'yoklama', false)$$);
+select test.olur('velisine kapatır', $$select public.veliye_izin(test.k('sema'), false)$$);
+select test.yetkisiz('geri alınca yoklama yazılamaz', 'select public.yoklama_yaz(5, 5, 5, 5)');
+select test.ol('sema');
+select test.satir('velisi artık görmez', $$select 1 from public.ogrenci where id = test.k('irmak')$$, 0);

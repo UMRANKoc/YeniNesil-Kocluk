@@ -19,7 +19,7 @@ async function yonet(yol: string, method: string, govde?: unknown, sema = 'publi
 export const tablo = (yol: string, method = 'GET', govde?: unknown) => yonet('/rest/v1/' + yol, method, govde);
 
 export const SIFRE = 'kırmızı şemsiye uçan balık';
-const ADLAR: Record<string, string> = { elif: 'elif.n27', kerem: 'kerem.a27', toprak: 'toprak.i27', sevgi: 'sevgi.v26', nur: 'nur.v26', hakan: 'hakan.v26', deniz: 'deniz.koc', mine: 'mine.koc', yonetici: 'yonetici.yonetici' };
+const ADLAR: Record<string, string> = { elif: 'elif.n27', kerem: 'kerem.a27', toprak: 'toprak.i27', irmak: 'irmak.d27', sevgi: 'sevgi.v26', nur: 'nur.v26', hakan: 'hakan.v26', deniz: 'deniz.koc', mine: 'mine.koc', yonetici: 'yonetici.yonetici' };
 export const adi = (k: string) => ADLAR[k];
 export async function kimlik(k: string): Promise<string> {
   return (await tablo(`giris_bilgisi?kullanici_adi=eq.${adi(k)}`))[0].hesap_id;

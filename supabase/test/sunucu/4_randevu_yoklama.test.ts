@@ -13,7 +13,7 @@ let elif = '';
 let kerem = '';
 
 beforeAll(async () => {
-  for (const k of ['elif', 'kerem', 'deniz', 'sevgi', 'nur']) await sifreVer(k);
+  for (const k of ['elif', 'kerem', 'irmak', 'deniz', 'sevgi', 'nur']) await sifreVer(k);
   for (const k of ['sevgi', 'nur']) await tablo('rpc/deneme_kisitsiz', 'POST', { p_hesap: await kimlik(k) });
   [elif, kerem] = [await kimlik('elif'), await kimlik('kerem')];
   await tablo('randevu?id=not.is.null', 'DELETE');
@@ -149,4 +149,18 @@ describe('haftalık yoklama', () => {
     expect((await servis.bugunuGetir(h)).yoklama).toBeUndefined();
     await expect(servis.yoklamaGonder(h, [1, 1, 1, 1])).rejects.toThrow(KuralHatasi);
   });
+});
+
+it('18 yaşını dolduran öğrenci izinlerini kendisi verir', async () => {
+  const h = await gir('irmak');
+  expect((await servis.bugunuGetir(h)).kendiIzni).toBe(true);
+  let v = await servis.kendiIzniYaz(h, { tur: 'yoklama', ver: false });
+  expect(v).toMatchObject({ yoklama: false, veliler: [{ gorur: false }] });
+  await expect(servis.yoklamaGonder(h, [5, 5, 5, 5])).rejects.toThrow(KuralHatasi);
+  await servis.kendiIzniYaz(h, { tur: 'yoklama', ver: true });
+  v = await servis.kendiIzniYaz(h, { tur: 'veli', veli: v!.veliler[0].id, ver: true });
+  expect(v).toMatchObject({ yoklama: true, veliler: [{ gorur: true }] });
+  const e = await gir('elif');
+  expect(await servis.kendiIzinleri(e)).toBeNull();
+  expect((await servis.bugunuGetir(e)).kendiIzni).toBeUndefined();
 });
