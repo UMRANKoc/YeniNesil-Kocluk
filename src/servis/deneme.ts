@@ -1,14 +1,15 @@
 import { kalici } from '../ortak/depo';
 import { adUyar, kullaniciAdiDuzelt } from '../ortak/metin';
-import { bugunTarihi } from '../ortak/tarih';
+import { bugunTarihi, saatYaz } from '../ortak/tarih';
+import { elifOnayi, GORUSMELER, satirlar, TOPLU, YOKLAMA_YANITLARI, YOKLAMALAR } from './denemeKoc';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
-import { UlasilamadiHatasi, type Bekleme, type BugunVerisi, type Isaretler, type Servis } from './tipler';
+import { UlasilamadiHatasi, type Bekleme, type BugunVerisi, type Isaretler, type KocIsareti, type Servis } from './tipler';
 
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
 // Koç kodu ve veli kodunda 000000 uymaz, diğer 6 haneli kodlar uyar.
 
-export type DenemeHali = 'normal' | 'dinlenme' | 'programYok' | 'yukleniyor' | 'hata';
+export type DenemeHali = 'normal' | 'dinlenme' | 'programYok' | 'yukleniyor' | 'hata' | 'bos' | 'mesajsiz';
 
 interface Sayac {
   sayi: number;
@@ -23,13 +24,14 @@ interface Durum {
   davetYanlis: Record<string, number>;
   onayBekleyen: string[];
   isaretler: Record<string, Isaretler>;
+  koc: Record<string, Record<string, KocIsareti>>;
 }
 
 const ANAHTAR = 'deneme-sunucu';
 const GUN = 24 * 60 * 60 * 1000;
 const BEKLEME_DAKIKA = [1, 5, 15, 30];
 
-const bos = (): Durum => ({ hal: 'normal', sayaclar: {}, davetler: {}, davetYanlis: {}, onayBekleyen: [], isaretler: {} });
+const bos = (): Durum => ({ hal: 'normal', sayaclar: {}, davetler: {}, davetYanlis: {}, onayBekleyen: [], isaretler: {}, koc: {} });
 const oku = (): Durum => ({ ...bos(), ...kalici.oku<Partial<Durum>>(ANAHTAR) });
 
 function degistir(f: (d: Durum) => void) {
@@ -66,6 +68,18 @@ function sinirla<T>(hangi: 'sifre' | 'kod', dogru: boolean, tamam: () => T) {
 function gecerliDavet(davet: string) {
   const d = DAVETLER[davet];
   if (!d || d.durum || oku().davetler[davet]) throw new UlasilamadiHatasi('sunucu');
+  return d;
+}
+
+async function gunlukOku() {
+  if (oku().hal === 'yukleniyor') await new Promise(() => {});
+  await yol(500);
+  const d = oku();
+  if (d.hal === 'hata') {
+    // Bir kez hata verir, "Yeniden dene" ile düzelir.
+    degistir((s) => (s.hal = 'normal'));
+    throw new UlasilamadiHatasi('sunucu');
+  }
   return d;
 }
 
@@ -146,14 +160,7 @@ export const denemeServisi: Servis = {
   },
 
   async bugunuGetir({ kullaniciAdi }) {
-    if (oku().hal === 'yukleniyor') await new Promise(() => {});
-    await yol(500);
-    const d = oku();
-    if (d.hal === 'hata') {
-      // Bir kez hata verir, "Yeniden dene" ile düzelir.
-      degistir((s) => (s.hal = 'normal'));
-      throw new UlasilamadiHatasi('sunucu');
-    }
+    const d = await gunlukOku();
     const h = HESAPLAR[kullaniciAdi];
     const tarih = bugunTarihi();
     const ortak = { tarih, yeniMesaj: !!h.yeniMesaj, gorusme: h.gorusme, isaretler: d.isaretler[kullaniciAdi + '|' + tarih] ?? {} };
@@ -171,6 +178,50 @@ export const denemeServisi: Servis = {
       else delete gun[gorevId];
       d.isaretler[anahtar] = gun;
     });
+  },
+
+  async kocVerisi() {
+    const d = await gunlukOku();
+    const tarih = bugunTarihi();
+    const isaretler = d.koc[tarih] ?? {};
+    let liste = satirlar(tarih);
+    if (d.onayBekleyen.includes('elif.n27') || isaretler[elifOnayi.id]) liste.splice(liste.findIndex((s) => s.id === 'mert'), 0, elifOnayi);
+    if (d.hal === 'bos') liste = liste.filter((s) => s.grup === 'uzun' || s.grup === 'bekleyen');
+    if (d.hal === 'mesajsiz') degistir((s) => (s.hal = 'normal'));
+    return {
+      tarih,
+      saat: saatYaz(),
+      satirlar: liste.map((s) => (d.hal === 'mesajsiz' && s.is.tur === 'yanit' ? { ...s, sure: 'Son bilgi 11.05' } : s)),
+      gorusmeler: GORUSMELER,
+      yoklamalar: d.hal === 'bos' ? [] : YOKLAMALAR,
+      toplu: TOPLU,
+      topluEnEski: '3 iş günü',
+      uzunKalan: 4,
+      mesajlarEksik: d.hal === 'mesajsiz',
+      ayar: { enCokOgrenci: 5, kilitDakika: 10 },
+      isaretler,
+    };
+  },
+
+  async kocIsaretGonder(_, tarih, satirId, isaret) {
+    await yol(250);
+    degistir((d) => {
+      const gun = { ...d.koc[tarih] };
+      if (isaret) gun[satirId] = isaret;
+      else delete gun[satirId];
+      d.koc[tarih] = gun;
+      if (satirId === elifOnayi.id) d.onayBekleyen = isaret?.is === 'onayla' ? [] : ['elif.n27'];
+    });
+  },
+
+  async yenidenDogrula() {
+    await yol(300);
+    return true;
+  },
+
+  async yoklamaOku() {
+    await yol(300);
+    return YOKLAMA_YANITLARI;
   },
 };
 

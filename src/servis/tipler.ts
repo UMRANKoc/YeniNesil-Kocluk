@@ -87,6 +87,71 @@ export interface BugunVerisi {
   isaretler: Isaretler;
 }
 
+/** Koçun listesindeki tek bir iş. Bir öğrencinin birden çok işi olabilir. */
+export interface KocSatiri {
+  id: string;
+  ogrenciId: string;
+  ad: string;
+  sinif: string;
+  /** once: güvenlik. sira: sıradaki işler. uzun: çoktandır konuşulmayan. bekleyen: soruldu, yanıt bekleniyor. */
+  grup: 'once' | 'sira' | 'uzun' | 'bekleyen';
+  neden: string;
+  sure?: string;
+  /** Kaç iş günüdür bekliyor. */
+  gun: number;
+  is:
+    | { tur: 'ara'; telefon: string }
+    | { tur: 'yanit'; mesaj: string; soz: string }
+    | { tur: 'soru'; dugme: string; hazir: string; test?: string }
+    | { tur: 'plan'; baslik: string; bilgi: string; secenekler: Secenek[]; yerine?: Secenek[]; konusunca?: string }
+    | { tur: 'incele'; secenekler: Secenek[] }
+    | { tur: 'onay'; yazilanAd: string; acilis: string };
+}
+
+export interface Secenek {
+  ad: string;
+  alt: string;
+  /** Seçilince listede yazacak sonuç. */
+  sonuc: string;
+  /** degistir: yerine görev seçtirir. konus: önce mesaj gider, iş açık kalır. */
+  ozel?: 'degistir' | 'konus';
+  /** konus için hazır mesaj. */
+  hazir?: string;
+}
+
+/** Koçun bir satırda verdiği karar. */
+export type KocIsareti =
+  | { is: 'mesaj'; mesaj: string }
+  | { is: 'secim'; secim: string; sonuc: string }
+  | { is: 'ulasilamadi'; saat: string }
+  | { is: 'not'; notlar: string[] }
+  | { is: 'gorustu' | 'konusuldu' | 'yarin' | 'yanitGerekmiyor' | 'testAc' | 'onayla' | 'reddet' | 'okundu' | 'gorusecek' };
+
+export interface KocVerisi {
+  tarih: string;
+  /** Listenin alındığı saat. */
+  saat: string;
+  /** Sunucu sıralar: güvenlik, bugün dolan söz, uzun bekleyen, öğrenciyi durduran iş, sessizlik. */
+  satirlar: KocSatiri[];
+  gorusmeler: { id: string; saat: string; ad: string; sinif: string; alt: string; dugme: 'not' | 'katil' }[];
+  /** Yalnız kimin yanıtladığı. Yanıtlar yoklamaOku ile, doğrulamadan sonra gelir. */
+  yoklamalar: { id: string; ogrenciId: string; ad: string; sinif: string; telefon: string }[];
+  toplu: { ad: string; alt: string }[];
+  topluEnEski: string;
+  /** "Uzun süredir konuşmadıkların"da bugün gösterilmeyenler. */
+  uzunKalan: number;
+  /** Mesajlar alınamadı, liste eksik olabilir. */
+  mesajlarEksik: boolean;
+  ayar: { enCokOgrenci: number; kilitDakika: number };
+  isaretler: Record<string, KocIsareti>;
+}
+
+/** Her soru için geçen haftanın ve bu haftanın yanıtı, 1-10. */
+export interface YoklamaYaniti {
+  id: string;
+  yanitlar: { ad: string; once: number; simdi: number }[];
+}
+
 /** Sunucuya ulaşılamadı. Yazılanlar silinmeden yeniden denenir. */
 export class UlasilamadiHatasi extends Error {
   constructor(readonly neden: 'internet' | 'sunucu') {
@@ -113,4 +178,11 @@ export interface Servis {
   bugunuGetir(hesap: Hesap): Promise<BugunVerisi>;
   /** isaret null ise işaret geri alınır. */
   isaretGonder(hesap: Hesap, tarih: string, gorevId: string, isaret: Isaret | null): Promise<void>;
+
+  kocVerisi(hesap: Hesap): Promise<KocVerisi>;
+  kocIsaretGonder(hesap: Hesap, tarih: string, satirId: string, isaret: KocIsareti | null): Promise<void>;
+  /** Parmak izi veya telefon şifresiyle, ekran başındakinin koç olduğunu doğrular. */
+  yenidenDogrula(hesap: Hesap): Promise<boolean>;
+  /** Sunucu yeni doğrulama arar ve kimin baktığını kaydeder. Yanıtlar cihaza yazılmaz. */
+  yoklamaOku(hesap: Hesap): Promise<YoklamaYaniti[]>;
 }
