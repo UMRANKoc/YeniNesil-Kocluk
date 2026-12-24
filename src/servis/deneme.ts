@@ -1295,7 +1295,7 @@ export const denemeServisi: Servis = {
     return kocKitapVer();
   },
 
-  async excelOku(_, dosya, ders) {
+  async excelOku(_, dosya, { ders }) {
     await yol(900);
     return /hata/i.test(dosya.name) ? null : ornekExcel(ders);
   },

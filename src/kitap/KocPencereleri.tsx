@@ -5,9 +5,9 @@ import { yonelme } from '../ortak/metin';
 import type { Oturum } from '../ortak/oturum';
 import { Bag, Dugme, useIslem } from '../ortak/parcalar';
 import { kisaTarih } from '../ortak/tarih';
-import { servis, type ExcelOnizleme, type KocKitapIsi, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type YeniRafKitabi } from '../servis';
+import { DENEME, servis, type ExcelOnizleme, type KocKitapIsi, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type YeniRafKitabi } from '../servis';
 import { Secim } from '../kamp/Pencereler';
-import { ayniAd, azalinca, azaltOnerisi, bosSayisi, farklar, kaldigiKitap, konuyaKat, onceSiniri, ondalik, ozet, testSayisi, type Acik } from './mantik';
+import { ayniAd, azalinca, azaltOnerisi, bosSayisi, farklar, kaldigiKitap, konuListesi, konuyaKat, onceSiniri, ondalik, ozet, rafYazisi, testSayisi, type Acik } from './mantik';
 
 type Taslak = Pick<RafKitabi, 'ad' | 'ders' | 'yayin' | 'yil' | 'sinif' | 'program'>;
 type OnayYeri = { kisi: string; ad: string };
@@ -250,7 +250,7 @@ function Ekle({ oturum, v, onay, taslak, ac, cevrimdisi, bildirim }: P & { onay?
     else f();
   };
   const dosyaGeldi = (dosya?: File) =>
-    dosya && void is.calistir(() => servis.excelOku(oturum, dosya, t.ders), (d) => (d ? ac({ tur: 'onizle', onay, taslak: temiz, dosya: d }) : is.uyar('Dosyayı okuyamadık. Örnek dosyadaki gibi üç sütun olmalı: konu, test, soru sayısı.')));
+    dosya && void is.calistir(() => servis.excelOku(oturum, dosya, t), (d) => (d ? ac({ tur: 'onizle', onay, taslak: temiz, dosya: d }) : is.uyar('Dosyayı okuyamadık. Örnek dosyadaki gibi üç sütun olmalı: konu, test, soru sayısı.')));
   return (
     <Cerceve ust={onay ? `${v.ogrenciler.find((o) => o.id === onay.kisi)?.ad} bekliyor` : 'Kütüphane'} baslik="Kitap ekle" kapat={() => ac(null)} bildirim={bildirim}>
       <label className="yazi">Kitabın adı<input type="text" autoComplete="off" maxLength={60} value={t.ad} onChange={(e) => yaz({ ad: e.target.value })} /></label>
@@ -263,7 +263,7 @@ function Ekle({ oturum, v, onay, taslak, ac, cevrimdisi, bildirim }: P & { onay?
       <Grup ad="Program"><div className="cok-secim"><Secim ad="Program" secili={t.program} sec={(program) => yaz({ program: program as Taslak['program'] })} liste={[{ deger: '2018', yazi: '2018 programı' }, { deger: 'maarif', yazi: 'Maarif Modeli' }]} /></div></Grup>
       {t.sinif === '7. sınıf' && t.program === '2018' && <p>7. sınıf Maarif Modeli’nde. Kitap eklenir, eski programa göre uyarısıyla görünür.</p>}
       <Uyari>{is.uyari?.metin ?? ''}</Uyari>
-      <input ref={secici} type="file" hidden accept=".xlsx,.xls,.csv" onChange={(e) => { dosyaGeldi(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={secici} type="file" hidden accept=".xlsx,.csv" onChange={(e) => { dosyaGeldi(e.target.files?.[0]); e.target.value = ''; }} />
       <Dugme kapali={is.mesgul} onClick={ilerle(() => secici.current?.click())}>{is.mesgul ? 'Dosya okunuyor…' : 'Excel seç'}</Dugme>
       <Dugme bos onClick={ilerle(() => ac({ tur: 'elle', onay, taslak: temiz }))}>Elle gir</Dugme>
       <p className="soluk">Yalnız test adı, konu ve soru sayısı. Kitap sayfası ya da soru yükleme. <a download="ornek-kitap.csv" href={'data:text/csv;charset=utf-8,' + encodeURIComponent('\ufeffKonu;Test;Soru sayısı\nÜslü İfadeler;Test 1;12\nÜslü İfadeler;Test 2;12\n')}>Örnek dosyayı indir</a></p>
@@ -294,11 +294,11 @@ function Onizle({ taslak, dosya, onay, ...p }: P & { taslak: Taslak; dosya: Exce
     <Cerceve ust={`${taslak.ad} · ${taslak.yil}`} baslik={kalan ? `${n} test hazır, ${kalan} testin konusu belirsiz` : `${n} test hazır`} kapat={() => p.ac(null)} bildirim={p.bildirim}>
       {dosya.tekrar > 0 && <p>{dosya.tekrar} test dosyada iki kez geçiyordu, bir kez aldık.</p>}
       {dosya.siraDisi.map((x) => <p key={x.ad}>“{x.ad}” testinde {x.soru} soru yazıyordu. Onu ayırdık, dosyada düzeltip yeniden yükleyebilirsin.</p>)}
-      <div className="satirlar">{son.konular.map((k) => <p key={k.ad}><strong>{k.ad}</strong><small>{k.sayi} test, her biri {k.soru} soru</small></p>)}</div>
+      <div className="satirlar">{son.konular.map((k) => <p key={k.ad}><strong>{k.ad}</strong><small>{rafYazisi(k)}</small></p>)}</div>
       {bak && <Konular belirsiz={dosya.belirsiz} secilen={secilen} sec={(ad, konu) => setSecilen({ ...secilen, [ad]: konu })} />}
       {kalan > 0 && !bak && <Dugme onClick={() => setBak(true)}>{kalan} teste bak</Dugme>}
       <Dugme bos={kalan > 0 && !bak} kapali={p.mesgul} onClick={ekle}>{n} testi ekle</Dugme>
-      <p className="soluk">Deneme sürümünde dosyan okunmaz, örnek testler gelir. Konusu belli olmayan test ödev verilemez.</p>
+      <p className="soluk">{DENEME && 'Deneme sürümünde dosyan okunmaz, örnek testler gelir. '}Konusu belli olmayan test ödev verilemez.</p>
       <Bag className="duz" onClick={() => p.ac({ tur: 'ekle', onay, taslak })}>Geri</Bag>
     </Cerceve>
   );
@@ -327,13 +327,13 @@ function Elle({ taslak, onay, ...p }: P & { taslak: Taslak; onay?: OnayYeri }) {
         <div className="satirlar">
           {satirlar.map((x) => (
             <div className="iki-uc" key={x.ad}>
-              <p><strong>{x.ad}</strong><small>{x.sayi} test, her biri {x.soru} soru</small></p>
+              <p><strong>{x.ad}</strong><small>{rafYazisi(x)}</small></p>
               <Bag className="kucuk sil" aria-label={`${x.ad}, sil`} onClick={() => setSatirlar(satirlar.filter((y) => y !== x))}>Sil</Bag>
             </div>
           ))}
         </div>
       )}
-      <Grup ad="Konu"><div className="cok-secim"><Secim ad="Konu" secili={konu} sec={(k) => { setKonu(k); setUyari(''); }} liste={(p.v.konular[taslak.ders] ?? []).map((k) => ({ deger: k, yazi: k }))} /></div></Grup>
+      <Grup ad="Konu"><div className="cok-secim"><Secim ad="Konu" secili={konu} sec={(k) => { setKonu(k); setUyari(''); }} liste={konuListesi(p.v.konular, taslak).map((k) => ({ deger: k, yazi: k }))} /></div></Grup>
       <div className="yan-yana">
         <label className="yazi">Kaç test?<input type="text" inputMode="numeric" autoComplete="off" value={sayi} onChange={(e) => { setSayi(sayiYaz(e.target.value)); setUyari(''); }} /></label>
         <label className="yazi">Testte kaç soru?<input type="text" inputMode="numeric" autoComplete="off" value={soru} onChange={(e) => { setSoru(sayiYaz(e.target.value)); setUyari(''); }} /></label>

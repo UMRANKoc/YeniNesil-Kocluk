@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { oturumDeposu, type Oturum } from '../ortak/oturum';
 import { useCevrimdisi } from '../ortak/useCevrimdisi';
-import { servis, UlasilamadiHatasi, type KocKitapIsi, type KocKitapVerisi } from '../servis';
+import { KuralHatasi, servis, UlasilamadiHatasi, type KocKitapIsi, type KocKitapVerisi } from '../servis';
 
 /** Koçun kitapları. İnternet yokken son hâl okunur ama değiştirilemez. */
 export function useKocKitaplari(oturum: Oturum, bildir: (m: string, geri?: () => void) => void) {
@@ -52,8 +52,8 @@ export function useKocKitaplari(oturum: Oturum, bildir: (m: string, geri?: () =>
       const t = await is();
       if (benim === istek.current) sonra(t);
     } catch (e) {
-      if (!(e instanceof UlasilamadiHatasi)) console.error(e);
-      if (benim === istek.current) bildir(olmadi);
+      if (!(e instanceof UlasilamadiHatasi || e instanceof KuralHatasi)) console.error(e);
+      if (benim === istek.current) bildir(e instanceof KuralHatasi ? e.message : olmadi);
     } finally {
       kaydediyor.current = false;
       setMesgul(false);

@@ -13,9 +13,6 @@ union all select 'yoklama', min(id::text)::uuid from public.yoklama where ogrenc
 union all select 'yeni_deneme', id from public.deneme where ogrenci_id = test.k('elif') and ad = 'Yeni deneme'
 union all select 'karne', id from public.karne where ogrenci_id = test.k('elif')
 union all select 'kazanim', kazanim_id from public.deneme_kazanimi where ogrenci_id = test.k('elif')
-union all select 'kitap', id from public.ogrenci_kitap where ogrenci_id = test.k('elif') and kitap_id is not null
-union all select 'bekleyen_test', id from public.bekleyen_test where ogrenci_id = test.k('elif')
-union all select 'test', kitap_test_id from public.ogrenci_testi where ogrenci_id = test.k('elif')
 union all select 'mesaj', m.id from public.mesaj m join public.yazisma y on y.id = m.yazisma_id where y.ogrenci_id = test.k('elif') and y.veli_id is null
 union all select 'randevu', id from public.randevu where ogrenci_id = test.k('elif') and tur = 'sabit'
 union all select 'metin', id from public.metin where tur = 'yoklama'
@@ -84,8 +81,11 @@ insert into test.islem values
   ($$select public.mesaj_geri_cek(test.n('mesaj'))$$,                   '{elif,kerem,sevgi,deniz,mine,yonetici}'),
   ($$select public.mesaj_yap(jsonb_build_object('tur', 'oku', 'yazisma', (select yazisma_id from public.mesaj where id = test.n('mesaj'))))$$, '{kerem,sevgi,mine,yonetici}'),
   ($$select public.duyuru_gonder('veli', 'hepsi', 'x')$$,               '{elif,sevgi,yonetici}'),
-  ($$select public.onceden_cozdum(test.n('kitap'), null, 3)$$,          '{kerem,sevgi,mine}'),
-  ($$select public.bekleyen_testi_isle(test.n('bekleyen_test'), test.n('test'))$$, '{elif,kerem,sevgi,mine}'),
+  ($$select public.kitaplarim(test.k('elif'))$$,                        '{kerem,sevgi,mine,yonetici}'),
+  ($$select public.kitaplarim()$$,                                      '{sevgi,yonetici}'),
+  ($$select public.kitap_yaz(test.k('elif'), 'x', '{}')$$,              '{kerem,sevgi,mine,yonetici}'),
+  ($$select public.kitap_yaz(null, null, null, '{"ekle": {}}')$$,       '{elif,sevgi,yonetici}'),
+  ($$select public.kitap_geri_al(gen_random_uuid())$$,                  '{elif,sevgi,yonetici}'),
   ($$select public.yazisma_ac(test.k('elif'))$$,                        '{kerem,nur,mine,yonetici}'),
   ($$select public.yazisma_ac(test.k('elif'), test.k('hakan'))$$,       '{kerem,nur,deniz,mine,yonetici}'),
   ($$select public.yazisma_ac(null)$$,                                  '{elif,sevgi,deniz,yonetici}'),
@@ -135,5 +135,5 @@ select test.sonuc('public altındaki her işlem denendi', count(*) = 0, string_a
 from pg_proc p where p.pronamespace = 'public'::regnamespace
   and p.proname not in ('durumum', 'tum_cihazlardan_cik', 'giris_istekleri', 'acik_paketler', 'baglantili_paket',
     'veli_haftalik_plan', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen', 'randevularim', 'yoklamam', 'mesajlarim',
-    'karne_bilgisi', 'karneye_bak', 'mesaj_ilk_hali', 'duyuru_sayisi', 'kitapta_yerimi_hatirlamiyorum', 'hesap_durumum', 'haftanin_gunleri', 'kitap_konulari', 'kod_bekleyenler')
+    'karne_bilgisi', 'karneye_bak', 'mesaj_ilk_hali', 'duyuru_sayisi', 'hesap_durumum', 'haftanin_gunleri', 'kitap_konulari', 'kod_bekleyenler')
   and not exists (select 1 from test.islem where cagri like '%public.' || p.proname || '(%');

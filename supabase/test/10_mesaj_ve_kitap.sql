@@ -110,13 +110,13 @@ select test.deger('izin vermemiş 18 yaş velisi sayılmaz', $$select public.duy
 -- 6. Kitaptaki testler
 select test.sahne();
 insert into public.kitap_test (kitap_id, sira, ad, soru_sayisi, konu_id)
-select ok.kitap_id, n, 'Test ' || n, 12, (select konu_id from public.ana_kitap where ogrenci_id = test.k('elif'))
+select ok.kitap_id, n, 'Test ' || n, 12, (select n.konu_id from public.kitap_notu n where n.ogrenci_id = test.k('elif'))
 from public.ogrenci_kitap ok, generate_series(2, 8) n where ok.ogrenci_id = test.k('elif') and ok.kitap_id is not null;
 insert into test.not_
 select 't' || t.sira, t.id from public.kitap_test t join public.ogrenci_kitap ok on ok.kitap_id = t.kitap_id where ok.ogrenci_id = test.k('elif')
 union all select 'kitap', id from public.ogrenci_kitap where ogrenci_id = test.k('elif') and kitap_id is not null
 union all select 'yazilan', id from public.ogrenci_kitap where ogrenci_id = test.k('elif') and kitap_id is null
-union all select 'konu', konu_id from public.ana_kitap where ogrenci_id = test.k('elif')
+union all select 'konu', konu_id from public.kitap_notu where ogrenci_id = test.k('elif')
 union all select 'yks_testi', t.id from public.kitap_test t join public.ogrenci_kitap ok on ok.kitap_id = t.kitap_id where ok.ogrenci_id = test.k('toprak')
 union all (select 'g' || row_number() over (order by g.gun), g.id from public.gorev g join public.haftalik_program p on p.id = g.program_id
   where g.ogrenci_id = test.k('elif') and p.hafta_basi = date_trunc('week', gizli.bugun())::date)
@@ -144,28 +144,11 @@ select test.ret('kitabında olmayan test', $$insert into public.ogrenci_testi (o
 select test.yetkisiz('kontrol edilmiş ekleyemez', $$insert into public.ogrenci_testi (ogrenci_id, kitap_test_id, durum, kontrol_at) values (test.k('elif'), test.n('t6'), 'yapildi', now())$$);
 select test.yetkisiz('başkasına yazamaz', $$insert into public.ogrenci_testi (ogrenci_id, kitap_test_id, durum) values (test.k('kerem'), test.n('t6'), 'yapildi')$$);
 select test.olur('atladığını nedeniyle yazar', $$insert into public.ogrenci_testi (ogrenci_id, kitap_test_id, durum, atlama_nedeni) values (test.k('elif'), test.n('t7'), 'atlandi', 'takildim')$$);
-select public.onceden_cozdum(test.n('kitap'), test.n('konu'), 5);
-select test.deger('önceden çözülen, yazılmış sonuca dokunmaz', $$select string_agg(t.sira || o.durum, ' ' order by t.sira) from public.ogrenci_testi o join public.kitap_test t on t.id = o.kitap_test_id where o.kitap_test_id <> test.n('t1')$$, '2yapildi 3yapildi 4onceden 5yapildi 6onceden 7atlandi');
-select public.onceden_cozdum(test.n('kitap'), test.n('konu'), 3);
-select test.satir('sayı azaltılınca fazlası kalkar', $$select 1 from public.ogrenci_testi where kitap_test_id = test.n('t6')$$, 0);
-select test.yetkisiz('öğrenci planı değiştiremez', $$insert into public.test_plani (ogrenci_id, kitap_test_id, plan_disi) values (test.k('elif'), test.n('t8'), true)$$);
-select test.yetkisiz('öğrenci ana kitap seçemez', $$insert into public.ana_kitap select ogrenci_id, id, test.n('kitap') from public.ana_kitap, public.konu limit 1$$);
-select public.kitapta_yerimi_hatirlamiyorum(test.n('kitap'));
-select test.olur('onaysız kitabın testini düzeltir', $$update public.bekleyen_test set soru_sayisi = 12, yanlis = 3$$);
-
+select test.yetkisiz('öğrenci planı değiştiremez', $$insert into public.test_plani (ogrenci_id, kitap_test_id, plan) values (test.k('elif'), test.n('t8'), true)$$);
 select test.sahne();
 select test.satir('taslak programdaki görev işaretlenmez', $$select 1 from public.gorev_isareti where gorev_id = test.n('taslak_gorev')$$, 0);
-select test.satir('hatırlamadığı koça yazılır', $$select 1 from public.ogrenci_kitap where id = test.n('kitap') and yeri_sorulacak$$, 1);
-insert into test.not_ select 'bekleyen', id from public.bekleyen_test where ogrenci_id = test.k('elif');
 select test.ol('deniz');
 select test.olur('koç kontrol eder', $$update public.ogrenci_testi set kontrol_at = now() where kitap_test_id = test.n('t2')$$);
-select test.ret('kitap onaylanmadan test işlenmez', $$select public.bekleyen_testi_isle(test.n('bekleyen'), test.n('t8'))$$);
-insert into public.kitap (id, ders_id, ad, yayinevi, basim_yili, sinif, program) select test.n('m3'), ders_id, 'Dershane kitabı', 'Örnek', 2026, '8', '2018' from public.kitap limit 1;
-insert into public.kitap_test (id, kitap_id, sira, ad, soru_sayisi) values (test.n('m4'), test.n('m3'), 1, 'Test 3', 12);
-update public.ogrenci_kitap set kitap_id = test.n('m3'), durum = 'onayli' where id = test.n('yazilan');
-select test.olur('onaydan sonra işlenir', $$select public.bekleyen_testi_isle(test.n('bekleyen'), test.n('m4'))$$);
-select test.deger('... sonuç taşınır', $$select dogru::text from public.ogrenci_testi where kitap_test_id = test.n('m4')$$, '8');
-select test.satir('... bekleyen kalkar', $$select 1 from public.bekleyen_test where id = test.n('bekleyen')$$, 0);
 select test.ol('elif');
 select test.ret('kontrol edilen değişmez', $$update public.ogrenci_testi set yanlis = 0 where kitap_test_id = test.n('t2')$$);
 select test.ret('kontrol edilen silinmez', $$delete from public.ogrenci_testi where kitap_test_id = test.n('t2')$$);

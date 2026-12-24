@@ -757,6 +757,8 @@ export interface KitapTesti {
   tarih?: string;
   /** Yarım testte kalan soru. */
   kalan?: number;
+  /** Soru sayısı konunun öbür testlerinden farklıysa. */
+  soru?: number;
   neden?: AtlamaNedeni;
   /** Koçun baktığı gün. Bakılan sonucu öğrenci değiştiremez. */
   bakildi?: string;
@@ -820,9 +822,17 @@ export interface RafKitabi {
   yil: string;
   sinif: string;
   program: '2018' | 'maarif';
-  konular: { ad: string; sayi: number; soru: number }[];
+  konular: RafKonusu[];
   /** Konusu belli olmayan testler. Ödev verilemez. */
   belirsiz: BelirsizTest[];
+}
+
+export interface RafKonusu {
+  ad: string;
+  sayi: number;
+  soru: number;
+  /** Testlerin soru sayısı aynı değilse sırayla hepsi. */
+  sorular?: number[];
 }
 
 export interface BelirsizTest {
@@ -896,6 +906,8 @@ export interface KocKitapOgrencisi {
   denemeler: Record<string, [dogru: number, soru: number][]>;
   /** Kapatılan "testte iyi, denemede zor" uyarıları. Yeni denemede yeniden çıkar. */
   kapananFark: string[];
+  /** Sınav günü, ayardakinden farklıysa. */
+  sinav?: string;
   /** İlk kayıttan bu yana 4 hafta geçmediyse hız tahmini yazılmaz. */
   ilkKayit: string;
   /** Elindeki kitap eski programa göre. Koç uyan konuları seçer. */
@@ -911,7 +923,7 @@ export interface KocKitapVerisi {
   /** Bütün öğrencilerin sayısı. */
   toplam: number;
   raf: RafKitabi[];
-  /** Ders başına seçilebilecek konular. */
+  /** Ders başına seçilebilecek konular. Sınıfa ve programa göre değişiyorsa "ders|sınıf|program". */
   konular: Record<string, string[]>;
 }
 
@@ -1241,7 +1253,7 @@ export interface Servis {
   /** Yalnız son iş geri alınır. */
   kitapGeriAl(hesap: Hesap, geri: string): Promise<KocKitapVerisi>;
   /** null: dosya okunamadı. */
-  excelOku(hesap: Hesap, dosya: File, ders: string): Promise<ExcelOnizleme | null>;
+  excelOku(hesap: Hesap, dosya: File, kitap: Pick<RafKitabi, 'ders' | 'sinif' | 'program'>): Promise<ExcelOnizleme | null>;
 
   /** Öğrenci ve veli yalnız kendi randevusunu ve kendine açık boş yerleri görür. */
   randevulariOku(hesap: Hesap): Promise<RandevuVerisi>;

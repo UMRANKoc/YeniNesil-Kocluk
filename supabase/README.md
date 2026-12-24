@@ -59,6 +59,7 @@ Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici 
 | `migrations/…1700_yoklama` | Yoklamayı yazma ve değiştirme, koçun okuması ve kararı |
 | `migrations/…1800_mesaj_ekrani` | Kutuyu tek seferde okuma, okundu, yanıt gerekmiyor, konuşma isteği, duyuru |
 | `migrations/…1900_koc_listesi` | "Bugün kime bakmalıyım": bekleyenleri tek seferde okuma, koçun kararını uygulama ve geri alma |
+| `migrations/…2000_kitap_ekrani` | Kitaplığı tek seferde okuma, değişen hâli yazma, koçun son işini geri alma, kütüphaneye kitap ekleme |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
 | `functions/_shared/sifre.ts` | Şifre kuralı, site de bunu kullanır |
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
@@ -86,6 +87,16 @@ Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` lis
 - Kart ve ekran `haftayi_yanitla` çağırır. `hafta_yaniti` satırı yoksa öğrenci yanıtlamamıştır, program beklemez.
 - Haftada en az bir gün boş kalır. Pazar açılırsa cumartesi, olmazsa ilk "Çalışırım" günü boşalır.
 - Günlük sınırlar `ayar` tablosunda `gunluk_sinir`dir.
+
+## Kitaplar
+
+Kural sitededir (`src/kitap/mantik.ts`), kayıt buradadır. `kitaplarim` öğrencinin kitap kaydının tamamını bir "hâl" ve sürümüyle verir. Site kuralı işletir, yeni hâli `kitap_yaz` ile gönderir; arada başka cihazdan yazıldıysa sürüm tutmaz, site yeniden okuyup dener.
+
+- Koç her şeyi yazar. Öğrenci yalnız sonucunu, listede olmayan kitabın adını ve testlerini, "hatırlamıyorum"u; koçun baktığı sonuç kapalıdır.
+- Boş, sıradaki ve atlanan test yazılmaz, okurken bulunur. Yalnız planda testi olan ana kitaptan ödev önerilir.
+- Koçun her işinden önceki hâl bir gün saklanır. `kitap_geri_al`, öğrenci arada bir şey yazdıysa geri almaz.
+- Kitabı ekleyen koç düzeltir. Konusu belli olmayan test, konusu yazılınca kitabın sonuna eklenir ki numaralar kaymasın.
+- Sayılar ve sınav günü `ayar` tablosunda `kitap`tır.
 
 ## Veli kodu ve şifre yenileme
 

@@ -4,7 +4,7 @@ import { oturumDeposu, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
 import { git, yerineGit } from '../ortak/yol';
 import type { AtlamaNedeni, KitapIsi, KitapKonusu, KitaplarBilgisi, KitapTesti, OgrenciKitabi } from '../servis';
-import { acikVar, bekleyenler, bosSayisi, kartlar, kartTesti, siradaki } from './mantik';
+import { acikVar, bekleyenler, bosSayisi, kartlar, kartTesti, siradaki, testSorusu } from './mantik';
 import { OgrenciPenceresi, type OgrenciAcik } from './OgrenciPencereleri';
 import { useKitaplar } from './useKitaplar';
 
@@ -97,7 +97,7 @@ function Liste({ oturum, v, ac }: { oturum: Oturum; v: KitaplarBilgisi; ac: (a: 
           <span>
             <span>{k.ad}</span>
             <strong>{s ? `${s.konu.ad}, Test ${s.test.no}` : k.konular.some(acikVar) ? 'Boş duran testlerin var' : 'Planındaki testler bitti'}</strong>
-            <span className="soluk">{!s ? 'Testlerin burada duruyor' : s.test.durum === 'yarim' ? yarimYazisi(s.test) : `${s.program ? 'Bugünün programında' : 'Sırada'} · ${s.konu.soru} soru`}</span>
+            <span className="soluk">{!s ? 'Testlerin burada duruyor' : s.test.durum === 'yarim' ? yarimYazisi(s.test) : `${s.program ? 'Bugünün programında' : 'Sırada'} · ${testSorusu(s.konu, s.test)} soru`}</span>
           </span>
           <span className="one" aria-hidden="true">›</span>
         </button>
@@ -167,7 +167,7 @@ function KitapIci({ v, k, ac, kaydet }: { v: KitaplarBilgisi; k: OgrenciKitabi; 
           <div className="ust"><span>{s.test.durum === 'yarim' ? 'Yarım kaldı' : s.program ? 'Bugünün programında' : 'Sırada'}</span></div>
           <div>
             <p className="gorev">{s.konu.ad}, Test {s.test.no}</p>
-            <p className="kaynak">{s.test.durum === 'yarim' && s.test.kalan ? `Kalan ${s.test.kalan} soru` : `${s.konu.soru} soru`}</p>
+            <p className="kaynak">{s.test.durum === 'yarim' && s.test.kalan ? `Kalan ${s.test.kalan} soru` : `${testSorusu(s.konu, s.test)} soru`}</p>
           </div>
           <Dugme bos onClick={sonucAc(s.konu.ad, s.test.no)}>Bu testi çözdüm</Dugme>
         </section>

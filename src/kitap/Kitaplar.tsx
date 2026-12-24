@@ -8,7 +8,7 @@ import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
 import { bugunTarihi, kisaTarih, saatYaz } from '../ortak/tarih';
 import { git, yerineGit } from '../ortak/yol';
 import type { KitapKonusu, KitapTesti, KocKitapIsi, KocKitapOgrencisi, KocKitapVerisi, OgrenciKitabi } from '../servis';
-import { acikVar, isler, kontrolOnerisi, ondalik, ozet, sade, sahipsizKonular, siradaki, testSayisi, type Acik } from './mantik';
+import { acikVar, isler, kontrolOnerisi, ondalik, ozet, sade, sahipsizKonular, siradaki, testSayisi, testSorusu, type Acik } from './mantik';
 import { KocPenceresi, type KocAcik } from './KocPencereleri';
 import { useKocKitaplari } from './useKocKitaplari';
 
@@ -272,7 +272,7 @@ function KitapKutusu({ k, acik, degis, ac, tur, kapali }: { k: OgrenciKitabi; ac
                 <p><strong>{c.ad}</strong> · {konuAlti(c, x)}</p>
                 <div className="testler">
                   {c.testler.map((t) => {
-                    const yazi = { cozuldu: `${t.dogru}/${c.soru}${t.bakildi ? ' ✓' : ''}`, once: 'önceden', bekliyor: 'sonuç?', yarim: 'yarım', atlandi: 'atlandı', bos: x?.no === t.no && ana && !c.gelmedi ? 'sırada' : '' }[t.durum];
+                    const yazi = { cozuldu: `${t.dogru}/${testSorusu(c, t)}${t.bakildi ? ' ✓' : ''}`, once: 'önceden', bekliyor: 'sonuç?', yarim: 'yarım', atlandi: 'atlandı', bos: x?.no === t.no && ana && !c.gelmedi ? 'sırada' : '' }[t.durum];
                     return (
                       <button type="button" key={t.no} className={`${t.durum}${ana && !t.plan ? ' dis' : ''}`} aria-label={`${c.ad}, Test ${t.no}, ${yazi || 'boş'}${ana && !t.plan ? ', planda yok' : ''}`} onClick={() => ac({ tur: 'test', kitap: k.id, konu: c.ad, no: t.no })}>
                         {t.no}<small>{yazi}</small>

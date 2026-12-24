@@ -18,7 +18,7 @@ from (select s, split_part(s, ' ', 2) as h from unnest(array[
   'uygun_saat ----', 'randevu ----', 'gorusme_notu ----', 'gorusme_odasi --+-', 'randevu_bekleyen ----', 'koc_izni ++++',
   'deneme_duzeltmesi ++++', 'deneme_kazanimi +-++', 'kazanim +-++', 'deneme_itirazi +-++', 'karne_dosyasi +-++', 'karne +-++', 'karne_kaydi --++',
   'tatil ++++', 'mesaj_eki +-+-', 'duyuru +++-', 'duyuru_alici +++-',
-  'ana_kitap +-++', 'test_plani +-++', 'ogrenci_testi +-++', 'bekleyen_test +-++',
+  'kitap_notu +-++', 'test_plani +-++', 'ogrenci_testi +-++', 'bekleyen_test +-++',
   'yoklama +---', 'yoklama_karari ----', 'yoklama_goruntuleme ---+', 'koc_notu --+-', 'takip --+-'
 ]) s) x;
 
