@@ -1,12 +1,18 @@
 import { useState } from 'react';
+import { Baslangic } from '../baslangic/Baslangic';
+import { Cikis } from '../ortak/Cikis';
 import { oturumDeposu, oturumKapat, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, Ekran, Kutu, useBildirim } from '../ortak/parcalar';
+import { saatte } from '../ortak/metin';
 import { bugunTarihi, uzunTarih } from '../ortak/tarih';
-import { DENEME, type BugunVerisi, type Gorev, type Isaret, type Isaretler, type Program } from '../servis';
+import { useGunluk, type Kaynak } from '../ortak/useGunluk';
+import { git } from '../ortak/yol';
+import { DENEME, servis, type BugunVerisi, type Gorev, type Isaret, type Isaretler, type Program } from '../servis';
 import { denemeAyari } from '../servis/deneme';
 import { durumYazisi, engel, ENGEL_YAZISI, gunSonu, gunuOzetle, sonucEksik } from './mantik';
-import { OlmadiPenceresi, Pencere, SonucPenceresi, VideoPenceresi } from './Pencere';
-import { useBugun } from './useBugun';
+import { OlmadiPenceresi, SonucPenceresi, VideoPenceresi } from './Pencereler';
+
+const KAYNAK: Kaynak<BugunVerisi, Isaret> = { getir: servis.bugunuGetir, gonder: servis.isaretGonder };
 
 const BILGI = {
   dinlenme: ['Bugün dinlenme günün.', 'Görev yok.'],
@@ -22,11 +28,11 @@ const MENU = [
 ];
 
 export function Bugun({ oturum }: { oturum: Oturum }) {
-  const b = useBugun(oturum);
+  const b = useGunluk(oturum, KAYNAK);
   const [bildirim, bildir] = useBildirim();
-  const [cikis, setCikis] = useState(false);
   const { veri } = b;
 
+  if (b.hal === 'hazir' && veri?.durum === 'baslangic') return <Baslangic oturum={oturum} />;
   if (b.hal === 'hazir' && veri?.durum === 'onayBekliyor') return <OnayBekliyor oturum={oturum} yenile={b.yenile} />;
 
   const bilgi = b.hal === 'hata' ? 'hata' : b.hal === 'hazir' && (veri?.durum === 'dinlenme' || veri?.durum === 'programYok') ? veri.durum : null;
@@ -54,6 +60,13 @@ export function Bugun({ oturum }: { oturum: Oturum }) {
           </section>
         )}
 
+        {veri?.ozetHazir && (
+          <section className="gorusme">
+            <div><strong>Haftalık özetin hazır</strong><span className="soluk">Velin {saatte(veri.ozetHazir)} görecek.</span></div>
+            <Dugme bos onClick={() => git('velim')}>Bak</Dugme>
+          </section>
+        )}
+
         {bilgi && (
           <section className="bilgi">
             <h2>{BILGI[bilgi][0]}</h2>
@@ -73,7 +86,10 @@ export function Bugun({ oturum }: { oturum: Oturum }) {
 
         {program && <Gorevler oturum={oturum} veri={veri!} program={program} isaretler={b.isaretler} gonderilmedi={b.gonderilmedi} cevrimdisi={b.cevrimdisi} isaretle={b.isaretle} bildir={bildir} />}
 
-        <Bag className="kucuk duz cikis" onClick={() => (oturum.cihaz === 'ortak' ? oturumKapat() : setCikis(true))}>Çıkış yap</Bag>
+        <div className="dip-baglar">
+          <Bag className="kucuk duz" onClick={() => git('velim')}>Velim ne görüyor?</Bag>
+          <Cikis oturum={oturum} />
+        </div>
       </main>
 
       <nav aria-label="Ana menü">
@@ -85,14 +101,6 @@ export function Bugun({ oturum }: { oturum: Oturum }) {
         ))}
       </nav>
       {bildirim}
-
-      {cikis && (
-        <Pencere baslik="Çıkış yapılsın mı?" kapat={() => setCikis(false)}>
-          <p>Yeniden girerken kullanıcı adını ve şifreni yazman gerekir.</p>
-          <Dugme onClick={oturumKapat}>Çıkış yap</Dugme>
-          <Bag className="duz" onClick={() => setCikis(false)}>Vazgeç</Bag>
-        </Pencere>
-      )}
     </div>
   );
 }

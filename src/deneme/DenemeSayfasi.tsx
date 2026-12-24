@@ -1,6 +1,7 @@
 import { kalici, gecici } from '../ortak/depo';
 import { oturumAc, oturumKapat } from '../ortak/oturum';
 import { Dugme, Ekran, Kutu, useBildirim } from '../ortak/parcalar';
+import type { Hesap } from '../servis';
 import { yerineGit } from '../ortak/yol';
 import { denemeAyari, type DenemeHali } from '../servis/deneme';
 
@@ -8,11 +9,20 @@ import { denemeAyari, type DenemeHali } from '../servis/deneme';
 export function DenemeSayfasi() {
   const [bildirim, bildir] = useBildirim();
   const git = (yol: string) => () => (location.hash = '/' + yol);
-  const gir = (kullaniciAdi: string, hal: DenemeHali = 'normal') => () => {
+  const ogrenci = (id: string) => gir(id, 'normal', '', () => denemeAyari.baslangicSil(id));
+  const basla = (id: string) => gir(id, 'normal', '', () => denemeAyari.baslangicAc(id));
+  const gir = (kullaniciAdi: string, hal: DenemeHali = 'normal', yol = '', once?: () => void) => () => {
+    once?.();
     denemeAyari.halSec(hal);
-    denemeAyari.kocOnayla(kullaniciAdi);
-    oturumAc({ kullaniciAdi, rol: 'ogrenci' }, 'ben');
-    yerineGit('');
+    const rol: Hesap['rol'] = kullaniciAdi === 'deniz.koc' ? 'koc' : /\.v27$/.test(kullaniciAdi) ? 'veli' : 'ogrenci';
+    if (rol === 'ogrenci') denemeAyari.kocOnayla(kullaniciAdi);
+    oturumAc({ kullaniciAdi, rol }, rol === 'koc' ? 'ortak' : 'ben');
+    yerineGit(yol);
+  };
+  const veli = (kullaniciAdi: string, hal: DenemeHali = 'normal') => gir(kullaniciAdi, hal, '', denemeAyari.paylasimSil);
+  const program = (id: string, once: () => void = () => {}) => () => {
+    once();
+    gir('deniz.koc', 'normal', id ? 'program/' + id : 'program')();
   };
   const Liste = ({ baslik, liste }: { baslik: string; liste: [string, () => void][] }) => (
     <section className="liste">
@@ -22,7 +32,52 @@ export function DenemeSayfasi() {
   );
   return (
     <Ekran baslik="Örnek hesaplar" metin="Kişiler uydurma. Yazdıkların bu telefonda kalır, kimseye gitmez." bildirim={bildirim}>
-      <Liste baslik="Bugün ekranı" liste={[['Elif Naz, dershaneye gidiyor', gir('elif.n27')], ['Kerem, dershaneye gitmiyor', gir('kerem.a27')]]} />
+      <Liste baslik="Bugün ekranı" liste={[['Elif Naz, dershaneye gidiyor', ogrenci('elif.n27')], ['Kerem, dershaneye gitmiyor', ogrenci('kerem.a27')]]} />
+      <Liste
+        baslik="Başlangıç soruları"
+        liste={[
+          ['Elif Naz, 8. sınıf, dershaneli', basla('elif.n27')],
+          ['Kerem, 8. sınıf', basla('kerem.a27')],
+          ['Ada, 7. sınıf, eski kitap', basla('ada.m28')],
+          ['Toprak, 12. sınıf', basla('toprak.s27')],
+          ['Irmak, mezun', basla('irmak.y27')],
+        ]}
+      />
+      <Liste
+        baslik="Koç ekranı"
+        liste={[
+          ['Bugün kime bakmalıyım', gir('deniz.koc')],
+          ['Bekleyen öğrenci yok', gir('deniz.koc', 'bos')],
+          ['Mesajlar alınamadı', gir('deniz.koc', 'mesajsiz')],
+        ]}
+      />
+      <Liste
+        baslik="Veli ekranı"
+        liste={[
+          ['Elif Naz’ın velisi', veli('sevgi.v27')],
+          ['Kerem’in velisi, bugün görüşme var', veli('derya.v27')],
+          ['İki çocuklu veli', veli('ikiz.v27')],
+          ['İlk hafta', veli('sevgi.v27', 'ilk')],
+          ['Program geç gönderildi', veli('sevgi.v27', 'gec')],
+          ['Pazartesi, yeni özet açılmadı', veli('sevgi.v27', 'bekliyor')],
+          ['Düzeltilen ve silinen deneme', gir('derya.v27', 'duzeltildi', 'denemeler')],
+          ['Öğrencinin önizlemesi, bekleyen deneme', gir('elif.n27', 'normal', 'velim', () => { denemeAyari.baslangicSil('elif.n27'); denemeAyari.paylasimSil(); })],
+          ['Öğrenci özeti velisinden önce görüyor', gir('elif.n27', 'erken', '', () => denemeAyari.baslangicSil('elif.n27'))],
+        ]}
+      />
+      <Liste
+        baslik="Haftalık program (koç)"
+        liste={[
+          ['Programı hazır olmayanlar', program('')],
+          ['Elif Naz, dershaneye gidiyor', program('elif.n27', denemeAyari.programSil)],
+          ['Kerem, dershaneye gitmiyor', program('kerem.a27', denemeAyari.programSil)],
+          ['Hafta başladı', program('elif.n27', () => denemeAyari.haftaBasladi('elif.n27'))],
+          ['Elif Naz başlangıç yanıtlarını gönderdi', program('elif.n27', () => denemeAyari.baslangicAc('elif.n27', true))],
+          ['Kerem bazı soruları boş bıraktı', program('kerem.a27', () => denemeAyari.baslangicAc('kerem.a27', true))],
+          ['Başlangıç soruları eksik', program('yagmur')],
+          ['Dershane programı eksik', program('ege')],
+        ]}
+      />
       <Liste
         baslik="Giriş bağlantıları"
         liste={[
@@ -34,7 +89,7 @@ export function DenemeSayfasi() {
         ]}
       />
       <Kutu baslik="Ne yazmalı?">
-        Öğrenci adı: Elif Naz Nalbant. Kullanıcı adları: elif.n27, kerem.a27, sevgi.v27 (veli), deniz.koc (koç). Şifre: 15 karakter ve üstü ne yazarsan olur, kendi şifreni yazma. Kod: 000000 dışında 6 rakam.
+        Öğrenci adı: Elif Naz Nalbant. Kullanıcı adları: elif.n27, kerem.a27, sevgi.v27 ve derya.v27 (veli), deniz.koc (koç). Şifre: 15 karakter ve üstü ne yazarsan olur, kendi şifreni yazma. Kod: 000000 dışında 6 rakam.
       </Kutu>
       <Liste
         baslik="Bugün ekranının diğer hâlleri"
@@ -45,7 +100,7 @@ export function DenemeSayfasi() {
           ['Açılamadı', gir('kerem.a27', 'hata')],
         ]}
       />
-      <Kutu baslik="İnternetsiz deneme">Bugün ekranı açıkken telefonu uçak moduna al.</Kutu>
+      <Kutu baslik="İnternetsiz deneme">Öğrenci ya da koç ekranı açıkken telefonu uçak moduna al.</Kutu>
       <div className="dugmeler">
         <Dugme
           bos

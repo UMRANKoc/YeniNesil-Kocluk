@@ -8,6 +8,8 @@ export interface DenemeHesabi {
   program?: Program;
   yeniMesaj?: boolean;
   gorusme?: { saat: string };
+  /** Velinin öğrencileri. */
+  cocuklar?: string[];
 }
 
 export const HESAPLAR: Record<string, DenemeHesabi> = {
@@ -40,7 +42,12 @@ export const HESAPLAR: Record<string, DenemeHesabi> = {
       ],
     },
   },
-  'sevgi.v27': { rol: 'veli', ad: 'Sevgi Nalbant' },
+  'ada.m28': { rol: 'ogrenci', ad: 'Ada Yurt' },
+  'toprak.s27': { rol: 'ogrenci', ad: 'Toprak Erim' },
+  'irmak.y27': { rol: 'ogrenci', ad: 'Irmak Sayar' },
+  'sevgi.v27': { rol: 'veli', ad: 'Sevgi Nalbant', cocuklar: ['elif.n27'] },
+  'derya.v27': { rol: 'veli', ad: 'Derya Akın', cocuklar: ['kerem.a27'] },
+  'ikiz.v27': { rol: 'veli', ad: 'İpek Örnek', cocuklar: ['elif.n27', 'kerem.a27'] },
   'deniz.koc': { rol: 'koc', ad: 'Deniz Hoca' },
 };
 

@@ -2,10 +2,13 @@ import { Bugun } from './bugun/Bugun';
 import { DenemeSayfasi } from './deneme/DenemeSayfasi';
 import { Davet } from './giris/Davet';
 import { Giris } from './giris/Giris';
-import { oturumKapat, useOturum } from './ortak/oturum';
-import { Dugme, Ekran } from './ortak/parcalar';
+import { Koc } from './koc/Koc';
+import { Program } from './program/Program';
+import { ProgramListesi } from './program/ProgramListesi';
+import { useOturum } from './ortak/oturum';
 import { useYol } from './ortak/yol';
 import { DENEME } from './servis';
+import { Veli } from './veli/Veli';
 
 export function App() {
   const yol = useYol();
@@ -15,13 +18,13 @@ export function App() {
   if (davet) return <Davet key={davet} davet={davet} />;
   if (DENEME && yol === 'deneme') return <DenemeSayfasi />;
   if (!oturum) return <Giris />;
+  // Öğrenci, velisinin gördüğü ekranı önizler.
+  const velim = /^velim(\/denemeler)?$/.exec(yol);
+  if (oturum.rol === 'ogrenci' && velim) return <Veli oturum={oturum} denemeler={!!velim[1]} />;
   if (oturum.rol === 'ogrenci') return <Bugun key={oturum.kullaniciAdi} oturum={oturum} />;
-  return (
-    <Ekran
-      baslik="Giriş tamam"
-      metin={oturum.rol === 'veli' ? 'Haftalık özet burada açılacak. Bu ekran henüz hazır değil.' : '“Bugün kime bakmalıyım?” burada açılacak. Bu ekran henüz hazır değil.'}
-    >
-      <Dugme bos onClick={oturumKapat}>Çıkış yap</Dugme>
-    </Ekran>
-  );
+  const ogrenci = /^program\/([\w.-]+)$/.exec(yol)?.[1];
+  if (oturum.rol === 'koc' && ogrenci) return <Program key={ogrenci} oturum={oturum} ogrenci={ogrenci} />;
+  if (oturum.rol === 'koc' && yol === 'program') return <ProgramListesi oturum={oturum} />;
+  if (oturum.rol === 'koc') return <Koc key={oturum.kullaniciAdi} oturum={oturum} />;
+  return <Veli key={oturum.kullaniciAdi} oturum={oturum} denemeler={yol === 'denemeler'} />;
 }

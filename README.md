@@ -8,6 +8,10 @@ LGS ve YKS öğrencileri için koçluk sitesinin ilk hâli. Önce telefon için 
 
 - Giriş: her gün giriş, öğrencinin ve velinin ilk girişi, şifre yenileme, koçun iki adımı, bütün hata hâlleri
 - Öğrencinin Bugün ekranı: dershaneye giden ve gitmeyen iki hâliyle
+- Koçun ana ekranı: “Bugün kime bakmalıyım”, telefonda ve bilgisayarda
+- Öğrencinin başlangıç soruları; koç yanıtlara bakınca ilk öneri hazırlanır
+- Koçun haftalık programı: öneriyle açılır, koç düzeltip gönderir
+- Velinin haftalık özeti ve Denemeler; öğrenci aynı ekranı “Velim ne görüyor?” ile önizler
 - İnternet yokken işaretleme; bağlanınca kendiliğinden gönderme
 
 Diğer ekranlar henüz yok, düğmeleri bunu söyler.
@@ -30,14 +34,19 @@ Giriş ekranının altındaki **Örnek hesaplar** (`#/deneme`) bütün hâlleri 
 | Yer | Ne var |
 |---|---|
 | `src/giris` | Giriş ekranları |
-| `src/bugun` | Bugün ekranı; kurallar `mantik.ts`, bekleyen işaretler `kuyruk.ts` |
+| `src/bugun` | Bugün ekranı; kurallar `mantik.ts` |
+| `src/koc` | Koçun ana ekranı; sıralama ve kapanma kuralları `mantik.ts` |
+| `src/baslangic` | Başlangıç soruları; sınır, dinlenme ve boş kalan kuralları `mantik.ts` |
+| `src/program` | Haftalık program; sınır, öneri ve sıra kuralları `mantik.ts` |
+| `src/veli` | Velinin haftalık özeti ve Denemeler; cümleler `mantik.ts`, net ve eğilim `src/ortak/net.ts` |
 | `src/servis` | Sunucuyla konuşan tek kapı |
-| `src/ortak` | Oturum, depo, metin ve ortak parçalar |
+| `src/ortak` | Oturum, depo, gönderilmeyi bekleyenler (`kuyruk.ts`), metin ve ortak parçalar |
 | `src/deneme` | Örnek hesaplar sayfası |
 
 ## Gerçek sunucu bağlanırken
 
 1. `src/servis/tipler.ts` içindeki `Servis` arayüzünü uygulayan yeni bir dosya yazılır.
 2. `src/servis/index.ts` onu kullanır ve `DENEME` `false` yapılır. Ekranlar değişmez.
-3. Şunlar tarayıcıda değil **sunucuda** denetlenmelidir: hesap türü, deneme sayısı ve bekleme, şifre kuralı, bağlantının 72 saat ve tek kullanım sınırı, veli onayı, oturum süresi, kimin hangi veriyi gördüğü.
+3. Şunlar tarayıcıda değil **sunucuda** denetlenmelidir: hesap türü, deneme sayısı ve bekleme, şifre kuralı, bağlantının 72 saat ve tek kullanım sınırı, veli onayı, oturum süresi, kimin hangi veriyi gördüğü, yoklama yanıtı açılmadan önceki doğrulama ve kimin baktığının kaydı, başlangıç yanıtlarının veliye kapalı olması, haftalık programın günlük sınırları, karar bekleyen iş ve başlanan görevlerin değişmemesi.
+   Velisine açılmamış deneme velinin cihazına hiç gönderilmez. Plan gönderilirken işaret, neden ve yarım kalan görev çıkarılır.
 4. Veli onayı ve aydınlatma metinlerini önce hukukçu onaylar.

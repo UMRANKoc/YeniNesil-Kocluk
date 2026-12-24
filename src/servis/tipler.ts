@@ -82,9 +82,311 @@ export interface BugunVerisi {
   tarih: string;
   yeniMesaj: boolean;
   gorusme?: { saat: string };
-  durum: 'hazir' | 'dinlenme' | 'programYok' | 'onayBekliyor';
+  /** baslangic: ilk programı daha gelmedi, başlangıç soruları açık. */
+  durum: 'hazir' | 'dinlenme' | 'programYok' | 'onayBekliyor' | 'baslangic';
   program?: Program;
+  /** Pazartesi: haftalık özet öğrenciye açıldı, velisi bu saatte görecek. */
+  ozetHazir?: string;
   isaretler: Isaretler;
+}
+
+/** Koçun listesindeki tek bir iş. Bir öğrencinin birden çok işi olabilir. */
+export interface KocSatiri {
+  id: string;
+  ogrenciId: string;
+  ad: string;
+  sinif: string;
+  /** once: güvenlik. sira: sıradaki işler. uzun: çoktandır konuşulmayan. bekleyen: soruldu, yanıt bekleniyor. */
+  grup: 'once' | 'sira' | 'uzun' | 'bekleyen';
+  neden: string;
+  sure?: string;
+  /** Kaç iş günüdür bekliyor. */
+  gun: number;
+  is:
+    | { tur: 'ara'; telefon: string }
+    | { tur: 'yanit'; mesaj: string; soz: string }
+    | { tur: 'soru'; dugme: string; hazir: string; test?: string }
+    | { tur: 'plan'; baslik: string; bilgi: string; secenekler: Secenek[]; yerine?: Secenek[]; konusunca?: string }
+    | { tur: 'incele'; secenekler: Secenek[] }
+    | { tur: 'onay'; yazilanAd: string; acilis: string }
+    /** Program sayfasında yapılır. */
+    | { tur: 'baslangic' };
+}
+
+export interface Secenek {
+  ad: string;
+  alt: string;
+  /** Seçilince listede yazacak sonuç. */
+  sonuc: string;
+  /** degistir: yerine görev seçtirir. konus: önce mesaj gider, iş açık kalır. */
+  ozel?: 'degistir' | 'konus';
+  /** konus için hazır mesaj. */
+  hazir?: string;
+}
+
+/** Koçun bir satırda verdiği karar. */
+export type KocIsareti =
+  | { is: 'mesaj'; mesaj: string }
+  | { is: 'secim'; secim: string; sonuc: string }
+  | { is: 'ulasilamadi'; saat: string }
+  | { is: 'not'; notlar: string[] }
+  | { is: 'gorustu' | 'konusuldu' | 'yarin' | 'yanitGerekmiyor' | 'testAc' | 'onayla' | 'reddet' | 'okundu' | 'gorusecek' };
+
+export interface KocVerisi {
+  tarih: string;
+  /** Listenin alındığı saat. */
+  saat: string;
+  /** Sunucu sıralar: güvenlik, bugün dolan söz, uzun bekleyen, öğrenciyi durduran iş, sessizlik. */
+  satirlar: KocSatiri[];
+  gorusmeler: { id: string; saat: string; ad: string; sinif: string; alt: string; dugme: 'not' | 'katil' }[];
+  /** Yalnız kimin yanıtladığı. Yanıtlar yoklamaOku ile, doğrulamadan sonra gelir. */
+  yoklamalar: { id: string; ogrenciId: string; ad: string; sinif: string; telefon: string }[];
+  toplu: { ad: string; alt: string }[];
+  topluEnEski: string;
+  /** "Uzun süredir konuşmadıkların"da bugün gösterilmeyenler. */
+  uzunKalan: number;
+  /** Mesajlar alınamadı, liste eksik olabilir. */
+  mesajlarEksik: boolean;
+  ayar: { enCokOgrenci: number };
+  isaretler: Record<string, KocIsareti>;
+}
+
+/** Her soru için geçen haftanın ve bu haftanın yanıtı, 1-10. */
+export interface YoklamaYaniti {
+  id: string;
+  yanitlar: { ad: string; once: number; simdi: number }[];
+}
+
+export interface Kitap {
+  id: string;
+  ders: string;
+  ad: string;
+  not: string;
+  /** Eski öğretim programına göre basılmış. */
+  eski?: boolean;
+}
+
+export interface GunSiniri {
+  ders: number;
+  okul: number;
+  haftasonu: number;
+}
+
+/** Öğrencinin başlangıç yanıtları. Her soru boş kalabilir, kalanı koçla tamamlanır. */
+export interface BaslangicYaniti {
+  sinif?: 'dogru' | 'yanlis';
+  okul?: 'okul' | 'acik';
+  dershane?: 'evet' | 'hayir' | 'belirsiz';
+  /** Pazartesi 0. */
+  dershaneGunleri: number[];
+  gunlerBelirsiz?: boolean;
+  /** Koçun girdiği günler değişmiş. Koç bakana dek eskisi geçerli. */
+  dershaneDegisti?: boolean;
+  kitap?: 'var' | 'yok' | 'sonra';
+  kitaplar: string[];
+  /** Listede olmayan, koçun onaylayacağı kitap adları. */
+  yeniKitaplar: string[];
+  /** Başladığı kitapların adları. */
+  baslanan: string[];
+  hatirlamiyor?: boolean;
+  gun?: 'uygun' | 'belirsiz';
+  /** Yalnız öğrencinin değiştirdiği günler. */
+  gunSayilari: Record<number, number>;
+  dinlenme?: number;
+}
+
+/** Koçun girdiği bilgiler ve sınırlar. Sınırlar panelden değişir. */
+export interface BaslangicProfili {
+  /** "8. sınıftasın, 2027 LGS'ye hazırlanıyorsun." */
+  cumle: string;
+  kisa: string;
+  /** Okul durumu yalnız 9-12. sınıfa sorulur. */
+  okulSor: boolean;
+  /** Koç dershane programını girdiyse ders günleri. */
+  dershaneGunleri?: number[];
+  /** Koç günleri girmedi ama gidip gitmediğini biliyor. */
+  dershaneyeGidiyor?: boolean;
+  sinir: { dershaneli: GunSiniri; dershanesiz: GunSiniri };
+  /** "10-25" */
+  gorevDakika: string;
+  kitaplar: Kitap[];
+}
+
+export interface BaslangicBilgisi {
+  profil: BaslangicProfili;
+  yanit: BaslangicYaniti;
+  /** Koça giden son hâl. */
+  gonderilen?: BaslangicYaniti;
+  /** Koçun baktığı gün, YYYY-AA-GG. */
+  bakildi?: string;
+  /** "Koçumla dolduracağım" dedi. */
+  kocla: boolean;
+  /** İlk program gönderildiyse haftasının pazartesisi. */
+  programBaslangici?: string;
+}
+
+/** Koçun yanıtlar için verdiği karar. */
+export type BaslangicKarari = 'sinifKalsin' | 'dershaneKalsin' | 'gidiyor' | 'gitmiyor' | 'bakildi';
+
+/** Haftalık programdaki tek görev. */
+export interface ProgramGorevi {
+  id: string;
+  /** Pazartesi 0, pazar 6. */
+  gun: number;
+  ders: string;
+  konu: string;
+  is: 'test' | 'video' | 'not' | 'ogren';
+  /** Testin veya kamptaki videonun sırası. */
+  no?: number;
+  soru?: number;
+  /** Koç azaltmadan önceki soru sayısı. */
+  tamSoru?: number;
+  /** "1-5. sorular" */
+  aralik?: string;
+  neden?: string;
+  /** Hangi günkü dershane dersinin tekrarı. Neden bundan yazılır. */
+  dersGunu?: number;
+  /** Önce bitmesi gereken görev: videonun testi videodan önce gelmez. */
+  once?: string;
+  /** Geçen haftadan yarım kalan iş. */
+  kalan?: boolean;
+  /** Koç elle koydu ya da değiştirdi, öneri yenilenince kalır. */
+  elle?: boolean;
+}
+
+export interface ProgramTaslagi {
+  gorevler: ProgramGorevi[];
+  dinlenme: number;
+  /** Bu hafta dershane olmayan ders günleri. */
+  derssiz: number[];
+  /** yogun: en çok 1 görev. yok: çalışamayacak. */
+  ozel: Record<number, 'yogun' | 'yok'>;
+  silinen: string[];
+  /** Yarım kalan işe ne olacağına karar verildi. */
+  kararVerildi: boolean;
+  /** Boşsa site kendisi yazar. */
+  gerekce: string;
+  gerekceEski: boolean;
+}
+
+export interface KonuBilgisi {
+  ad: string;
+  kitap: string;
+  siradakiTest: number;
+  soru: number;
+  siradakiVideo?: number;
+  /** Paragraf gibi, ders notu olmayan konu. */
+  notsuz?: boolean;
+}
+
+export interface ProgramBilgisi {
+  ogrenci: { id: string; ad: string; sinif: string };
+  /** Haftanın pazartesisi. */
+  hafta: string;
+  /** Bu günden öncesi geçti, görev konmaz. */
+  ilkGun: number;
+  durum: 'hazir' | 'sorularYanitsiz' | 'dersProgramiYok';
+  tatiller: number[];
+  dersler: Record<number, string[]>;
+  /** Günlük en çok görev. Panelden değişir, koç da aşamaz. */
+  sinir: GunSiniri;
+  /** Öğrencinin söylediği günlük görev sayıları. Sınırdan küçükse o geçerlidir. */
+  gunSayilari?: number[];
+  /** Öğrencinin seçtiği dinlenme günü. Yoksa pazar. */
+  dinlenme?: number;
+  /** Başlangıç yanıtları. bekliyor: koç bakmadan öneri açılmaz, ilk program gitmez. degisti: sonradan değişti, koç henüz bakmadı. */
+  baslangic?: { profil: BaslangicProfili; yanit: BaslangicYaniti; kararlar: BaslangicKarari[]; bekliyor: boolean; degisti: boolean };
+  son2Hafta: { verilen: number; yapilan: number };
+  son7GunEksiksiz: boolean;
+  /** Öğrenciye özel bilgi satırları. */
+  satirlar: string[];
+  haftaninKonusu: string;
+  /** Öneri sırasıyla. */
+  adaylar: ProgramGorevi[];
+  konular: Record<string, KonuBilgisi[]>;
+  bekleyen?: { gorev: ProgramGorevi; baslik: string; aciklama: string; bilgi: string };
+  taslak?: ProgramTaslagi;
+  /** Öğrencinin başladığı görevler kilitlidir. */
+  baslayan: string[];
+  /** zaman: ISO. Öğrenci bir göreve başlayınca gönderme geri alınamaz. */
+  gonderim?: { zaman: string; geriAlinir: boolean };
+  ayar: { enAzGorev: number; enAzKayit: number; baslangicOrani: number; notDakika: number; ogrenDakika: number; videoDakika: number };
+}
+
+export interface ProgramListesi {
+  hafta: string;
+  toplam: number;
+  kisiler: { id: string; ad: string; sinif: string; not: string }[];
+}
+
+export interface SinavDersi {
+  ad: string;
+  soru: number;
+  bolum: 'sozel' | 'sayisal';
+}
+
+export interface SinavSonucu {
+  id: string;
+  yayin: string;
+  /** YYYY-AA-GG */
+  tarih: string;
+  kapsam: 'tam' | 'sozel' | 'sayisal' | 'tek';
+  /** Ders başına yanlış ve boş. Çözülmeyen ders yazılmaz. */
+  dersler: Record<string, [yanlis: number, bos: number]>;
+  /** Veliye açıldıktan sonra yapılan düzeltmeler. */
+  izler?: { tarih: string; metin: string }[];
+  /** Açıldıktan sonra silindiği gün. */
+  silindi?: string;
+}
+
+export interface SinavBilgisi {
+  dersler: SinavDersi[];
+  /** Kaç yanlış 1 doğruyu götürür. */
+  goturme: number;
+  /** Bundan küçük net farkı belirgin sayılmaz. Panelden değişir. */
+  esik: number;
+  sinavlar: SinavSonucu[];
+}
+
+/** Haftası biten bir görev ne oldu. yarimDevir: yarım, kalanı devredildi. karar: koç henüz karar vermedi. */
+export type GorevSonu = 'yapildi' | 'sonucsuz' | 'yarim' | 'yarimDevir' | 'devir' | 'cikarildi' | 'karar' | 'mazeret';
+
+/** Yalnız gün, ders ve görev. İşaret, neden ve hangi görevin yarım kaldığı gönderilmez. */
+export interface PlanGunu {
+  /** Pazartesi 0. */
+  gun: number;
+  /** "Dershane: Matematik, Fen", "Resmî tatil" */
+  bilgi?: string;
+  isler: string[];
+}
+
+/** Velinin gördüğü her şey. Öğrenci de aynısını önizler. */
+export interface VeliBilgisi {
+  tarih: string;
+  /** Sunucudan alındığı an (ISO). */
+  alindi: string;
+  cocuk: { id: string; ad: string; sinif: string };
+  koc: string;
+  /** Velinin bütün çocukları. */
+  cocuklar: { id: string; ad: string }[];
+  /** Bugünkü görüşmeler, bütün çocukların. */
+  gorusmeler: { cocuk: string; ad: string; saat: string; konu: string }[];
+  /** Özetin pazartesi veliye açıldığı saat. */
+  ozetSaati: string;
+  /** Son açılan özet. Yoksa ilk hafta sürüyor. hafta: pazartesisi. */
+  biten?: { hafta: string; sonlar: Partial<Record<GorevSonu, number>>; /** Yalnız önizlemede: velisi daha görmedi. */ acilmadi?: boolean };
+  /** plan yoksa başlangıç soruları bitmedi. */
+  suren: { hafta: string; neden?: string; plan?: PlanGunu[]; gecGun?: number };
+  /** Gelecek haftanın programı gönderildiyse planı. */
+  gelecek?: { hafta: string; plan?: PlanGunu[] };
+  /** Koçun son açıklaması. metin yalnız bu özete yazdıysa gelir. */
+  aciklama?: { tarih: string; metin?: string };
+  aciklamaEnGec: string;
+  /** Yalnız veliye açılmış denemeler. Bekleyen deneme velinin cihazına hiç gönderilmez. */
+  sinav: SinavBilgisi;
+  konular?: { tarih: string; adlar: string[] };
+  /** Yalnız öğrenciye gider. acilis: ISO. */
+  bekleyen?: { sinav: SinavSonucu; acilis: string };
 }
 
 /** Sunucuya ulaşılamadı. Yazılanlar silinmeden yeniden denenir. */
@@ -113,4 +415,31 @@ export interface Servis {
   bugunuGetir(hesap: Hesap): Promise<BugunVerisi>;
   /** isaret null ise işaret geri alınır. */
   isaretGonder(hesap: Hesap, tarih: string, gorevId: string, isaret: Isaret | null): Promise<void>;
+
+  kocVerisi(hesap: Hesap): Promise<KocVerisi>;
+  kocIsaretGonder(hesap: Hesap, tarih: string, satirId: string, isaret: KocIsareti | null): Promise<void>;
+
+  /** Veli yalnız kendi çocuğunu, öğrenci yalnız kendini görür. cocuk boşsa ilki. */
+  veliOku(hesap: Hesap, cocuk?: string): Promise<VeliBilgisi>;
+  /** Öğrenci bekleyen denemesini velisine hemen açar. Geri alınamaz. */
+  denemePaylas(hesap: Hesap, sinavId: string): Promise<VeliBilgisi>;
+
+  baslangicOku(hesap: Hesap): Promise<BaslangicBilgisi>;
+  /** taslak: yalnız saklar. gonder: koça gider. kocla: koça "birlikte dolduralım" işi düşer. */
+  baslangicYaz(hesap: Hesap, yanit: BaslangicYaniti, is: 'taslak' | 'gonder' | 'kocla'): Promise<BaslangicBilgisi>;
+  /** Koçun kararı. Yanıtlar veliye hiçbir yoldan dönmez. */
+  baslangicKarar(hesap: Hesap, ogrenciId: string, karar: BaslangicKarari): Promise<ProgramBilgisi>;
+
+  programListesi(hesap: Hesap): Promise<ProgramListesi>;
+  programOku(hesap: Hesap, ogrenciId: string): Promise<ProgramBilgisi>;
+  /** Taslağı saklar. Gönderilmiş programda değişiklik öğrenciye hemen geçer. */
+  programKaydet(hesap: Hesap, ogrenciId: string, hafta: string, taslak: ProgramTaslagi): Promise<void>;
+  /** Sunucu sınırları ve karar bekleyen işi yeniden denetler. */
+  programGonder(hesap: Hesap, ogrenciId: string, hafta: string, taslak: ProgramTaslagi): Promise<ProgramBilgisi>;
+  programGeriCek(hesap: Hesap, ogrenciId: string, hafta: string): Promise<ProgramBilgisi>;
+
+  /** Parmak izi veya telefon şifresiyle, ekran başındakinin koç olduğunu doğrular. */
+  yenidenDogrula(hesap: Hesap): Promise<boolean>;
+  /** Sunucu yeni doğrulama arar ve kimin baktığını kaydeder. Yanıtlar cihaza yazılmaz. */
+  yoklamaOku(hesap: Hesap): Promise<YoklamaYaniti[]>;
 }

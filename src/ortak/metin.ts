@@ -38,3 +38,29 @@ export function iyelik(ad: string) {
   const ek = 'aıâ'.includes(unlu) ? 'ın' : 'oûu'.includes(unlu) ? 'un' : 'öü'.includes(unlu) ? 'ün' : 'in';
   return `${ad.trim()}'${s.endsWith(unlu) ? 'n' : ''}${ek}`;
 }
+
+/** "Elif Naz" → "Elif Naz'a", "Kerem" → "Kerem'e", "Ayşe" → "Ayşe'ye" */
+export function yonelme(ad: string) {
+  const s = kucuk(ad);
+  const unlu = [...s].filter((h) => 'aıeiouöüâîû'.includes(h)).at(-1) ?? 'e';
+  return `${ad.trim()}'${s.endsWith(unlu) ? 'y' : ''}${'aıouâû'.includes(unlu) ? 'a' : 'e'}`;
+}
+
+const SAYI_EKI = { on: ['', 'u', 'si', 'u', 'ı', 'si', 'ı', 'i', 'i', 'ı'], bir: ['', 'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u'] };
+/** 17 → "17'si", 13 → "13'ü", 20 → "20'si". 0-99 arası. */
+export const sayiIyelik = (n: number) => `${n}'${n === 0 ? 'ı' : n % 10 ? SAYI_EKI.bir[n % 10] : SAYI_EKI.on[n / 10]}`;
+
+/** "24 Aralık" → "24 Aralık'ta", "5 Eylül" → "5 Eylül'de" */
+export function bulunma(ad: string) {
+  const s = kucuk(ad);
+  const unlu = [...s].filter((h) => 'aıeiouöüâîû'.includes(h)).at(-1) ?? 'e';
+  return `${ad}'${'fstkçşhp'.includes(s.at(-1)!) ? 't' : 'd'}${'aıouâû'.includes(unlu) ? 'a' : 'e'}`;
+}
+
+/** "20.15" → "20.15'te", "09.00" → "09.00'da". Son okunan sayıya uyar. */
+export function saatte(saat: string) {
+  const [s, d] = saat.split('.').map(Number);
+  const n = d || s;
+  const ek = n === 0 ? 'da' : n % 10 ? ['', 'de', 'de', 'te', 'te', 'te', 'da', 'de', 'de', 'da'][n % 10] : ['', 'da', 'de', 'da', 'ta', 'de'][n / 10];
+  return `${saat}'${ek}`;
+}

@@ -16,3 +16,5 @@ export function useYol() {
 
 /** Geri tuşuyla önceki sayfaya (örneğin kullanılmış bağlantıya) dönülmez. */
 export const yerineGit = (yol: string) => location.replace('#/' + yol);
+
+export const git = (yol: string) => void (location.hash = '/' + yol);

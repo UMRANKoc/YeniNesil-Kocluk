@@ -9,17 +9,23 @@ export function Bag({ className = '', ...p }: ComponentProps<'button'>) {
   return <button type="button" {...p} className={'bag ' + className} />;
 }
 
-/** Birkaç saniye görünüp kaybolan kısa bilgi. */
+/** Birkaç saniye görünüp kaybolan kısa bilgi. Geri alınabilen işte "Geri al" da çıkar. */
 export function useBildirim() {
-  const [metin, setMetin] = useState('');
+  const [{ metin, geriAl }, setBilgi] = useState<{ metin: string; geriAl?: () => void }>({ metin: '' });
   const zaman = useRef(0);
   useEffect(() => () => clearTimeout(zaman.current), []);
-  const bildir = useCallback((m: string) => {
+  const bildir = useCallback((m: string, geri?: () => void) => {
     clearTimeout(zaman.current);
-    setMetin(m);
-    zaman.current = window.setTimeout(() => setMetin(''), 5000);
+    setBilgi({ metin: m, geriAl: geri });
+    zaman.current = window.setTimeout(() => setBilgi({ metin: '' }), geri ? 7000 : 5000);
   }, []);
-  return [<p role="status" className="bildirim" key="bildirim">{metin}</p>, bildir] as const;
+  const kutu = (
+    <p role="status" className="bildirim" key="bildirim">
+      {metin}
+      {geriAl && <Bag className="kucuk" onClick={() => { bildir(''); geriAl(); }}>Geri al</Bag>}
+    </p>
+  );
+  return [kutu, bildir] as const;
 }
 
 export interface Uyari {
@@ -74,13 +80,21 @@ export function useIslem(siz = false) {
 }
 
 /** Petrol mavisi başlıklı ekran. Uyarı çıkınca içerik en üste kayar ki görülsün. */
-export function Ekran({ adim, baslik, metin, uyari, sayim, bildirim, children }: {
+export function Ekran({ adim, baslik, metin, uyari, sayim, bildirim, geri, ilerleme, ust, dip, children }: {
   adim?: string;
   baslik: string;
   metin?: string;
   uyari?: Uyari | null;
   sayim?: string;
   bildirim?: ReactNode;
+  /** Verilirse site adının yerine "Geri" çıkar. */
+  geri?: () => void;
+  /** Kaçıncı soru, toplam kaç soru. */
+  ilerleme?: [number, number];
+  /** Başlığın altında, renkli alanda. */
+  ust?: ReactNode;
+  /** Hep görünen alt düğmeler. */
+  dip?: ReactNode;
   children?: ReactNode;
 }) {
   const h1 = useRef<HTMLHeadingElement>(null);
@@ -93,7 +107,8 @@ export function Ekran({ adim, baslik, metin, uyari, sayim, bildirim, children }:
     <div className="sayfa giris">
       <header>
         <div className="marka">
-          <span>
+          {geri && <Bag className="kucuk duz" onClick={geri}><span aria-hidden="true">‹ </span>Geri</Bag>}
+          <span hidden={!!geri}>
             <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none">
               <rect width="28" height="28" rx="8" fill="#fff" />
               <path d="M7.5 14.5l4.5 4.5 8.5-9.5" stroke="#0B5563" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -101,9 +116,12 @@ export function Ekran({ adim, baslik, metin, uyari, sayim, bildirim, children }:
             Yeni Nesil Koçluk
           </span>
           {adim && <span className="adim">{adim}</span>}
+          {ilerleme && <span className="adim" aria-label={`${ilerleme[1]} sorudan ${ilerleme[0]}. soru`}>{ilerleme.join(' / ')}</span>}
         </div>
+        {ilerleme && <progress aria-hidden="true" value={ilerleme[0]} max={ilerleme[1]} />}
         <h1 ref={h1} tabIndex={-1}>{baslik}</h1>
         {metin && <p>{metin}</p>}
+        {ust}
       </header>
       <main ref={ana}>
         {uyari && (
@@ -114,6 +132,7 @@ export function Ekran({ adim, baslik, metin, uyari, sayim, bildirim, children }:
         )}
         {children}
       </main>
+      {dip && <footer>{dip}</footer>}
       {bildirim}
     </div>
   );
