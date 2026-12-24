@@ -1,4 +1,4 @@
-import type { Gorev, Isaret, Isaretler, Program } from '../servis';
+import type { Gorev, Isaret, Isaretler } from '../servis';
 
 // Bugün ekranının kuralları. Görünümden ayrı durur ki tek başına sınanabilsin.
 
@@ -41,13 +41,13 @@ export function gunuOzetle(gorevler: Gorev[], isaretler: Isaretler, oneAlinan: s
 }
 
 /** "Telefonu bırakabilirsin" yalnız gerçekten iş kalmadıysa yazılır. */
-export function gunSonu(ozet: ReturnType<typeof gunuOzetle>, program: Program, gorusmeSaati?: string) {
+export function gunSonu(ozet: ReturnType<typeof gunuOzetle>, yoklama: boolean, gorusmeSaati?: string) {
   const is: string[] = [];
   if (!ozet.hepsiBitti) is.push('Kalanını koçun planlayacak.');
   const kalan: string[] = [];
   if (gorusmeSaati) kalan.push(`Bugün ${gorusmeSaati} için görüşmen var.`);
   if (ozet.eksikSonuc) kalan.push(`${ozet.eksikSonuc} testin sonucu eksik.`);
-  if (program.yoklama) kalan.push('4 soruluk yoklaman aşağıda.');
+  if (yoklama) kalan.push('4 soruluk yoklaman aşağıda.');
   return {
     baslik: !ozet.hepsiBitti ? 'Bugünü işaretledin.' : kalan.length ? 'Görevlerin bitti.' : 'Bugünlük bu kadar.',
     metin: [...is, ...kalan].join(' ') || 'Telefonu bırakabilirsin.',

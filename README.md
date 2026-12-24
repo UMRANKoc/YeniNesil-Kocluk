@@ -17,6 +17,7 @@ LGS ve YKS öğrencileri için koçluk sitesinin ilk hâli. Önce telefon için 
 - Koçun karneleri: sınıfın dosyasını yükleme, belirsiz karneleri çözme, kazanımı konuya bağlama, geri alma, itiraz
 - Mesajlar: öğrenci, veli ve koç kutuları; her mesajda kesin yanıt saati, konuşma isteği, 10 saniye Vazgeç, şablon ve duyuru
 - Randevu ve görüşme: öğrenci, veli ve koç; saat seçme ve değiştirme, koçun daveti, katılma vakti, yedek bağlantı, görüşme notu, tatilde kalan görüşmeleri taşıma
+- Haftalık yoklama: öğrencinin dört sorusu, koçun okuması ve izni, veliye açıklaması; yanıtlar cihaza yazılmaz
 - Velinin haftalık özeti ve Denemeler; öğrenci aynı ekranı “Velim ne görüyor?” ile önizler
 - İnternet yokken işaretleme; bağlanınca kendiliğinden gönderme
 
@@ -49,6 +50,7 @@ Giriş ekranının altındaki **Örnek hesaplar** (`#/deneme`) bütün hâlleri 
 | `src/sinav` | Denemelerim ve koçun Karneler ekranı; 3 konu ve veli saati `mantik.ts`, karne okuma ve eşleştirme `karne.ts` |
 | `src/mesaj` | Mesajlar; yanıt ve arama sözü, sıra, düzeltme ve şablon kuralları `mantik.ts`, kutunun ortak hâli `MesajSaglayici.tsx` |
 | `src/randevu` | Görüşme, Randevu ve Randevular ekranları; katılma vakti, boş yer, tatil ve doluluk kuralları `mantik.ts` |
+| `src/yoklama` | Haftalık yoklama; kartın çıktığı ve kalktığı gün, koçun okuma sırası `mantik.ts` |
 | `src/veli` | Velinin haftalık özeti ve Denemeler; cümleler `mantik.ts`, net ve eğilim `src/ortak/net.ts` |
 | `src/servis` | Sunucuyla konuşan tek kapı |
 | `src/ortak` | Oturum, depo, gönderilmeyi bekleyenler (`kuyruk.ts`), metin ve ortak parçalar |
@@ -58,7 +60,7 @@ Giriş ekranının altındaki **Örnek hesaplar** (`#/deneme`) bütün hâlleri 
 
 1. `src/servis/tipler.ts` içindeki `Servis` arayüzünü uygulayan yeni bir dosya yazılır.
 2. `src/servis/index.ts` onu kullanır ve `DENEME` `false` yapılır. Ekranlar değişmez.
-3. Şunlar tarayıcıda değil **sunucuda** denetlenmelidir: hesap türü, deneme sayısı ve bekleme, şifre kuralı, bağlantının 72 saat ve tek kullanım sınırı, veli onayı, oturum süresi, kimin hangi veriyi gördüğü, yoklama yanıtı açılmadan önceki doğrulama ve kimin baktığının kaydı, başlangıç yanıtlarının veliye kapalı olması, haftalık programın günlük sınırları, karar bekleyen iş ve başlanan görevlerin değişmemesi.
+3. Şunlar tarayıcıda değil **sunucuda** denetlenmelidir: hesap türü, deneme sayısı ve bekleme, şifre kuralı, bağlantının 72 saat ve tek kullanım sınırı, veli onayı, oturum süresi, kimin hangi veriyi gördüğü, yoklama yanıtı açılmadan önceki doğrulama ve kimin baktığının kaydı, yoklama yanıtının veliye hiç gönderilmemesi, okunan yanıtın değişmemesi, koçun izninde görüşmelerin iptali, başlangıç yanıtlarının veliye kapalı olması, haftalık programın günlük sınırları, karar bekleyen iş ve başlanan görevlerin değişmemesi.
    Velisine açılmamış deneme velinin cihazına hiç gönderilmez. Plan gönderilirken işaret, neden ve yarım kalan görev çıkarılır.
    Koçun baktığı sonucu öğrenci değiştiremez; onaysız ve yedek kitaptan test ödev verilmez. Excel dosyası sunucuda okunur, sayfa ve soru metni saklanmaz.
    Karne PDF'inin yazısı sunucuda çıkarılır ve `src/sinav/karne.ts` kurallarıyla okunur; bu adım henüz yok, deneme sürümü hazır yazı kullanır. TC kimlik no ve sıralama kaydedilmez. Öğrencinin dosyası kaydedince, en geç 24 saatte; koçunki iş bitince, en geç 7 günde silinmelidir. Eşleşmeyi ve sayıları sunucu yeniden denetler. Hukukçu onaylamadan gerçek karne yüklenmez.

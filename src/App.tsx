@@ -46,7 +46,7 @@ function Ekranlar({ yol, oturum }: { yol: string; oturum: Oturum }) {
   if (oturum.rol === 'ogrenci' && kitaplarim) return <Kitaplarim key={oturum.kullaniciAdi} oturum={oturum} sayfa={kitaplarim[1]} />;
   const denemelerim = /^denemelerim(?:\/([\w-]+)(?:\/(\w+))?)?$/.exec(yol);
   if (oturum.rol === 'ogrenci' && denemelerim) return <Denemelerim key={oturum.kullaniciAdi} oturum={oturum} sayfa={denemelerim[1]} alt={denemelerim[2]} />;
-  if (oturum.rol === 'ogrenci') return <Bugun key={oturum.kullaniciAdi} oturum={oturum} />;
+  if (oturum.rol === 'ogrenci') return <Bugun key={oturum.kullaniciAdi} oturum={oturum} yoklamada={yol === 'yoklama'} />;
   const ogrenci = /^program\/([\w.-]+)$/.exec(yol)?.[1];
   if (oturum.rol === 'koc' && ogrenci) return <Program key={ogrenci} oturum={oturum} ogrenci={ogrenci} />;
   if (oturum.rol === 'koc' && yol === 'program') return <ProgramListesi oturum={oturum} />;

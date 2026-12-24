@@ -1,4 +1,5 @@
 import { isGunuSonra, sonrakiGunAdi, uzunTarih } from '../ortak/tarih';
+import { SORULAR } from '../yoklama/mantik';
 import type { KocSatiri, KocVerisi, RandevuYeri, Secenek, YoklamaYaniti } from './tipler';
 
 // Bütün adlar ve numaralar uydurmadır. Şube yazan öğrenci dershanelidir.
@@ -49,16 +50,16 @@ export const TOPLU: KocVerisi['toplu'] = [
   { ad: '1 kitap onayı', alt: 'Öğrenci ekledi' },
 ];
 
-const HAM: [string, string, string, number[]][] = [
-  ['toprak', 'Toprak', '12. sınıf', [7, 6, 5, 5, 6, 7, 6, 6]],
-  ['derya', 'Derya', '8. sınıf', [8, 7, 3, 4, 7, 6, 7, 7]],
-  ['selin', 'Selin', '8/A', [6, 5, 4, 6, 6, 6, 5, 5]],
-  ['ege', 'Ege', '8/C', [7, 8, 4, 4, 5, 6, 6, 6]],
-  ['ruzgar', 'Rüzgâr', '8/D', [8, 8, 2, 3, 8, 7, 7, 8]],
-  ['doruk', 'Doruk', '12. sınıf', [6, 6, 6, 5, 7, 7, 5, 6]],
+const HAM: [string, string, string, string, number[]][] = [
+  ['toprak', 'Toprak', '12. sınıf', '08.40', [7, 6, 5, 5, 6, 7, 6, 6]],
+  ['derya', 'Derya', '8. sınıf', '09.05', [8, 7, 3, 4, 7, 6, 7, 7]],
+  ['doruk', 'Doruk', '12. sınıf', '10.15', [6, 6, 6, 5, 7, 7, 5, 6]],
+  ['selin', 'Selin', '8/A', '08.55', [6, 5, 4, 6, 6, 6, 5, 5]],
+  ['ege', 'Ege', '8/C', '09.30', [7, 8, 4, 4, 5, 6, 6, 6]],
+  ['ruzgar', 'Rüzgâr', '8/D', '10.50', [8, 8, 2, 3, 8, 7, 7, 8]],
 ];
-export const YOKLAMALAR: KocVerisi['yoklamalar'] = HAM.map(([id, ad, sinif]) => ({ id: 'yoklama-' + id, ogrenciId: id, ad, sinif, telefon: TELEFON }));
-export const YOKLAMA_YANITLARI: YoklamaYaniti[] = HAM.map(([id, , , n]) => ({
-  id: 'yoklama-' + id,
-  yanitlar: ['Uyku', 'Stres', 'Odak', 'Motivasyon'].map((ad, i) => ({ ad, once: n[i * 2], simdi: n[i * 2 + 1] })),
-}));
+const saatAn = (saat: string) => Number(saat.replace('.', ''));
+export const yanitKur = (id: string, once: (number | null)[], simdi: (number | null)[]): YoklamaYaniti => ({ id, yanitlar: SORULAR.map(({ ad }, i) => ({ ad, once: once[i] ?? null, simdi: simdi[i] ?? null })) });
+/** an yalnız sıralama içindir. */
+export const YOKLAMALAR = HAM.map(([id, ad, sinif, saat]) => ({ id: 'yoklama-' + id, ogrenciId: id, ad, sinif, telefon: TELEFON, gelis: (id === 'derya' ? 'değiştirildi, ' : '') + 'bugün ' + saat, an: saatAn(saat) }));
+export const YOKLAMA_YANITLARI: YoklamaYaniti[] = HAM.map(([id, , , , n]) => yanitKur('yoklama-' + id, [0, 2, 4, 6].map((i) => n[i]), [1, 3, 5, 7].map((i) => n[i])));

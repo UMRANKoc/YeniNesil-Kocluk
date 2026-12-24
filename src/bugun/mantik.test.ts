@@ -36,14 +36,14 @@ describe('günün sırası', () => {
 describe('gün sonu', () => {
   const bitti = { m: { durum: 'yapildi', yanlis: 2, bos: 1 }, f: { durum: 'yapildi' } } as const;
   it('iş kalmadıysa telefonu bıraktırır', () => {
-    expect(gunSonu(ozet(elif, bitti), elif)).toEqual({ baslik: 'Bugünlük bu kadar.', metin: 'Telefonu bırakabilirsin.' });
+    expect(gunSonu(ozet(elif, bitti), false)).toEqual({ baslik: 'Bugünlük bu kadar.', metin: 'Telefonu bırakabilirsin.' });
   });
   it('görüşme veya eksik sonuç varken bıraktırmaz', () => {
-    expect(gunSonu(ozet(elif, bitti), elif, '19.30').metin).toContain('19.30');
-    expect(gunSonu(ozet(elif, { ...bitti, m: { durum: 'yapildi' } }), elif).metin).toBe('1 testin sonucu eksik.');
+    expect(gunSonu(ozet(elif, bitti), false, '19.30').metin).toContain('19.30');
+    expect(gunSonu(ozet(elif, { ...bitti, m: { durum: 'yapildi' } }), false).metin).toBe('1 testin sonucu eksik.');
   });
   it('yarım iş koça kalır', () => {
-    expect(gunSonu(ozet(elif, { ...bitti, m: { durum: 'yarim', kac: 7 } }), elif)).toEqual({ baslik: 'Bugünü işaretledin.', metin: 'Kalanını koçun planlayacak.' });
+    expect(gunSonu(ozet(elif, { ...bitti, m: { durum: 'yarim', kac: 7 } }), false)).toEqual({ baslik: 'Bugünü işaretledin.', metin: 'Kalanını koçun planlayacak.' });
   });
 });
 

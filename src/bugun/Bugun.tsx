@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Baslangic } from '../baslangic/Baslangic';
 import { Cikis } from '../ortak/Cikis';
 import { useMesajlar } from '../mesaj/MesajSaglayici';
-import { oturumDeposu, oturumKapat, type Oturum } from '../ortak/oturum';
+import { YoklamaEkrani, YoklamaKarti } from '../yoklama/Yoklama';
+import { useYoklama } from '../yoklama/useYoklama';
+import { oturumKapat, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, Ekran, Kutu, useBildirim } from '../ortak/parcalar';
 import { saatte } from '../ortak/metin';
 import { bugunTarihi, uzunTarih } from '../ortak/tarih';
@@ -35,14 +37,18 @@ const RANDEVU_HABERI = {
   olmadi: ['Görüşemediniz', 'Yeni bir saatte buluşalım.', 'Saat seç'],
 };
 
-export function Bugun({ oturum }: { oturum: Oturum }) {
+/** yoklamada: dört soru açık. Aynı bileşende durur ki gönderilmemiş yanıt kaybolmasın. */
+export function Bugun({ oturum, yoklamada }: { oturum: Oturum; yoklamada?: boolean }) {
   const b = useGunluk(oturum, KAYNAK);
   const [bildirim, bildir] = useBildirim();
   const { veri } = b;
   const mesajlar = useMesajlar();
+  const yoklama = useYoklama(oturum, veri, b.yenile);
 
   if (b.hal === 'hazir' && veri?.durum === 'baslangic') return <Baslangic oturum={oturum} />;
   if (b.hal === 'hazir' && veri?.durum === 'onayBekliyor') return <OnayBekliyor oturum={oturum} yenile={b.yenile} />;
+
+  if (yoklamada && veri && yoklama.durum && yoklama.durum !== 'okundu' && !veri.kocIzinli) return <YoklamaEkrani defter={yoklama} bildir={bildir} bildirim={bildirim} />;
 
   const bilgi = b.hal === 'hata' ? 'hata' : b.hal === 'hazir' && (veri?.durum === 'dinlenme' || veri?.durum === 'programYok') ? veri.durum : null;
   const program = b.hal === 'hazir' && veri?.durum === 'hazir' ? veri.program : undefined;
@@ -107,7 +113,9 @@ export function Bugun({ oturum }: { oturum: Oturum }) {
           </>
         )}
 
-        {program && <Gorevler oturum={oturum} veri={veri!} program={program} isaretler={b.isaretler} gonderilmedi={b.gonderilmedi} cevrimdisi={b.cevrimdisi} isaretle={b.isaretle} bildir={bildir} />}
+        {program && <Gorevler yoklama={!veri!.kocIzinli && yoklama.durum === 'acik' && !yoklama.sonra} veri={veri!} program={program} isaretler={b.isaretler} gonderilmedi={b.gonderilmedi} cevrimdisi={b.cevrimdisi} isaretle={b.isaretle} bildir={bildir} />}
+
+        {b.hal === 'hazir' && veri && <YoklamaKarti defter={yoklama} veri={veri} bildir={bildir} />}
 
         <div className="dip-baglar">
           <Bag className="kucuk duz" onClick={() => git('gorusme')}>Görüşmelerim</Bag>
@@ -124,8 +132,9 @@ export function Bugun({ oturum }: { oturum: Oturum }) {
 
 type Acik = { tur: 'sonuc' | 'video' | 'olmadi'; gorev: Gorev; sonradan: boolean };
 
-function Gorevler({ oturum, veri, program, isaretler, gonderilmedi, cevrimdisi, isaretle, bildir }: {
-  oturum: Oturum;
+function Gorevler({ yoklama, veri, program, isaretler, gonderilmedi, cevrimdisi, isaretle, bildir }: {
+  /** Yanıtlanmamış yoklama kartı aşağıda. */
+  yoklama: boolean;
   veri: BugunVerisi;
   program: Program;
   isaretler: Isaretler;
@@ -137,11 +146,10 @@ function Gorevler({ oturum, veri, program, isaretler, gonderilmedi, cevrimdisi, 
   const [one, setOne] = useState<string | null>(null);
   const [acik, setAcik] = useState<Acik | null>(null);
   const [videoAcildi, setVideoAcildi] = useState(false);
-  const [yoklama, setYoklama] = useState(() => program.yoklama && oturumDeposu(oturum).oku('yoklama-kapali') !== veri.tarih);
 
   const ozet = gunuOzetle(program.gorevler, isaretler, one);
   const { simdi: g } = ozet;
-  const son = gunSonu(ozet, { ...program, yoklama }, veri.gorusme?.saat);
+  const son = gunSonu(ozet, yoklama, veri.gorusme?.saat);
   const video = g?.tur === 'video';
 
   function bitirdim(gorev: Gorev) {
@@ -232,17 +240,6 @@ function Gorevler({ oturum, veri, program, isaretler, gonderilmedi, cevrimdisi, 
               </div>
             );
           })}
-        </section>
-      )}
-
-      {yoklama && (
-        <section className="yoklama">
-          <strong>Haftan nasıl gidiyor?</strong>
-          <span className="soluk">Uyku, stres, odak, motivasyon. Yanıtlarını koçun görür.</span>
-          <div>
-            <Bag className="kucuk" onClick={() => bildir('4 soruluk yoklama henüz hazır değil.')}>4 soruyu yanıtla</Bag>
-            <Bag className="kucuk duz" onClick={() => { setYoklama(false); oturumDeposu(oturum).yaz('yoklama-kapali', veri.tarih); }}>Şimdi değil</Bag>
-          </div>
         </section>
       )}
 

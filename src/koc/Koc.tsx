@@ -9,14 +9,14 @@ import { servis, type KocIsareti, type KocSatiri, type KocVerisi } from '../serv
 import { KocDuzeni } from './KocDuzeni';
 import { useKilit } from './Kilit';
 import { kalanYazisi, listeyiKur, satirDurumu, type Is, type Ogrenci } from './mantik';
-import { IsPenceresi, NotPenceresi, YoklamaPenceresi } from './Pencereler';
+import { IsPenceresi, IzinPenceresi, NotPenceresi, YoklamaPenceresi } from './Pencereler';
 
 const KAYNAK: Kaynak<KocVerisi, KocIsareti> = { getir: servis.kocVerisi, gonder: servis.kocIsaretGonder };
 
 const DUGME = { ara: 'Ara', yanit: 'Yanıtla', plan: 'Kalanı planla', incele: 'Birlikte incele', onay: 'Bu öğrencim mi?', baslangic: 'Aç', karne: 'Karneye bak' };
 const dugmeAdi = ({ satir, durum }: Is) => (durum.bekliyor ? 'Düzenle' : satir.is.tur === 'soru' ? satir.is.dugme : DUGME[satir.is.tur]);
 
-type Acik = { tur: 'is'; satir: KocSatiri } | { tur: 'not'; id: string } | { tur: 'yoklama' };
+type Acik = { tur: 'is'; satir: KocSatiri } | { tur: 'not'; id: string } | { tur: 'yoklama' } | { tur: 'izin' };
 
 export function Koc({ oturum }: { oturum: Oturum }) {
   const g = useGunluk(oturum, KAYNAK);
@@ -55,6 +55,24 @@ export function Koc({ oturum }: { oturum: Oturum }) {
     const kapat = () => setAcik(null);
     const ortak = { kapat, bildir, bildirim };
     if (acik.tur === 'yoklama') return <YoklamaPenceresi {...ortak} hesap={oturum} yoklamalar={veri.yoklamalar} isaretler={g.isaretler} isaretle={g.isaretle} />;
+    if (acik.tur === 'izin') {
+      const l = listeyiKur(veri, g.isaretler, g.gonderilmedi, sonrakiGun);
+      return (
+        <IzinPenceresi
+          {...ortak}
+          gorusmeler={veri.gorusmeler.filter((x) => x.saat > saatYaz())}
+          okunmamis={l.okunmamis}
+          bekleyen={l.once.map((o) => o.ad)}
+          sorumlu={veri.sorumlu}
+          bak={() => (l.once.length ? kapat() : setAcik({ tur: 'yoklama' }))}
+          baslat={async (izin) => {
+            await servis.izinYaz(oturum, izin);
+            void g.yenile();
+            bildir(veri.sorumlu && (l.once.length || l.okunmamis) ? `İzin başladı. ${veri.sorumlu} haber aldı.` : 'İzin başladı.');
+          }}
+        />
+      );
+    }
     if (acik.tur === 'not') {
       const x = veri.gorusmeler.find((o) => o.id === acik.id)!;
       const i = g.isaretler[x.id];
@@ -121,6 +139,8 @@ export function Koc({ oturum }: { oturum: Oturum }) {
         else if (a.tur === 'is' && a.satir.is.tur === 'karne') git('karneler');
         else if (a.tur === 'is' && a.satir.is.tur === 'yanit') git('mesajlar/' + a.satir.is.yazisma);
         else setAcik(a);
+      }} izniKaldir={() => {
+        servis.izinYaz(oturum, null).then(() => { void g.yenile(); bildir('İzin kaldırıldı. İptal edilen görüşmeler geri gelmez.'); }, () => bildir('Şu an yapılamadı. Biraz sonra yeniden dene.'));
       }} bildir={bildir} />}
 
       <Cikis oturum={oturum} />
@@ -128,12 +148,13 @@ export function Koc({ oturum }: { oturum: Oturum }) {
   );
 }
 
-function Liste({ veri, g, taslak, sonrakiGun, ac, bildir }: {
+function Liste({ veri, g, taslak, sonrakiGun, ac, izniKaldir, bildir }: {
   veri: KocVerisi;
   g: ReturnType<typeof useGunluk<KocIsareti, KocVerisi>>;
   taslak: Record<string, string | undefined>;
   sonrakiGun: string;
   ac: (a: Acik) => void;
+  izniKaldir: () => void;
   bildir: (m: string) => void;
 }) {
   const [hepsi, setHepsi] = useState(false);
@@ -217,12 +238,17 @@ function Liste({ veri, g, taslak, sonrakiGun, ac, bildir }: {
         </section>
       )}
 
-      {veri.yoklamalar.length > 0 && (
+      {veri.yoklamalar.length === 0 ? <div className="serit"><span><strong>Haftalık yoklama</strong><small>Yeni yanıt yok.</small></span></div> : (
         <div className="serit">
-          <strong>{l.okunmamis ? `${l.okunmamis} yeni yoklama yanıtı` : `Bugün okunan yoklama: ${veri.yoklamalar.length}`}</strong>
+          <span><strong>{l.okunmamis ? `${l.okunmamis} yeni yoklama yanıtı` : 'Hepsini okudun'}</strong>{l.okunmamis > 0 && l.okunmamis < veri.yoklamalar.length && <small>{veri.yoklamalar.length - l.okunmamis} yanıt okundu</small>}</span>
           <Bag className="kucuk" onClick={() => ac({ tur: 'yoklama' })}>{l.okunmamis ? 'Oku' : 'Yeniden oku'}</Bag>
         </div>
       )}
+
+      <div className="serit sakin">
+        <span>{veri.izin && <strong>{veri.izin === 'bugun' ? 'Bugün' : 'Bu hafta'} izinlisin</strong>}<small>{veri.izin ? 'Yoklama kartları kapandı. Öğrenciler izinli olduğunu görüyor.' : 'Yanıtları okuyamayacağın gün yoklama açılmaz.'}</small></span>
+        <Bag className="kucuk" onClick={() => (g.cevrimdisi ? bildir('Bunun için internet gerekiyor.') : veri.izin ? izniKaldir() : ac({ tur: 'izin' }))}>{veri.izin ? 'İzni kaldır' : 'İzinliyim'}</Bag>
+      </div>
 
       <section className="liste">
         <h2>Uzun süredir konuşmadıkların</h2>
