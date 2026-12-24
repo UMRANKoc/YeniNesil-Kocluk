@@ -13,6 +13,9 @@ union all select 'yeni', id from public.deneme where ogrenci_id = test.k('elif')
 insert into public.konu (ders_id, program, sinif, ad, onaylayan, onay_at) values
   (test.n('mat'), '2018', '8', 'Üslü İfadeler', 'Örnek Öğretmen', now()), (test.n('mat'), '2018', '8', 'Veri Analizi', 'Örnek Öğretmen', now()),
   (test.n('tur'), '2018', '8', 'Fiilimsiler', 'Örnek Öğretmen', now());
+-- Alt konunun adı da cümlede geçse üst konu seçilir.
+insert into public.konu (ders_id, ust_id, program, sinif, ad, onaylayan, onay_at)
+select ders_id, id, '2018', '8', 'Temel kurallar', 'Örnek Öğretmen', now() from public.konu where ad = 'Üslü İfadeler';
 insert into test.not_ select ad, id from public.konu where ad in ('Üslü İfadeler', 'Veri Analizi', 'Fiilimsiler', 'Onaysız konu');
 
 -- Sunucunun okuduğu karne. Matematik: yanlış/boş verilir, net 20 soru ve 3 yanlışa göre hesaplanır.

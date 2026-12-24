@@ -153,7 +153,7 @@ create table public.deneme_kazanimi (
 );
 create index on public.deneme_kazanimi (kazanim_id);
 
--- Kazanımı bulur, yoksa açar. Cümlede o dersin tek bir konusunun adı geçiyorsa kendisi bağlar.
+-- Kazanımı bulur, yoksa açar. Cümlede o dersin tek bir üst konusunun adı geçiyorsa kendisi bağlar.
 create function gizli.kazanim_bul(p_yayin text, p_ders uuid, p_cumle text, p_program text) returns uuid
 language plpgsql security definer set search_path = ''
 as $$
@@ -162,7 +162,7 @@ declare
   v_konu uuid;
 begin
   select (array_agg(k.id))[1] into v_konu from public.konu k
-  where k.ders_id = p_ders and k.program = p_program and k.onay_at is not null
+  where k.ders_id = p_ders and k.program = p_program and k.onay_at is not null and k.ust_id is null
     and position(gizli.sade(k.ad) in gizli.sade(p_cumle)) > 0
   having count(*) = 1;
   insert into public.kazanim (yayin, ders_id, cumle, konu_id) values (p_yayin, p_ders, p_cumle, v_konu)
