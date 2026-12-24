@@ -141,7 +141,7 @@ export function IsPenceresi(p: IsPenceresiProps) {
     );
 
   if (is.tur === 'baglanti') return <BaglantiIsi {...p} is={is} cerceve={cerceve} alt={alt(!is.yenilendi)} />;
-  if (is.tur === 'ilkHafta' || is.tur === 'karne' || is.tur === 'yanit') return null;
+  if (is.tur === 'ilkHafta' || is.tur === 'karne' || is.tur === 'kamp' || is.tur === 'yanit') return null;
 
   const incele = is.tur === 'incele';
   const yerine = adim === 'yerine';

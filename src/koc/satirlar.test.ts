@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import type { KocSatiri, Yazisma } from '../servis';
-import { isGunuFarki, kocSatirlari, type BekleyenIs, type Kayit, type KocKaynagi, type KocOgrencisi } from './satirlar';
+import { ornekKamplar, KAMP_AYARI, KAMP_OGRENCILERI } from '../servis/denemeKamp';
+import { isGunuFarki, kampSatirlari, kocSatirlari, type BekleyenIs, type Kayit, type KocKaynagi, type KocOgrencisi } from './satirlar';
 
 // 24 Aralık 2026 perşembe, 11.00
 const BUGUN = '2026-12-24';
@@ -83,4 +84,11 @@ it('çoktandır konuşulmayanlardan günde iki kişi', () => {
 it('onay bekleyen öğrencinin başka işi yazmaz', () => {
   const l = kur(kaynak({ isler: [is('a')] }, { onayli: false, acildi_at: '2026-12-24T09:15:00+03:00' })).satirlar;
   expect(l).toMatchObject([{ id: 'onay-elif', sure: 'Bugün 09.15', is: { yazilanAd: 'Elif Naz Nalbant' } }]);
+});
+
+it('en geç tarihini aşan kamp düşer, yeni tarih onaylanınca kalkar', () => {
+  const kamplar = ornekKamplar('2026-12-28');
+  const satir = (enGec: string) => kampSatirlari({ alindi: '', tarih: BUGUN, ayar: KAMP_AYARI, kayitli: [], ogrenciler: KAMP_OGRENCILERI.map((o) => ({ ...o, ilkHafta: '2026-12-28' })), kamplar: kamplar.map((k) => (k.id === 'kerem' ? { ...k, enGec } : k)) }).filter((s) => s.id === 'kamp-kerem');
+  expect(satir('2027-04-06')).toEqual([]);
+  expect(satir('2027-03-25')[0]).toMatchObject({ ad: 'Kerem', neden: expect.stringContaining('Kampı 7 gün kaydı'), is: { tur: 'kamp', kamp: 'kerem' } });
 });

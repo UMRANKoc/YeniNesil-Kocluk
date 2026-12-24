@@ -26,3 +26,12 @@ create function auth.jwt() returns jsonb language sql stable
 as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
 create function auth.uid() returns uuid language sql stable
 as $$ select nullif(auth.jwt() ->> 'sub', '')::uuid $$;
+
+-- Kasa ve dışarı istek: giden istek tabloya yazılır.
+create schema vault authorization postgres;
+create schema net authorization postgres;
+create table vault.decrypted_secrets (name text, decrypted_secret text);
+create table net.giden (url text, body jsonb, headers jsonb);
+create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int) returns bigint language sql as $$ insert into net.giden values (url, body, headers) returning 1::bigint $$;
+alter table vault.decrypted_secrets owner to postgres;
+alter table net.giden owner to postgres;

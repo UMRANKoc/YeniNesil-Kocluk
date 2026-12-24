@@ -397,6 +397,7 @@ begin
   perform sunucu.karne_dosyasi_silindi(f) from sunucu.silinecek_karne_dosyalari() f;
   perform sunucu.silinen_denemeleri_temizle();
   perform gizli.sabit_uret();
+  perform sunucu.ozetleri_dondur();
   delete from gizli.deneme_notu_bakildi where an < now() - interval '60 days';
 end $$;
 

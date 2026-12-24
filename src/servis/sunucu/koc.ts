@@ -1,9 +1,10 @@
-import { isGunuFarki, kocSatirlari, mesajSatirlari, type KocKaynagi, type KocOgrencisi } from '../../koc/satirlar';
+import { isGunuFarki, kampSatirlari, kocSatirlari, mesajSatirlari, type KocKaynagi, type KocOgrencisi } from '../../koc/satirlar';
 import { bugunTarihi, saatYaz } from '../../ortak/tarih';
 import { kocunGorusmeleri } from '../../randevu/mantik';
 import { KuralHatasi, UlasilamadiHatasi, type KocIsareti, type KocSatiri, type KocVerisi, type Servis } from '../tipler';
 import { al, vt } from './baglanti';
 import { nedenAdi } from './bugun';
+import { kampVerisi } from './kamp';
 import { mesajlariOku } from './mesaj';
 import { sinifAdi, type OgrenciSatiri } from './ortak';
 import { kisininRandevulari } from './randevu';
@@ -22,7 +23,7 @@ let satirlar = new Map<string, KocSatiri>();
 async function kocVerisi(): Promise<KocVerisi> {
   const tarih = bugunTarihi();
   const simdi = Date.now();
-  const [k, r, izin, m, tatiller, sorumlu] = await Promise.all([
+  const [k, r, izin, m, tatiller, sorumlu, kamplar] = await Promise.all([
     al<Gelen>(vt.rpc('koc_listem')),
     kisininRandevulari(),
     kocunIzni(),
@@ -33,6 +34,7 @@ async function kocVerisi(): Promise<KocVerisi> {
     }),
     al<{ gun: string }[]>(vt.from('tatil').select('gun').order('gun')),
     al<string | null>(vt.rpc('kurum_sorumlusu')),
+    kampVerisi(),
   ]);
   const yoklamalar = await gelenYoklamalar(r.ayar, r.randevular);
   const kapali = m?.ayar.tatiller ?? tatiller.map((t) => t.gun);
@@ -48,6 +50,7 @@ async function kocVerisi(): Promise<KocVerisi> {
     m?.yazismalar ?? [],
     tarih,
     simdi,
+    kampSatirlari(kamplar),
   );
   satirlar = new Map(l.satirlar.map((s) => [s.id, s]));
   const { toplu: t } = k;

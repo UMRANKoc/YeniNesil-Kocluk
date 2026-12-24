@@ -19,7 +19,7 @@ import { guncelle, ornekRandevular, RANDEVU_AYARI, randevuUygula, randevuVer, ty
 import { baslangic, bugunkuGorusme, kocunGorusmeleri, randevuHaberi } from '../randevu/mantik';
 import { kartAcik, okumaSirasi, tercihGunu } from '../yoklama/mantik';
 import { mesajUygula } from '../mesaj/mantik';
-import { HAFTA_ISI, mesajSatirlari } from '../koc/satirlar';
+import { HAFTA_ISI, kampSatirlari, mesajSatirlari } from '../koc/satirlar';
 import { aramaIsle, aramaIste, baglantiIste, degistirmedim, istemedim, sifreYenilendi, YEDEK_BOY, YEDEK_HARF, yedekYaz, yeniGuven, type Guven } from '../giris/guvenlik';
 import { yonetimOrnegi } from './denemeYonetim';
 import { acikPaketler, donusGunu, formEksigi, geriAl, iletisim, kayitEkle, kodGerekir, KuralHatasi, ogretmenOnayi, yonet } from '../yonetim/mantik';
@@ -1011,6 +1011,7 @@ export const denemeServisi: Servis = {
     // İlk programını bekleyen öğrencinin daha ödevi yoktur.
     liste = liste.filter((s) => s.is.tur !== 'plan' || !d.hafta[s.ogrenciId]?.ilkKez);
     liste.splice(liste.findIndex((s) => s.id === 'mert'), 0, ...baglantiIstekleri(), ...haftaIsleri(isaretler));
+    liste.splice(liste.findIndex((s) => s.id === 'mert'), 0, ...kampSatirlari(kampKurVerisi()));
     // İtiraz edilen karne öğrencide de velide de bekler.
     for (const n of denemeNotlari())
       if (n.itiraz)
