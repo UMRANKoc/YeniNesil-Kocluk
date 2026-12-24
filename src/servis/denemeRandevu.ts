@@ -1,7 +1,7 @@
 import { bugunTarihi, gunEkle, haftaninGunu } from '../ortak/tarih';
-import { baslangic, cakisir, dakika, davetGecti, hakVar, onunde, saatten, sirala, surer, yerAcilir, yerId } from '../randevu/mantik';
+import { baslangic, cakisir, dakika, davetGecti, hakVar, isGunleri, onunde, saatten, sirala, surer, yaklasanTatil, yerAcilir, yerId } from '../randevu/mantik';
 import { MESAJ_AYARI } from './denemeMesaj';
-import type { BugunVerisi, Hesap, Randevu, RandevuAdayi, RandevuAyari, RandevuIsi, RandevuVerisi, RandevuYeri } from './tipler';
+import type { Hesap, Randevu, RandevuAdayi, RandevuAyari, RandevuIsi, RandevuVerisi, RandevuYeri } from './tipler';
 
 // Bütün adlar ve saatler uydurmadır.
 
@@ -31,17 +31,9 @@ const ADAYLAR: RandevuAdayi[] = [
 const DERSLER: Record<string, { gun: number; bas: string; bit: string }[]> = { 'elif.n27': [{ gun: 1, bas: '17.00', bit: '20.00' }] };
 
 const TATILLER = MESAJ_AYARI.tatiller;
-/** Bugünden sonraki ilk n iş günü. */
-export function isGunleri(tarih: string, n: number) {
-  const l: string[] = [];
-  for (let t = gunEkle(tarih, 1); l.length < n; t = gunEkle(t, 1)) if (haftaninGunu(t) < 5 && !TATILLER.includes(t)) l.push(t);
-  return l;
-}
-const yaklasanTatil = (tarih: string) => TATILLER.find((t) => t > tarih && t <= gunEkle(tarih, 14) && haftaninGunu(t) < 5);
-
 export function ornekRandevular(simdi: number, hal: RandevuHali = 'normal'): RandevuKaydi {
   const gun = bugunTarihi(new Date(simdi));
-  const g = isGunleri(gun, 9);
+  const g = isGunleri(gun, 9, TATILLER);
   const yer = (tarih: string, kime: RandevuYeri['kime'], ...saatler: string[]) => saatler.map((saat): RandevuYeri => ({ id: yerId(tarih, saat), tarih, saat, kime }));
   const yerler = [
     ...yer(g[0], 'koc', '12.30'),
@@ -84,7 +76,7 @@ export function ornekRandevular(simdi: number, hal: RandevuHali = 'normal'): Ran
   if (hal === 'degisti') randevular.push(veli(g[1], '18.10', { onceki: { tarih: g[3], saat: '18.30', durum: 'var' }, yeni: true, veliYanit: 'degisti' }));
   if (hal === 'veliiptal') randevular.push(veli(g[1], '18.10', { durum: 'kocIptal', katilan: 'veli' }));
 
-  const tatil = yaklasanTatil(gun);
+  const tatil = yaklasanTatil(gun, TATILLER);
   if (tatil)
     [['yagmur', 'Yağmur', '8. sınıf'], ['derya', 'Derya', '8. sınıf'], ['toprak', 'Toprak', '12. sınıf'], ['ozgur', 'Özgür', '12. sınıf'], ['nehir', 'Nehir', '8/B'], ['doruk', 'Doruk', '12. sınıf']].forEach(([id, ad, sinif], i) =>
       randevular.push({ id: 'tatil-' + id, ...kisi(id, ad, sinif), tarih: tatil, saat: saatten(dakika('15.10') + i * 20), tur: 'sabit', durum: 'var' }));
@@ -224,19 +216,6 @@ export function randevuUygula(eski: RandevuKaydi, is: RandevuIsi, hesap: Hesap, 
   }
 }
 
-/** Bugün ekranlarının baktığı: kişinin bugünkü, daha bitmemiş görüşmesi. */
-export const bugunkuGorusme = (k: RandevuKaydi, ogrenciId: string, simdi: number) => {
-  const r = sirala(k.randevular).find((x) => x.ogrenciId === ogrenciId && x.tarih === k.gun && x.katilan !== 'veli' && x.durum === 'var' && onunde(RANDEVU_AYARI, x, simdi));
-  return r && { saat: r.saat, goruntulu: r.goruntulu };
-};
-export function randevuHaberi(k: RandevuKaydi, ogrenciId: string, simdi: number): BugunVerisi['randevuHaberi'] {
-  const l = k.randevular.filter((r) => r.ogrenciId === ogrenciId && r.tarih >= k.gun && (!r.bildirim || r.bildirim <= simdi));
-  if (l.some((r) => r.durum === 'davet')) return 'davet';
-  if (l.some((r) => r.durum === 'kocIptal' && r.tur !== 'veli')) return 'iptal';
-  if (l.some((r) => r.durum === 'olmadi' && r.tur !== 'veli')) return 'olmadi';
-  return l.some((r) => r.tur === 'veli' && r.katilan === 'birlikte' && r.durum === 'var' && !r.veliYanit) ? 'veli' : undefined;
-}
-
 /** O gün kullanılan bütün saatler: görüşmeler ve boş yerler. */
 export const gununDolulari = (k: Pick<RandevuKaydi, 'randevular' | 'yerler' | 'dolu'>, tarih: string) =>
   [...k.randevular.filter(surer), ...k.yerler, ...k.dolu].filter((x) => x.tarih === tarih).map((x) => x.saat);
@@ -247,7 +226,7 @@ export function randevuVer(k: RandevuKaydi, { rol, kullaniciAdi }: Hesap, simdi:
   const ilerde = sirala(k.yerler.filter((y) => baslangic(y) > simdi));
   if (rol === 'koc') {
     const davetli = new Set(k.randevular.filter((r) => r.tur === 'koc' && onunde(RANDEVU_AYARI, r, simdi)).map((r) => r.ogrenciId));
-    return { ...ortak, randevular: k.randevular.map((r) => ({ ...r, telefon })), yerler: ilerde, gunler: isGunleri(k.gun, 5), dolu: k.dolu, tatil: yaklasanTatil(k.gun), adaylar: ADAYLAR.filter((a) => !davetli.has(a.id)) };
+    return { ...ortak, randevular: k.randevular.map((r) => ({ ...r, telefon })), yerler: ilerde, gunler: isGunleri(k.gun, 5, TATILLER), dolu: k.dolu, tatil: yaklasanTatil(k.gun, TATILLER), adaylar: ADAYLAR.filter((a) => !davetli.has(a.id)) };
   }
   const eskisi = (r: Randevu): Randevu => (r.bildirim && r.bildirim > simdi && r.onceki ? { ...r, ...r.onceki, onceki: undefined, yeni: false } : r);
   const bekliyor = k.bekleyen.includes(kullaniciAdi);

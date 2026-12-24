@@ -1,10 +1,13 @@
-import { bugunTarihi, gunEkle, haftaninGunu, saatYaz } from '../../ortak/tarih';
+import { bugunTarihi, gunEkle, haftaninGunu } from '../../ortak/tarih';
+import { bugunkuGorusme } from '../../randevu/mantik';
 import { acilisAni, veliyeAcik, veliyeGiden } from '../../sinav/mantik';
 import { dersDers } from '../../veli/mantik';
 import { KuralHatasi, type Hesap, type PlanDersi, type Servis, type VeliBilgisi } from '../tipler';
 import { al, vt } from './baglanti';
 import { OGRENCI, sinifAdi, type OgrenciSatiri } from './ortak';
+import { kisininRandevulari } from './randevu';
 import { sablonOku, sinavlariOku } from './sinav';
+import { kocunIzni } from './yoklama';
 
 /** Özet pazartesi veliye bu saatte açılır; saati veritabanı uygular. */
 const OZET_SAATI = '18.00';
@@ -46,7 +49,7 @@ async function veliOku(hesap: Hesap, cocuk?: string): Promise<VeliBilgisi> {
   const buHafta = gunEkle(tarih, -haftaninGunu(tarih));
   const onizleme = hesap.rol === 'ogrenci';
   // Veliye çocukları, öğrenciye kendisi gelir.
-  const cocuklar = await al<(OgrenciSatiri & { koc: { ad: string; soyad: string | null } | null })[]>(vt.from('ogrenci').select(OGRENCI + ', koc:hesap!ogrenci_koc_id_fkey(ad, soyad)').order('id'));
+  const cocuklar = await al<(OgrenciSatiri & { koc_id: string; koc: { ad: string; soyad: string | null } | null })[]>(vt.from('ogrenci').select(OGRENCI + ', koc_id, koc:hesap!ogrenci_koc_id_fkey(ad, soyad)').order('id'));
   const o = cocuklar.find((x) => x.id === cocuk) ?? cocuklar[0];
   if (!o) throw new KuralHatasi('Hesabına bağlı öğrenci yok');
   const ozetAl = async (h: string) => (await al<OzetSatiri[]>(vt.rpc('veli_haftalik_ozet', { p_ogrenci: o.id, p_hafta: h })))[0] as OzetSatiri | undefined;
@@ -55,13 +58,14 @@ async function veliOku(hesap: Hesap, cocuk?: string): Promise<VeliBilgisi> {
   const gelecek = gunEkle(buHafta, 7);
   // Koç araya program göndermediği hafta girebilir, son açılan özet biraz geride kalır.
   const gecen = [1, 2, 3, 4, 5].map((n) => gunEkle(buHafta, -7 * n));
-  const [suren, sonraki, gecmis, [aciklama], randevular, s] = await Promise.all([
+  const [suren, sonraki, gecmis, [aciklama], r, s, izin] = await Promise.all([
     ozetAl(buHafta),
     ozetAl(gelecek),
     Promise.all(gecen.map(ozetAl)),
     al<{ govde: string; yazildi_at: string }[]>(vt.from('koc_aciklamasi').select('govde, yazildi_at').eq('ogrenci_id', o.id).order('yazildi_at', { ascending: false }).limit(1)),
-    al<{ ogrenci_id: string; baslangic: string }[]>(vt.from('randevu').select('ogrenci_id, baslangic').eq('durum', 'planli').gte('baslangic', new Date().toISOString()).lt('baslangic', `${gunEkle(tarih, 1)}T00:00:00+03:00`).order('baslangic')),
+    kisininRandevulari(),
     sablonOku(o.id),
+    kocunIzni(o.koc_id),
   ]);
   const [plan, gelecekPlan, sinavlar] = await Promise.all([suren && planAl(buHafta), sonraki && planAl(gelecek), sinavlariOku(o.id, s, !onizleme)]);
 
@@ -84,9 +88,10 @@ async function veliOku(hesap: Hesap, cocuk?: string): Promise<VeliBilgisi> {
     cocuk: { id: o.id, ad: o.hesap.ad, sinif: sinifAdi(o) },
     koc: [o.koc?.ad, o.koc?.soyad].filter(Boolean).join(' '),
     cocuklar: cocuklar.map((x) => ({ id: x.id, ad: x.hesap.ad })),
-    gorusmeler: randevular.flatMap((r) => {
-      const c = cocuklar.find((x) => x.id === r.ogrenci_id);
-      return c ? [{ cocuk: c.id, ad: c.hesap.ad, saat: saatYaz(new Date(r.baslangic)) }] : [];
+    kocIzinli: izin?.sure,
+    gorusmeler: cocuklar.flatMap((c) => {
+      const g = bugunkuGorusme(r.ayar, r.randevular, c.id, an);
+      return g ? [{ cocuk: c.id, ad: c.hesap.ad, saat: g.saat }] : [];
     }),
     ozetSaati: OZET_SAATI,
     biten: son && {

@@ -1,7 +1,17 @@
 import { defineConfig } from 'vitest/config';
+import { BaseSequencer, type TestSpecification } from 'vitest/node';
+
+/** Dosyalar aynı sunucuyu kullanır: hep numara sırasıyla koşar. */
+class Sirayla extends BaseSequencer {
+  async sort(l: TestSpecification[]) {
+    return [...l].sort((x, y) => x.moduleId.localeCompare(y.moduleId));
+  }
+}
+
 
 export default defineConfig({
   test: {
+    sequence: { sequencer: Sirayla },
     include: ['supabase/test/sunucu/*.test.ts'],
     fileParallelism: false,
     testTimeout: 20_000,

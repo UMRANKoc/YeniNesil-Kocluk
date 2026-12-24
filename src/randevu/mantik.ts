@@ -1,4 +1,4 @@
-import type { Randevu, RandevuAyari, RandevuVerisi, RandevuYeri } from '../servis';
+import type { BugunVerisi, Randevu, RandevuAyari, RandevuVerisi, RandevuYeri } from '../servis';
 import { bugunTarihi, gunEkle, haftaninGunu, uzunTarih } from '../ortak/tarih';
 
 const DK = 60_000;
@@ -102,4 +102,29 @@ export function doluluk({ gunler = [], dolu = [], randevular, yerler }: RandevuV
     return { ad: t === 'sabit' ? 'Sabit görüşmeler' : TUR_ADI[t], dolu: n, hepsi: n + yerler.filter((y) => y.kime === t && gun.includes(y.tarih)).length };
   });
   return { bas: gun[0], son: gun.at(-1)!, satirlar, dolu: turler.length, hepsi: satirlar.reduce((n, s) => n + s.hepsi, 0) };
+}
+
+/** Bugünden sonraki ilk n iş günü. */
+export function isGunleri(tarih: string, n: number, tatiller: string[]) {
+  const l: string[] = [];
+  for (let t = gunEkle(tarih, 1); l.length < n; t = gunEkle(t, 1)) if (haftaninGunu(t) < 5 && !tatiller.includes(t)) l.push(t);
+  return l;
+}
+/** İki hafta içinde hafta içine denk gelen ilk tatil. */
+export const yaklasanTatil = (tarih: string, tatiller: string[]) => tatiller.find((t) => t > tarih && t <= gunEkle(tarih, 14) && haftaninGunu(t) < 5);
+
+/** Bugün ekranlarının baktığı: kişinin bugünkü, daha bitmemiş görüşmesi. */
+export function bugunkuGorusme(a: RandevuAyari, l: Randevu[], ogrenciId: string, simdi: number) {
+  const gun = bugunTarihi(new Date(simdi));
+  const r = sirala(l).find((x) => x.ogrenciId === ogrenciId && x.tarih === gun && x.katilan !== 'veli' && x.durum === 'var' && onunde(a, x, simdi));
+  return r && { saat: r.saat, goruntulu: r.goruntulu };
+}
+/** Öğrencinin görüşme ekranında bakması gereken şey. */
+export function randevuHaberi(hepsi: Randevu[], ogrenciId: string, simdi: number): BugunVerisi['randevuHaberi'] {
+  const gun = bugunTarihi(new Date(simdi));
+  const l = hepsi.filter((r) => r.ogrenciId === ogrenciId && r.tarih >= gun && (!r.bildirim || r.bildirim <= simdi));
+  if (l.some((r) => r.durum === 'davet')) return 'davet';
+  if (l.some((r) => r.durum === 'kocIptal' && r.tur !== 'veli')) return 'iptal';
+  if (l.some((r) => r.durum === 'olmadi' && r.tur !== 'veli')) return 'olmadi';
+  return l.some((r) => r.tur === 'veli' && r.katilan === 'birlikte' && r.durum === 'var' && !r.veliYanit) ? 'veli' : undefined;
 }

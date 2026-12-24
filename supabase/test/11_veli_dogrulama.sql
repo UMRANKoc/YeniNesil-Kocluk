@@ -50,9 +50,9 @@ select test.satir('kısıtlıyken onaylar görünür', 'select 1 from public.riz
 select test.satir('kısıtlıyken yazışma kapalı', 'select 1 from public.yazisma', 0);
 select test.satir('kısıtlıyken mesajlar kapalı', 'select 1 from public.mesaj', 0);
 select test.satir('kısıtlıyken duyurular kapalı', 'select 1 from public.duyuru', 0);
-select test.satir('kısıtlıyken randevular kapalı', 'select 1 from public.randevu', 0);
+select test.satir('kısıtlıyken randevular kapalı', $$select jsonb_array_elements(public.randevularim() -> 'randevular')$$, 0);
 select test.yetkisiz('kısıtlıyken yazışma açılmaz', $$select public.yazisma_ac(test.k('elif'))$$);
-select test.yetkisiz('kısıtlıyken randevu alınmaz', $$select public.randevu_al((select id from public.uygun_saat limit 1), test.k('elif'))$$);
+select test.yetkisiz('kısıtlıyken randevu alınmaz', $$select public.randevu_yap(jsonb_build_object('tur', 'al', 'cocuk', test.k('elif')))$$);
 select test.yetkisiz('kısıtlıyken yeni onay verilmez', $$select public.riza_ver(test.k('elif'), (select id from public.metin where tur = 'yoklama'))$$);
 select test.yetkisiz('kısıtlıyken veri silme istenmez', $$insert into public.veri_talebi (ogrenci_id, tur) values (test.k('elif'), 'silme')$$);
 select test.yetkisiz('kısıtlıyken veri indirme istenmez', $$insert into public.veri_talebi (ogrenci_id, tur) values (test.k('elif'), 'indirme')$$);

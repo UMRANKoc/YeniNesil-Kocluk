@@ -15,8 +15,6 @@ union all select 'eski_deneme', id from public.deneme where ogrenci_id = test.k(
 union all select 'yoklama', id from public.yoklama where ogrenci_id = test.k('elif') and id not in (select yoklama_id from public.yoklama_karari)
 union all select 'kutu_ogrenci', id from public.yazisma where ogrenci_id = test.k('elif') and veli_id is null
 union all select 'kutu_murat', id from public.yazisma where ogrenci_id = test.k('elif') and veli_id = test.k('murat')
-union all select 'saat', min(id::text)::uuid from public.uygun_saat where koc_id = test.k('deniz')
-union all select 'saat_mine', min(id::text)::uuid from public.uygun_saat where koc_id = test.k('mine')
 union all select 'metin', id from public.metin where tur = 'yoklama'
 union all select 'ders', d.id from public.ders d where sinav = 'LGS' and ad = 'Matematik'
 union all select 'sablon', id from public.sinav_sablonu where ad = 'LGS 2027';
@@ -33,7 +31,6 @@ select test.satir('veli bekleyen denemenin netini görmez', $$select 1 from publ
 select test.deger('açılmış denemenin neti doğru', $$select net::text from public.deneme_neti where deneme_id = test.n('eski_deneme')$$, '13.00');
 select test.deger('veli 3 saati dolmamış açıklamayı görmez', 'select string_agg(govde, '','') from public.koc_aciklamasi', 'Eski açıklama');
 select test.satir('veli öğrencinin koçla yazışmasını ve öbür velininkini görmez', 'select 1 from public.mesaj', 1);
-select test.satir('veli yalnız kendi görüşmesini görür', 'select 1 from public.randevu', 1);
 select test.satir('veli öğrencinin kullanıcı adını görmez', $$select 1 from public.giris_bilgisi where hesap_id <> test.k('sevgi')$$, 0);
 select test.deger('veli geçen haftanın sayılarını görür', $$select concat_ws('/', planlanan, yapilan, sonucu_girilmedi, yarim, devredilen, cikarilan, mazeretli, islenmeyen, bekleyen) from public.veli_haftalik_ozet(test.k('elif'), test.hafta(-1)) where acildi$$,
   case when now() >= (test.hafta(0) + time '18:00') at time zone 'Europe/Istanbul' then '3/0/1/0/0/0/0/0/2' end);
@@ -43,7 +40,7 @@ select test.satir('veli süren haftanın planını görür', $$select 1 from pub
 select test.satir('veli taslak planı görmez', $$select 1 from public.veli_haftalik_plan(test.k('elif'), test.hafta(1))$$, 0);
 select test.satir('veli başka çocuğun özetini açamaz', $$select 1 from public.veli_haftalik_ozet(test.k('kerem'), test.hafta(-1))$$, 0);
 select test.satir('veli başka çocuğun planını açamaz', $$select 1 from public.veli_haftalik_plan(test.k('kerem'), test.hafta(0))$$, 0);
-select test.ret('veli yoklama okuyamaz', $$select * from public.yoklama_oku(test.n('yoklama'))$$);
+select test.ret('veli yoklama okuyamaz', $$select * from public.yoklama_oku(array[test.n('yoklama')])$$);
 select test.ret('veli denemeyi erken açamaz', $$update public.deneme set veliye_acik_at = now()$$);
 select test.ret('veli bekleyen denemeyi paylaşımla açamaz', $$select 1 / (select count(*) from public.deneme where id = test.n('yeni_deneme'))::int from (select public.deneme_paylas(test.n('yeni_deneme'))) x where exists (select 1 from public.deneme where id = test.n('yeni_deneme'))$$);
 select test.ret('veli öğrencinin kutusuna yazamaz', $$insert into public.mesaj (yazisma_id, govde) values (test.n('kutu_ogrenci'), 'x')$$);
@@ -51,10 +48,6 @@ select test.ret('veli öbür velinin kutusuna yazamaz', $$insert into public.mes
 select test.ret('veli başkası adına yazamaz', $$insert into public.mesaj (yazisma_id, gonderen_id, govde) select id, test.k('deniz'), 'x' from public.yazisma$$);
 select test.olur('veli koça yazar', $$insert into public.mesaj (yazisma_id, govde) select id, 'Merhaba' from public.yazisma$$);
 select test.ret('veli başka çocuk için kutu açamaz', $$select public.yazisma_ac(test.k('kerem'))$$);
-select test.ret('veli başka çocuk için randevu alamaz', $$select public.randevu_al(test.n('saat'), test.k('kerem'))$$);
-select test.ret('veli başka koçun saatini alamaz', $$select public.randevu_al(test.n('saat_mine'), test.k('elif'))$$);
-select test.olur('veli randevu alır', $$select public.randevu_al(test.n('saat'), test.k('elif'))$$);
-select test.ret('dolu saat ikinci kez alınamaz', $$select public.randevu_al(test.n('saat'), test.k('elif'))$$);
 select test.ret('veli başkasının iznini geri alamaz', $$select public.riza_geri_al(test.k('kerem'), 'hesap_acma')$$);
 select test.ol('sema');
 select test.satir('18 yaşını doldurmuş öğrenci izin vermeden veli görmez', 'select 1 from public.ogrenci', 0);
@@ -69,7 +62,6 @@ select test.ol('elif');
 select test.satir('öğrenci taslak programı görmez', $$select 1 from public.haftalik_program where id = test.n('taslak')$$, 0);
 select test.satir('öğrenci taslak görevi görmez', $$select 1 from public.gorev where program_id = test.n('taslak')$$, 0);
 select test.satir('öğrenci veli yazışmasını görmez', 'select 1 from public.yazisma', 1);
-select test.satir('öğrenci veli görüşmesini görmez', 'select 1 from public.randevu', 1);
 select test.satir('öğrenci onaysız konuyu görmez', $$select 1 from public.konu where onay_at is null$$, 0);
 select test.satir('öğrenci başkasının kampını görmez', 'select 1 from public.kamp', 1);
 select test.olur('öğrenci kendi görevini işaretler', $$insert into public.gorev_isareti (gorev_id, ogrenci_id, durum, yanlis, bos) values (test.n('gorev'), test.k('elif'), 'yapildi', 2, 1)$$);
@@ -98,7 +90,7 @@ select test.olur('öğrenci deneme girer', $$select public.deneme_kaydet(test.k(
 select test.ret('öğrenci başkasına deneme giremez', $$select public.deneme_kaydet(test.k('kerem'), test.n('sablon'), 'x', gizli.bugun(), jsonb_build_array(jsonb_build_object('ders_id', test.n('ders'), 'dogru', 10, 'yanlis', 5, 'bos', 5)))$$);
 select test.ret('soru sayısı tutmayan deneme girilemez', $$select public.deneme_kaydet(test.k('elif'), test.n('sablon'), 'x', gizli.bugun(), jsonb_build_array(jsonb_build_object('ders_id', test.n('ders'), 'dogru', 10, 'yanlis', 5, 'bos', 6)))$$);
 select test.ret('öğrenci koçun baktığını yazamaz', $$update public.baslangic_yaniti set koc_bakti_at = now()$$);
-select test.olur('izin varken yoklama gider', $$insert into public.yoklama (ogrenci_id, hafta_basi, uyku, stres, odak, motivasyon) values (test.k('elif'), test.hafta(0), 1, 2, 3, 4)$$);
+select test.olur('izin varken yoklama gider', $$select public.yoklama_yaz(1, 2, 3, 4)$$);
 select test.olur('öğrenci yeni denemesini veliyle paylaşır', $$select public.deneme_paylas(test.n('yeni_deneme'))$$);
 select test.olur('öğrenci velinin ekranını önizler', $$select 1 from public.veli_haftalik_plan(test.k('elif'), test.hafta(0))$$);
 select test.ol('sevgi');
@@ -106,10 +98,10 @@ select test.satir('paylaşılan deneme veliye açılır', $$select 1 from public
 select test.satir('24 saati dolmayan üçüncü deneme görünmez', $$select 1 from public.deneme where ad = 'Üçüncü deneme'$$, 0);
 select test.olur('veli yoklama iznini geri alır', $$select public.riza_geri_al(test.k('elif'), 'yoklama')$$);
 select test.ol('elif');
-select test.ret('izin yokken yoklama gitmez', $$insert into public.yoklama (ogrenci_id, hafta_basi, uyku, stres, odak, motivasyon) values (test.k('elif'), test.hafta(1), 1, 2, 3, 4)$$);
+select test.ret('izin yokken yoklama gitmez', $$select public.yoklama_yaz(1, 2, 3, 4)$$);
 
 select test.ol('deniz');
-select test.yetkisiz('izin geri alınınca koç eski yanıtı da okuyamaz', $$select * from public.yoklama_oku(test.n('yoklama'))$$);
+select test.yetkisiz('izin geri alınınca koç eski yanıtı da okuyamaz', $$select * from public.yoklama_oku(array[test.n('yoklama')])$$);
 select test.satir('... listede de görmez', $$select 1 from public.yoklama_bekleyen() where ogrenci_id = test.k('elif')$$, 0);
 select test.ol('sevgi');
 select test.olur('veli izni yeniden verir', $$select public.riza_ver(test.k('elif'), test.n('metin'))$$);
@@ -122,9 +114,9 @@ select test.ol('yonetici', 'aal1');
 select test.satir('ikinci adımı geçmeyen yönetici hiçbir hesabı görmez', 'select 1 from public.hesap', 0);
 select test.ol('deniz');
 select test.ret('koç yoklamayı kayıtsız okuyamaz', $$select * from public.yoklama$$);
-select test.olur('koç yoklamayı kayda geçerek okur', $$select * from public.yoklama_oku(test.n('yoklama'))$$);
+select test.olur('koç yoklamayı kayda geçerek okur', $$select * from public.yoklama_oku(array[test.n('yoklama')])$$);
 select test.ol('mine');
-select test.ret('başka koç yoklamayı okuyamaz', $$select * from public.yoklama_oku(test.n('yoklama'))$$);
+select test.ret('başka koç yoklamayı okuyamaz', $$select * from public.yoklama_oku(array[test.n('yoklama')])$$);
 select test.ret('başka koç hesap kapatamaz', $$select public.hesap_kapat(test.k('elif'))$$);
 select test.ret('başka koç veli hesabını kapatamaz', $$select public.hesap_kapat(test.k('sevgi'))$$);
 select test.ret('başka koç veliyi kendi öğrencisine bağlayamaz', $$select public.veli_bagla(test.k('sevgi'), test.k('toprak'))$$);
@@ -164,7 +156,7 @@ select test.ret('üçüncü kez devredilemez', $$select public.gorev_devret(test
 -- ---------------------------------------------------------------- yönetici
 select test.ol('yonetici');
 select test.satir('yönetici yoklamaya bakışı görür', $$select 1 from public.yoklama_goruntuleme where yoklama_id = test.n('yoklama')$$, 1);
-select test.ret('yönetici yoklama yanıtını okuyamaz', $$select * from public.yoklama_oku(test.n('yoklama'))$$);
+select test.ret('yönetici yoklama yanıtını okuyamaz', $$select * from public.yoklama_oku(array[test.n('yoklama')])$$);
 select test.satir('koçun yaptıkları kayda geçti', $$select 1 from public.islem_kaydi where yapan_id = test.k('deniz') and tablo = 'gorev_isareti' and 'kontrol_at' = any (alanlar)$$, 1);
 select test.ret('işlem kaydı silinemez', $$delete from public.islem_kaydi$$);
 select test.ret('işlem kaydı değiştirilemez', $$update public.islem_kaydi set yapan_id = null$$);

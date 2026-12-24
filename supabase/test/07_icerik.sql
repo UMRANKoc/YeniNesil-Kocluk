@@ -40,10 +40,7 @@ select test.ol('mine');  select test.icerik_yazamaz('mine');
 select test.olur('koç kitap ekler', $$insert into public.kitap (ders_id, ad, yayinevi, basim_yili, sinif, program) select id, 'Yeni kitap', 'Örnek', 2026, '8', '2018' from public.ders limit 1$$);
 select test.olur('koç kendi kitabını düzeltir', $$update public.kitap set ad = 'Düzeltilmiş' where ad = 'Yeni kitap'$$);
 select test.yetkisiz('koç kitabı başkasının üstüne yazamaz', $$update public.kitap set ekleyen_id = test.k('deniz') where ad = 'Düzeltilmiş'$$);
-select test.olur('koç saat açar', $$insert into public.uygun_saat (baslangic, bitis) values (now() + interval '9 days', now() + interval '10 days')$$);
-select test.yetkisiz('koç başkasının saatini açamaz', $$insert into public.uygun_saat (koc_id, baslangic, bitis) values (test.k('deniz'), now() + interval '9 days', now() + interval '10 days')$$);
 select test.ol('elif');
-select test.yetkisiz('öğrenci saat açamaz', $$insert into public.uygun_saat (baslangic, bitis) values (now() + interval '9 days', now() + interval '10 days')$$);
 select test.olur('öğrenci çözülmemiş yazdığı dersi sonradan ekler', $$insert into public.deneme_ders select d.id, d.ogrenci_id, x.id, 20, 0, 0 from public.deneme d, public.ders x where d.ad = 'Eski deneme' and x.sinav = 'LGS' and x.ad = 'Türkçe'$$);
 select test.satir('öğrenci taslak sınavı görmez', 'select 1 from public.sinav_sablonu where not yayinda', 0);
 select test.satir('öğrenci taslak metni görmez', 'select 1 from public.metin where yayin_at is null', 0);
@@ -69,10 +66,10 @@ select test.ret('öğrencinin koçu veli olamaz', $$update public.ogrenci set ko
 select test.ret('öğrenci veli yerine bağlanamaz', $$insert into public.veli_ogrenci (veli_id, ogrenci_id) values (test.k('kerem'), test.k('elif'))$$);
 select test.ol('deniz');
 select test.ret('görev haftanın dışında olamaz', $$insert into public.gorev (program_id, ogrenci_id, gun, tur, ders_id, baslik, sure_dk, neden) select program_id, ogrenci_id, gun + 30, tur, ders_id, baslik, sure_dk, neden from public.gorev limit 1$$);
-select test.ol('kerem');
-select public.randevu_al(id, test.k('kerem')) is not null as x from public.uygun_saat order by baslangic limit 1;
 select test.sahne();
-select test.satir('alınan saat dolu', 'select 1 from public.uygun_saat where dolu', 1);
+update public.randevu r set uygun_saat_id = u.id from public.uygun_saat u where r.ogrenci_id = test.k('kerem') and r.tur = 'sabit' and u.koc_id = r.koc_id and u.baslangic < now() + interval '2 days 1 hour';
+update public.uygun_saat set dolu = true where id in (select uygun_saat_id from public.randevu);
+select test.satir('dolu saat var', 'select 1 from public.uygun_saat where dolu', 1);
 delete from auth.users where id = test.k('kerem');
 select test.satir('öğrenci silinince saat boşalır', 'select 1 from public.uygun_saat where dolu', 0);
 
@@ -96,7 +93,7 @@ select test.degismez('öğrenci gördüğünü değiştiremez: ' || t, format('u
 from (values ('ogrenci_gunu', 'secim'), ('hafta_yaniti', 'yanit'), ('dershane_dersi', 'sira'), ('konu_takvimi', 'hafta_basi'), ('ogrenci_kamp', 'hiz'),
   ('ogrenci_kitap', 'durum'), ('haftalik_program', 'aciklama'), ('gorev', 'sira'),
   ('deneme', 'ad'), ('konusma_istegi', 'kapandi_at'), ('veri_talebi', 'sonuclandi_at'), ('koc_aciklamasi', 'govde'),
-  ('yazisma', 'yanit_gerekmiyor_at'), ('randevu', 'baglanti'), ('ogrenci', 'hedef'), ('hesap', 'ad')) x (t, s);
+  ('yazisma', 'yanit_gerekmiyor_at'), ('ogrenci', 'hedef'), ('hesap', 'ad')) x (t, s);
 select test.degismez('öğrenci koçun okuma saatini değiştiremez', 'update public.mesaj_okundu set okundu_at = okundu_at');
 select test.ol('mine');
 select test.degismez('koç öğrencinin izleme kaydını değiştiremez', 'update public.video_ilerleme set izlenen_yuzde = izlenen_yuzde');

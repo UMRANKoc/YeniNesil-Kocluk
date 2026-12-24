@@ -10,7 +10,6 @@ union all select 'gecen', min(gorev_id::text)::uuid from public.gorev_isareti wh
 union all select 'eski_deneme', id from public.deneme where ogrenci_id = test.k('elif') and ad = 'Eski deneme'
 union all select 'yeni_deneme', id from public.deneme where ogrenci_id = test.k('elif') and ad = 'Yeni deneme'
 union all select 'kerem_gorev', min(id::text)::uuid from public.gorev where ogrenci_id = test.k('kerem')
-union all select 'saat', min(id::text)::uuid from public.uygun_saat where koc_id = test.k('deniz')
 union all select 'kutu', id from public.yazisma where ogrenci_id = test.k('elif') and veli_id = test.k('sevgi')
 union all select 'metin', id from public.metin where tur = 'hesap_acma' and surum = 1;
 insert into test.not_ select 'suren_' || row_number() over (order by gun), id from public.gorev where program_id = test.n('bugun_hafta');
@@ -80,15 +79,6 @@ select test.ret('koç başkasının kampını silemez', $$delete from public.kam
 select test.ret('koç başkasının videosunu değiştiremez', $$update public.kamp_video set baslik = 'x' where kamp_id = (select id from public.kamp where ad = 'Deniz kampı')$$);
 select test.ol('deniz');
 select test.yetkisiz('koç devir sınırını elle aşamaz', $$insert into public.gorev (program_id, ogrenci_id, gun, tur, ders_id, baslik, sure_dk, neden, onceki_id) select program_id, ogrenci_id, gun, tur, ders_id, baslik, sure_dk, neden, id from public.gorev limit 1$$);
-
--- 5. İptal edilen randevu geri gelmez, saat boşalır.
-select test.ol('elif');
-select public.randevu_al(test.n('saat'), test.k('elif')) is null as x;
-select test.olur('randevu iptal edilir', $$select public.randevu_iptal(id) from public.randevu where uygun_saat_id = test.n('saat')$$);
-select test.ol('deniz');
-select test.ret('iptal edilen randevu canlandırılamaz', $$update public.randevu set durum = 'planli' where durum = 'iptal'$$);
-select test.ol('kerem');
-select test.olur('boşalan saati başkası alır', $$select public.randevu_al(test.n('saat'), test.k('kerem'))$$);
 
 -- 6. 18 yaş ve veli onayı.
 select test.sahne();

@@ -6,3 +6,8 @@ update auth.users set instance_id = '00000000-0000-0000-0000-000000000000', aud 
 grant usage on schema test to service_role;
 grant select on test.kisi to service_role;
 notify pgrst, 'reload schema';
+
+-- Başka deneme dosyasının kısıtlı bıraktığı veliyi açar. Yalnız bu deneme sunucusunda vardır.
+create function public.deneme_kisitsiz(p_hesap uuid) returns void language sql security definer set search_path = ''
+as $$ delete from gizli.kisitli where hesap_id = p_hesap $$;
+grant execute on function public.deneme_kisitsiz(uuid) to service_role;
