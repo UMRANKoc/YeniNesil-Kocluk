@@ -134,7 +134,7 @@ function Liste({ v, b, bildir, ac }: P & { ac: (a: Acik) => void }) {
   const bos = !l.length && !t && !okuma && !silinenler.length;
 
   if (bos)
-    return <section className="bilgi"><h2>Henüz deneme yok.</h2><p>Karneni yükle, sonucunu ve konularını çıkaralım.</p>{ekle}</section>;
+    return <section className="bilgi"><h2>Henüz deneme yok.</h2><p>{v.karneKapali ? 'Yanlış ve boş sayılarını yaz, konularını çıkaralım.' : 'Karneni yükle, sonucunu ve konularını çıkaralım.'}</p>{ekle}</section>;
   return (
     <>
       {okuma === 'okunuyor' && <section role="status" className="kutu"><strong>Karnen okunuyor…</strong><span>Hazır olunca burada görünecek.</span></section>}

@@ -3,6 +3,7 @@ import { bugunTarihi, gunEkle, haftaninGunu, kisaTarih } from '../../ortak/tarih
 import type { DenemelerBilgisi, KarneKazanimi, KonuluDers, Servis, Sinav, SinavIsi } from '../tipler';
 import { al, vt } from './baglanti';
 import { kendim } from './hafta';
+import { karnem, karnemiKaydet } from './karne';
 import { tek } from './ortak';
 
 /** Veli yeni denemeyi 24 saat sonra görür. Süreyi veritabanı işletir, buradaki yalnız ekranda yazar. */
@@ -20,6 +21,7 @@ interface SablonSatiri {
 
 export interface Sablon extends Pick<DenemelerBilgisi, 'dersler' | 'goturme' | 'esik' | 'veliBekleme'> {
   id: string;
+  sinav: 'LGS' | 'YKS';
   /** Ders adı → numarası. */
   dersId: Map<string, string>;
   /** Kuralı sonradan değişen sınavın eski sürümleri de: eski denemeler onlarda durur. */
@@ -31,7 +33,12 @@ export const adiyla = (m: Map<string, string>, id: string | null | undefined) =>
 
 /** Öğrencinin gireceği sınavın dersleri, soru sayıları ve onaylı konuları. YKS'de şimdilik TYT. */
 export async function sablonOku(ogrenciId: string): Promise<Sablon> {
-  const [o] = await al<{ sinav: 'LGS' | 'YKS'; sinav_yili: number; program: string }[]>(vt.from('ogrenci').select('sinav, sinav_yili, program').eq('id', ogrenciId));
+  const [o] = await al<SinavaGiren[]>(vt.from('ogrenci').select('sinav, sinav_yili, program').eq('id', ogrenciId));
+  return sablonBul(o);
+}
+
+export interface SinavaGiren { sinav: 'LGS' | 'YKS'; sinav_yili: number; program: string }
+export async function sablonBul(o: SinavaGiren): Promise<Sablon> {
   const [sablonlar, [esik]] = await Promise.all([
     al<SablonSatiri[]>(vt.from('sinav_sablonu').select('id, ad, kok, gecerli, yanlis_goturen, sinav_sablonu_ders(ders_id, soru_sayisi, katsayi, bolum, ders(ad, sira))').eq('sinav', o.sinav).eq('yil', o.sinav_yili).eq('yayinda', true).order('ad')),
     al<{ deger: Record<string, number> }[]>(vt.from('ayar').select('deger').eq('anahtar', 'egilim_esigi')),
@@ -44,6 +51,7 @@ export async function sablonOku(ogrenciId: string): Promise<Sablon> {
   );
   return {
     id: s.id,
+    sinav: o.sinav,
     surumler: sablonlar.filter((x) => x.kok === s.kok).map((x) => x.id),
     goturme: s.yanlis_goturen,
     esik: esik.deger[o.sinav],
@@ -138,23 +146,25 @@ export async function sinavlariOku(ogrenciId: string, s: Sablon, veli = false): 
   }));
 }
 
-async function denemeleriOku(): Promise<DenemelerBilgisi> {
+export async function denemeleriOku(): Promise<DenemelerBilgisi> {
   const { id } = await kendim();
   const tarih = bugunTarihi();
   const s = await sablonOku(id);
-  const [sinavlar, takvim, islenen] = await Promise.all([
+  const [sinavlar, karne, takvim, islenen] = await Promise.all([
     sinavlariOku(id, s),
+    karnem(s),
     al<{ konu_id: string }[]>(vt.from('konu_takvimi').select('konu_id').eq('ogrenci_id', id).lt('hafta_basi', gunEkle(tarih, -haftaninGunu(tarih)))),
     al<{ konu_id: string }[]>(vt.from('islenen_konu').select('konu_id').eq('ogrenci_id', id)),
   ]);
   const biten = [...takvim, ...islenen].flatMap((x) => adiyla(s.konuId, x.konu_id) ?? []);
-  return { dersler: s.dersler, goturme: s.goturme, esik: s.esik, veliBekleme: s.veliBekleme, tarih, biten: [...new Set(biten)], sinavlar };
+  return { dersler: s.dersler, goturme: s.goturme, esik: s.esik, veliBekleme: s.veliBekleme, tarih, biten: [...new Set(biten)], sinavlar, ...karne };
 }
 
 async function yaz(is: SinavIsi) {
   switch (is.tur) {
     case 'kaydet': {
       const s = await sablonOku((await kendim()).id);
+      if (is.karne) return karnemiKaydet(s, is.sinav);
       const { id, yayin, ad, tarih, kapsam, dersler } = is.sinav;
       return al(vt.rpc('deneme_yaz', {
         p_id: id, p_sablon: s.id, p_yayin: yayin, p_ad: ad, p_tarih: tarih, p_kapsam: kapsam,

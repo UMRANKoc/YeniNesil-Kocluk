@@ -76,6 +76,10 @@ insert into test.islem values
   ($$select * from public.karne_kaydet('{}')$$,                         '{elif,sevgi,deniz,yonetici}'),
   ($$select public.karne_geri_al(test.n('karne'))$$,                    '{elif,kerem,sevgi,mine}'),
   ($$select public.karne_kaydini_geri_al()$$,                           '{elif,sevgi}'),
+  ($$select public.karne_yukle('karne_degil')$$,                        '{sevgi}'),
+  ($$select public.karnemi_kaydet(gen_random_uuid(), 'x', 'x', gizli.bugun(), '[]')$$, '{sevgi,deniz,yonetici}'),
+  ($$select public.karneleri_oku()$$,                                   '{elif,sevgi}'),
+  ($$select public.karneleri_yaz('{"tur": "kapat"}')$$,                 '{elif,sevgi}'),
   ($$select public.itiraz_et(test.n('yeni_deneme'), 'benim_degil')$$,   '{kerem,sevgi,deniz,mine,yonetici}'),
   ($$select public.itirazi_geri_cek(test.n('yeni_deneme'))$$,           '{kerem,sevgi,deniz,mine,yonetici}'),
   ($$select public.itiraz_sonuclandir(test.n('yeni_deneme'), 'dogru')$$, '{elif,kerem,sevgi,mine}'),
@@ -144,5 +148,5 @@ select test.sonuc('public altındaki her işlem denendi', count(*) = 0, string_a
 from pg_proc p where p.pronamespace = 'public'::regnamespace
   and p.proname not in ('durumum', 'tum_cihazlardan_cik', 'giris_istekleri',
     'veli_haftalik_plan', 'veli_kamplari', 'koc_kimligi', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen', 'randevularim', 'yoklamam', 'mesajlarim',
-    'karne_bilgisi', 'karneye_bak', 'mesaj_ilk_hali', 'duyuru_sayisi', 'hesap_durumum', 'haftanin_gunleri', 'kitap_konulari', 'kod_bekleyenler')
+    'karne_bilgisi', 'karneye_bak', 'karnem', 'karne_haberi', 'karnemi_sil', 'mesaj_ilk_hali', 'duyuru_sayisi', 'hesap_durumum', 'haftanin_gunleri', 'kitap_konulari', 'kod_bekleyenler')
   and not exists (select 1 from test.islem where cagri like '%public.' || p.proname || '(%');

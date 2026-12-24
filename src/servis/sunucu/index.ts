@@ -2,6 +2,7 @@ import type { Servis } from '../tipler';
 import { bugun } from './bugun';
 import { giris } from './giris';
 import { hafta } from './hafta';
+import { karne } from './karne';
 import { kitap } from './kitap';
 import { kamp } from './kamp';
 import { koc } from './koc';
@@ -13,11 +14,10 @@ import { veli } from './veli';
 import { yoklama } from './yoklama';
 import { yonetim } from './yonetim';
 
-const bagli = { ...giris, ...bugun, ...hafta, ...program, ...sinav, ...veli, ...randevu, ...yoklama, ...mesaj, ...koc, ...kitap, ...kamp, ...yonetim } satisfies Partial<Servis>;
+const bagli = { ...giris, ...bugun, ...hafta, ...program, ...sinav, ...karne, ...veli, ...randevu, ...yoklama, ...mesaj, ...koc, ...kitap, ...kamp, ...yonetim } satisfies Partial<Servis>;
 
 /** Daha veritabanına bağlanmayan işler. Biri bağlanınca buradan silinir, unutulursa derleme durur. */
 const BAGLANMAYAN: Record<Exclude<keyof Servis, keyof typeof bagli>, true> = {
-  karneYukle: true, karneSil: true, kocKarneleri: true, karneleriYukle: true, kocKarneYaz: true,
   mesajEkiYukle: true,
 };
 

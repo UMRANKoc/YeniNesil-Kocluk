@@ -436,7 +436,7 @@ function karneIsle(is: KocKarneIsi) {
   }
   for (const s of sonra.filter((x) => !once.some((y) => y.id === x.id))) {
     const k = sinavKaydi(s.kisi!);
-    const eski = birlesecek(k.sinavlar, { id: '', yayin: s.okunan.yayin, tarih: s.okunan.tarih });
+    const eski = birlesecek(k.sinavlar, { id: '', yayin: s.okunan.yayin, ad: s.okunan.ad, tarih: s.okunan.tarih });
     const sinavlar = koctanEkle(s.kisi!, k.sinavlar, oku().karne, s, an);
     degistir((d) => {
       d.karne.onceki[s.kisi!] = eski ?? null;

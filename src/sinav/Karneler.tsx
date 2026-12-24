@@ -9,7 +9,7 @@ import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
 import { bugunTarihi, gunEkle, kisaTarih } from '../ortak/tarih';
 import { git } from '../ortak/yol';
 import { DENEME, type KarneDosyasi, type KarneSayfasi, type KocKarneVerisi } from '../servis';
-import { dosyaBitti, kayitliMi, konusuzKazanimlar, sayfaDersleri, sayfaDurumu, sorunluDersler } from './karne';
+import { bilgisiEksik, dosyaBitti, kayitliMi, konusuzKazanimlar, sayfaDersleri, sayfaDurumu, sorunluDersler } from './karne';
 import { KarnePenceresi, type KarneAcik } from './KarnePencereleri';
 import { acilisYazisi } from './mantik';
 import { useKarneler } from './useKarneler';
@@ -31,6 +31,7 @@ function bekleme(v: KocKarneVerisi, s: KarneSayfasi) {
   if (durum === 'ayrildi') return 'Sen ayırdın, kaydedilmedi';
   if (durum === 'kisi') return s.neden ?? 'Kimin olduğu belli değil';
   if (durum === 'elle') return 'Sayfa okunamadı';
+  if (durum === 'iki') return 'Bu denemenin başka bir karnesi kayıtlı';
   const dersler = sorunluDersler(v, s);
   return dersler.length ? `${dersler.join(', ')} neti karneyle tutmuyor` : 'Toplam net karneyle tutmuyor';
 }
@@ -53,7 +54,7 @@ export function Karneler({ oturum }: { oturum: Oturum }) {
     bildir('');
     setAcik(a);
   };
-  const yeni = v && d ? d.sayfalar.filter((s) => sayfaDurumu(v, s) === 'hazir' && !kayitliMi(d, s.id)).length : 0;
+  const yeni = v && d && !bilgisiEksik(d) ? d.sayfalar.filter((s) => sayfaDurumu(v, s) === 'hazir' && !kayitliMi(d, s.id)).length : 0;
   const alt = yeni > 0 && (
     <Dugme kapali={k.mesgul || k.cevrimdisi} onClick={() => yaz({ tur: 'kaydet' }, () => { setAcik(null); bildir(`${yeni} karne kaydedildi.`); })}>
       {k.mesgul ? 'Kaydediliyor…' : `${yeni} karneyi kaydet`}
@@ -99,7 +100,10 @@ export function Karneler({ oturum }: { oturum: Oturum }) {
       {v && !v.okuma && (
         <>
           {itiraz && notlar}
-          {d ? <Sonuc v={v} d={d} acik={acik} ac={ac} kapat={() => ac({ tur: 'bitir' })} /> : <Yukle v={v} yukle={k.yukle} kapali={k.mesgul || k.cevrimdisi} />}
+          {d && bilgisiEksik(d) && <Bilgi v={v} s={bilgisiEksik(d)!} kapali={k.mesgul || k.cevrimdisi} yaz={(b) => yaz({ tur: 'bilgi', ...b }, () => bildir('Yazıldı.'))} />}
+          {d ? <Sonuc v={v} d={d} acik={acik} ac={ac} kapat={() => ac({ tur: 'bitir' })} />
+            : v.kapali ? <section className="bilgi"><h2>Karne yükleme kapalı.</h2><p>Yönetici açınca buradan yüklersin. Öğrenciler denemelerini elle girebilir.</p></section>
+            : <Yukle v={v} yukle={k.yukle} mesgul={k.mesgul} kapali={k.mesgul || k.cevrimdisi} />}
           {!itiraz && notlar}
         </>
       )}
@@ -108,7 +112,23 @@ export function Karneler({ oturum }: { oturum: Oturum }) {
   );
 }
 
-function Yukle({ v, yukle, kapali }: { v: KocKarneVerisi; yukle: (l: File[]) => void; kapali: boolean }) {
+/** Karnelerde yazmayan yayın, ad ya da tarih. Bütün dosya için bir kez sorulur. */
+function Bilgi({ v, s, kapali, yaz }: { v: KocKarneVerisi; s: KarneSayfasi; kapali: boolean; yaz: (b: { yayin: string; ad: string; tarih: string }) => void }) {
+  const [b, setB] = useState({ yayin: s.okunan.yayin, ad: s.okunan.ad, tarih: s.okunan.tarih });
+  const tam = b.yayin.trim() && b.ad.trim() && b.tarih && b.tarih <= v.tarih;
+  return (
+    <form className="kutu bolum" onSubmit={(e) => { e.preventDefault(); if (tam && !kapali) yaz({ ...b, yayin: b.yayin.trim(), ad: b.ad.trim() }); }}>
+      <h2>Bu hangi deneme?</h2>
+      <p>Karnelerde yazmıyor. Bir kez yaz, hepsine işleriz.</p>
+      <label className="yazi">Yayın ya da kurum<input autoComplete="off" maxLength={120} value={b.yayin} onChange={(e) => setB({ ...b, yayin: e.target.value })} /></label>
+      <label className="yazi">Denemenin adı<input autoComplete="off" maxLength={120} value={b.ad} onChange={(e) => setB({ ...b, ad: e.target.value })} /></label>
+      <label className="yazi">Tarih<input type="date" max={v.tarih} value={b.tarih} onChange={(e) => setB({ ...b, tarih: e.target.value })} /></label>
+      <Dugme type="submit" kapali={kapali || !tam}>Hepsine yaz</Dugme>
+    </form>
+  );
+}
+
+function Yukle({ v, yukle, kapali, mesgul }: { v: KocKarneVerisi; yukle: (l: File[]) => void; kapali: boolean; mesgul: boolean }) {
   const secici = useRef<HTMLInputElement>(null);
   const [uyari, setUyari] = useState('');
   const [ustunde, setUstunde] = useState(false);
@@ -133,9 +153,9 @@ function Yukle({ v, yukle, kapali }: { v: KocKarneVerisi; yukle: (l: File[]) => 
       >
         <p><strong>{genis ? 'Dosyaları buraya sürükle ya da seç.' : 'Birden çok dosya seçebilirsin.'}</strong></p>
         <input ref={secici} type="file" hidden multiple accept="application/pdf,.pdf" onChange={(e) => { geldi([...(e.target.files ?? [])]); e.target.value = ''; }} />
-        <Dugme kapali={kapali} onClick={() => !kapali && secici.current?.click()}>PDF seç</Dugme>
+        <Dugme kapali={kapali} onClick={() => !kapali && secici.current?.click()}>{mesgul ? 'Okunuyor…' : 'PDF seç'}</Dugme>
       </section>
-      <p className="soluk">Dosya iş bitince, en geç {v.dosyaGun} günde silinir. TC kimlik no ve sıralama kaydedilmez.</p>
+      <p className="soluk">Dosya bu cihazda okunur, bize gönderilmez. TC kimlik no ve sıralama alınmaz. Kaydetmediğin karneler {v.dosyaGun} günde silinir.</p>
       {DENEME && <p className="soluk">Deneme sürümünde dosyan okunmaz, 32 uydurma karne gelir.</p>}
     </>
   );
@@ -155,8 +175,8 @@ function Sonuc({ v, d, acik, ac, kapat }: { v: KocKarneVerisi; d: KarneDosyasi; 
   return (
     <>
       <div>
-        <p>{ad} · {kisaTarih(tarih)} · {siniflar.join(' ve ')}. {kayitli ? (bekleyen.length ? `${bekleyen.length} karne kararını bekliyor.` : 'Bekleyen yok.') : `${sayiIyelik(hazir.length)} hazır${bekleyen.length ? `, ${sayiIyelik(bekleyen.length)} kararını bekliyor` : ''}.`}</p>
-        <p className="soluk">{bitti ? 'Dosya silindi.' : `Dosya iş bitince, en geç ${kisaTarih(gunEkle(bugunTarihi(new Date(d.yuklendi)), v.dosyaGun))} günü silinir.`}</p>
+        <p>{[ad, tarih && kisaTarih(tarih), siniflar.join(' ve ')].filter(Boolean).join(' · ')}. {kayitli ? (bekleyen.length ? `${bekleyen.length} karne kararını bekliyor.` : 'Bekleyen yok.') : `${sayiIyelik(hazir.length)} hazır${bekleyen.length ? `, ${sayiIyelik(bekleyen.length)} kararını bekliyor` : ''}.`}</p>
+        <p className="soluk">{bitti ? 'Hepsi kaydedildi.' : `Kaydetmediklerin ${kisaTarih(gunEkle(bugunTarihi(new Date(d.yuklendi)), v.dosyaGun))} günü silinir.`}</p>
       </div>
       {son && (
         <section className="kutu bolum kaydedildi">

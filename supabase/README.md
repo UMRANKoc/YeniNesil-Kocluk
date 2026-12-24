@@ -62,25 +62,27 @@ Ziyaretçi veritabanına hiç ulaşamaz; yayındaki paketleri, bilgi formunu ve 
 | `migrations/…2000_kitap_ekrani` | Kitaplığı tek seferde okuma, değişen hâli yazma, koçun son işini geri alma, kütüphaneye kitap ekleme |
 | `migrations/…2100_kamp_ekrani` | Kampı kurma ve değiştirme, videonun programdaki göreve bağlanması, YouTube listesinin saklanması ve yenilenmesi |
 | `migrations/…2200_yonetim_paneli` | Yönetim panelinin tek okuması ve tek yazması, kod sorma, geri alma, bilgi isteği, öğretmen onayı, sınav kuralı sürümleri |
+| `migrations/…2300_karne_ekrani` | Karne ekranlarının okuması ve yazması, öğrencinin kendi karnesi, denemelerden koça düşen notlar |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
 | `functions/videolar` | YouTube bağlantısındaki videoları getirir. YouTube anahtarı yalnız burada durur |
 | `functions/_shared/sifre.ts` | Şifre kuralı, site de bunu kullanır |
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
 | `test/01` | Bütün tablolar x bütün kişiler |
 | `test/sunucu` | Gerçek parçalarla deneme |
-| `test/02` - `21` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu, sonra ekran ekran okuma ve yazma |
+| `test/02` - `22` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu, sonra ekran ekran okuma ve yazma |
 
 Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` listesine satır ekler. Eklemezse test kalır. Yeni tablo ve işlem kendiliğinden kapalı başlar.
 
 ## Karne nasıl işler
 
-1. Öğrenci ya da koç `karne_dosyasi` satırı açar, dosya kapalı depoya bu numarayla konur. `karne_yukleme_acik` ayarı kapalı gelir; hukukçu onayından sonra açılır.
-2. Sunucu dosyayı okur, her karne için `sunucu.karne_ekle` çağırır. Kişi ad, soyad ve sınıfla bulunur. TC, okul numarası ve sıralama gönderilmez; gelirse atılır.
+1. PDF, yükleyenin cihazında okunur (`src/sinav/pdf.ts`, `src/sinav/karne.ts`). **Dosya, TC, okul numarası ve sıralama sunucuya hiç gelmez.** `karne_yukleme_acik` ayarı kapalı gelir; hukukçu onayından sonra açılır.
+2. Okunanlar `karne_yukle` ile yazılır. Koçta kişiyi site ad, soyad ve sınıfla bulur, veritabanı yalnız koçun kendi öğrencisi mi diye bakar. Öğrencide ad cihazda karşılaştırılır, yazılmaz.
 3. `karne.sorun` boşsa hazırdır. Değilse `karne_coz`: `kisi`, `bilgi`, `sayi`, `iki_karne`. Okunamayan sayı boş gönderilir, tahmin edilmez.
 4. `karne_kaydet` hazır olanları kaydeder ve yalnız onları döndürür. Elle girilmiş aynı deneme tek kayıt kalır, veli saati değişmez.
 5. Geri alma: `karne_kaydini_geri_al` (son toplu kayıt, 24 saat), `karne_geri_al` (tek karne, süresiz; ayırma dosya durdukça).
 6. İtiraz: `itiraz_et` veli saatini durdurur, `itiraz_sonuclandir` ya da `itirazi_geri_cek` kaldığı yerden sürdürür. Koç karar verdikten sonra aynı karneye yeniden itiraz edilemez.
-7. Eğilime, nete ve programa yalnız `deneme_neti.sayilir` olanlar girer.
+7. Ekranlar `karneleri_oku` / `karneleri_yaz` (koç) ve `karnem` / `karnemi_kaydet` (öğrenci) kullanır; aradaki işlemleri onlar çağırır. Karnede kazanım varsa öğrencinin konuları oradan işaretlenir.
+8. Eğilime, nete ve programa yalnız `deneme_neti.sayilir` olanlar girer.
 
 ## Haftalık günler
 
@@ -150,8 +152,8 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 7. "Tüm cihazlardan çıkış"ta ve hesap kapatmada Supabase oturumları da sonlandırılır.
 8. Koçun ikinci adımı ilk girişte, koçun yanında kurulur. İkinci adımı kurulmamış bir koç hesabının şifresini bilen kişi, adımı kendi telefonuna kurabilir.
 9. İlk yönetici hesabı elle eklenir.
-10. Karne ve mesaj ekleri için iki kapalı depo açılır. Dosyalar yalnız sunucunun verdiği kısa süreli adresle açılır; sunucu önce isteyenin ilgili satırı gördüğünü denetler ve dosya türünü, boyutunu kendisi ölçer. Fotoğraftan konum bilgisini siler.
-11. Zamanlanmış iş: `sunucu.silinecek_karne_dosyalari()` listesini depodan siler, her biri için `sunucu.karne_dosyasi_silindi()` çağırır; günde bir `sunucu.silinen_denemeleri_temizle()` çalıştırır.
+10. Mesaj ekleri için kapalı depo açılır. Dosyalar yalnız sunucunun verdiği kısa süreli adresle açılır; sunucu önce isteyenin ilgili satırı gördüğünü denetler ve dosya türünü, boyutunu kendisi ölçer. Fotoğraftan konum bilgisini siler.
+11. Karne okumaları ve silinmiş denemeler günlük işle silinir (21).
 12. `tatil` tablosuna resmî tatiller girilir. Boşsa yanıt sözü tatilde de işler.
 13. Yedek kod sırası: `giris_dene` → `yedek_kod_dogrula` → `davet_tut` → şifreyi yaz → `davet_bitir`. `yedek_kod_uret` öncesi şifre yeniden sorulur. `cihazdan_yenile` öncesi oturum doğrulanır; cihaz "Yalnız ben" değilse çağrılmaz.
 14. Yanlış şifrede `eski_sifre_oku` özetiyle karşılaştırılır; uyarsa "Bu şifre … değişti" yazar, "Ben değiştirmedim" `degistirmedim` çağırır.
@@ -162,7 +164,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 18. API'ye açılan şemalar: `public` ve `sunucu`.
 19. Her sınav yılı için yayında bir şablon girilir (`sinav_sablonu`, dersleri ve `bolum` sütunu). Şablon yoksa öğrencinin denemeleri ve velinin özeti açılmaz.
 20. `videolar` işlevi yüklenir (`supabase functions deploy videolar --no-verify-jwt`), `YOUTUBE_ANAHTARI` gizli ayarına YouTube Data API anahtarı yazılır. Yazılmazsa koç "YouTube bağlantısı daha kurulmadı" görür, kayıtlı kamplar çalışır. Günde bir `{"is": "yenile"}` gizli anahtarla çağrılır: YouTube bilgisi 30 günden eski tutulamaz, silinen video da böyle bulunur.
-21. Günde bir `sunucu.yonetim_gunluk()` çağrılır: günü gelen hesabı kapatır, 90 günlük bilgi isteğini ve 30 günlük çöpü siler. `sunucu.silinecekler()` yarıda kalmış kalıcı silmeleri ve kullanılmamış davetleri de listeler.
+21. Günde bir `sunucu.yonetim_gunluk()` çağrılır: günü gelen hesabı kapatır; 90 günlük bilgi isteğini, 30 günlük çöpü, süresi dolan karne okumalarını ve 30 günü geçen silinmiş denemeleri siler. `sunucu.silinecekler()` yarıda kalmış kalıcı silmeleri ve kullanılmamış davetleri de listeler.
 22. Koçun Meet ya da Zoom adresi `gorusme_odasi` tablosuna yazılır (yedeğiyle). Yazılmazsa katılma düğmesi "Bağlantı hazır değil" der. Bekleme odası açık olmalı: aynı adresi günün bütün görüşmeleri kullanır.
 
 ## Bilerek bırakılanlar
@@ -178,7 +180,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 - Mesaja fotoğraf ve PDF eklemek daha bağlı değil: dosyayı denetleyen ve fotoğraftan konumu silen sunucu işlevi gerekir. Ekran "Dosya gitmedi" der. Ekranda bir kutunun son 100 mesajı görünür.
 - Kısıtlı velinin randevusu ve duyuruları da kapalıdır. Tasarımda yazmıyordu; veli adına iş yapıldığı için kapatıldı.
 - Özetteki sayılar açılınca donmaz; koç geçmiş haftayı düzeltirse değişir.
-- Karnenin kendisini okuyan program, 3 konu önerisi ve gecikme uyarıları burada yok; burada yalnız kayıtları ve kuralları var. `program_yaz` günlük sınırı aşan programı reddeder; koçun tek tek eklediği görevde sınır aranmaz.
+- Karnenin PDF'ini okuyan program sitededir; taranmış (resim) PDF okunmaz. Yayınların düzeni farklı olabilir: okuyucu gerçek karneyle hiç denenmedi, tanımadığı düzende elle girişe yönlendirir. 3 konu önerisi ve gecikme uyarıları burada yok; burada yalnız kayıtları ve kuralları var. `program_yaz` günlük sınırı aşan programı reddeder; koçun tek tek eklediği görevde sınır aranmaz.
 - YKS öğrencisinin Denemelerim ekranı yalnız TYT şablonunu gösterir; AYT için ekranda sınav seçimi gerekir.
 - Video YouTube'da açılır ve öğrenci kendisi işaretler. Sitede gömülü oynatma ve izlemeyi ölçme yok; `video_ilerleme` tablosu bunun için hazır durur.
 - Koça düşecek iki uyarı (2 hafta dershanesiz, çok "Çalışamam") ile "kaldığı konu" kaydı da yoktur.

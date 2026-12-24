@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Oturum } from '../ortak/oturum';
 import { useCevrimdisi } from '../ortak/useCevrimdisi';
-import { servis, UlasilamadiHatasi, type KocKarneIsi, type KocKarneVerisi } from '../servis';
+import { KuralHatasi, servis, UlasilamadiHatasi, type KocKarneIsi, type KocKarneVerisi } from '../servis';
 
 /** Koçun yüklediği karneler. Dosya sınıfın verisidir, cihazda saklanmaz. */
 export function useKarneler(oturum: Oturum, bildir: (m: string) => void) {
@@ -55,8 +55,9 @@ export function useKarneler(oturum: Oturum, bildir: (m: string) => void) {
       setVeri(v);
       sonra(v);
     } catch (e) {
-      if (!(e instanceof UlasilamadiHatasi)) console.error(e);
-      if (benim === istek.current) bildir(olmadi);
+      const kural = e instanceof KuralHatasi;
+      if (!kural && !(e instanceof UlasilamadiHatasi)) console.error(e);
+      if (benim === istek.current) bildir(kural ? e.message : olmadi);
     } finally {
       kaydediyor.current = false;
       setMesgul(false);

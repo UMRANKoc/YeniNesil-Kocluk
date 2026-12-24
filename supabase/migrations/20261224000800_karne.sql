@@ -1,7 +1,7 @@
 -- Kazanımlı karne: yükleme, kaydetme, geri alma, kazanım-konu bağı, itiraz ve izli düzeltme.
 -- Bu dosya kendi izin ve satır kurallarını da taşır (en altta).
 --
--- Akış: dosya yüklenir -> sunucu okur (sunucu.karne_ekle) -> sorunlular çözülür -> kaydedilir.
+-- Akış: dosya yükleyenin cihazında okunur, okunanlar yazılır (karne_yukle) -> sorunlular çözülür -> kaydedilir.
 -- Kaydedilene dek hiçbir sayı denemeye girmez.
 
 insert into public.ayar (anahtar, deger) values
@@ -163,7 +163,10 @@ declare
 begin
   select (array_agg(k.id))[1] into v_konu from public.konu k
   where k.ders_id = p_ders and k.program = p_program and k.onay_at is not null and k.ust_id is null
-    and position(gizli.sade(k.ad) in gizli.sade(p_cumle)) > 0
+    and (position(gizli.sade(k.ad) in gizli.sade(p_cumle)) > 0
+      -- Son ses yumuşayabilir: "Basınç", "basıncı"; "Çokluk", "çokluğu".
+      or (gizli.sade(k.ad) ~ '[ckpt]$' and position(
+        regexp_replace(gizli.sade(k.ad), '.$', '') || translate(right(gizli.sade(k.ad), 1), 'ckpt', 'cgbd') in gizli.sade(p_cumle)) > 0))
   having count(*) = 1;
   insert into public.kazanim (yayin, ders_id, cumle, konu_id) values (p_yayin, p_ders, p_cumle, v_konu)
   on conflict do nothing returning id into v_id;
@@ -198,14 +201,14 @@ end $$;
 
 -- ---------------------------------------------------------------- yükleme
 
--- Dosyanın kendisi kapalı depoda, adı bu kaydın numarasıdır. İş bitince ikisi de silinir.
+-- Tek yüklemenin karneleri. Dosyanın kendisi sunucuya hiç gelmez; iş bitince bu kayıt da silinir.
 create table public.karne_dosyasi (
   id uuid primary key default gen_random_uuid(),
   yukleyen_id uuid not null default auth.uid() references public.hesap (id) on delete cascade,
   -- Öğrenci kendi karnesini yüklediyse doludur. Boşsa koçun sınıf dosyasıdır.
   ogrenci_id uuid references public.ogrenci (id) on delete cascade,
   tur text not null default 'pdf' check (tur in ('pdf', 'foto')),
-  durum text not null default 'okunuyor' check (durum in ('okunuyor', 'okundu', 'okunamadi', 'karne_degil', 'baskasinin')),
+  durum text not null default 'okunuyor' check (durum in ('okunuyor', 'okundu', 'okunamadi', 'karne_degil', 'taninmadi', 'baskasinin')),
   yuklendi_at timestamptz not null default now(),
   check (ogrenci_id is null or ogrenci_id = yukleyen_id)
 );
@@ -235,6 +238,8 @@ create table public.karne (
   tarih date check (tarih >= '2024-01-01'),
   -- [{ders_id, dogru, yanlis, bos, net}] okunamayan sayı boş gelir, tahmin edilmez.
   dersler jsonb not null default '[]',
+  -- Karnede yazan hâli. Koç ya da öğrenci düzeltince yalnız "dersler" değişir.
+  okunan jsonb not null default '[]',
   -- [{ders_id, cumle, yanlis, bos}]
   kazanimlar jsonb not null default '[]',
   toplam_net numeric,
@@ -242,11 +247,20 @@ create table public.karne (
   karnede_boyle boolean not null default false,
   -- Aynı denemenin başka karnesi varken bunun geçmesine koç karar verdi.
   yerine_gecsin boolean not null default false,
+  -- Dosyadaki yeri.
+  sira bigint generated always as identity,
+  -- Kişi neden kendiliğinden bulunmadı ve kim olabilir.
+  neden text check (length(neden) <= 200),
+  adaylar uuid[] not null default '{}',
+  -- Bekleyen karneye koç karar verdi: "Kararımı değiştir" bunu geri alır.
+  cozuldu boolean not null default false,
   -- Boşsa kaydedilmeye hazırdır.
   sorun text check (sorun in ('kisi', 'bilgi', 'sayi', 'iki_karne')),
   durum text not null default 'bekliyor'
     check (durum in ('bekliyor', 'bekletildi', 'istendi', 'kaydedildi', 'geri_alindi', 'vazgecildi')),
   deneme_id uuid references public.deneme (id) on delete set null,
+  -- Öğrencinin telefonunun verdiği numara: yeni açılan deneme bunu alır.
+  yeni_id uuid,
   kayit_id uuid references public.karne_kaydi (id) on delete set null,
   kaydedildi_at timestamptz,
   -- Koçun yüklediği karneye öğrenci baktı mı?
@@ -423,7 +437,7 @@ begin
     -- karne sütunundaki ad çakışmasın diye tablo adları açık yazılır.
     select x.* into d from public.deneme x
     where x.ogrenci_id = k.ogrenci_id and x.sablon_id = k.sablon_id and x.tarih = k.tarih and x.silindi_at is null
-      and (gizli.sade(x.ad) = gizli.sade(k.ad) or gizli.sade(x.yayin) = gizli.sade(k.yayin))
+      and x.kapsam = 'tam' and (gizli.sade(x.ad) = gizli.sade(k.ad) or gizli.sade(x.yayin) = gizli.sade(k.yayin))
       and exists (select 1 from public.deneme_ders dd
         join jsonb_array_elements(k.dersler) y on (y ->> 'ders_id')::uuid = dd.ders_id where dd.deneme_id = x.id)
     order by x.girildi_at limit 1 for update;
@@ -436,8 +450,8 @@ begin
 
     v_onceki := null;
     if d.id is null then
-      insert into public.deneme (ogrenci_id, sablon_id, ad, tarih, yayin, karne_yuklendi_at)
-      values (k.ogrenci_id, k.sablon_id, k.ad, k.tarih, k.yayin, now()) returning * into d;
+      insert into public.deneme (id, ogrenci_id, sablon_id, ad, tarih, yayin, karne_yuklendi_at)
+      values (coalesce(k.yeni_id, gen_random_uuid()), k.ogrenci_id, k.sablon_id, k.ad, k.tarih, k.yayin, now()) returning * into d;
     else
       v_onceki := gizli.deneme_dersleri(d.id);
       -- İki farklı karne varsa koça sorulur.
@@ -482,7 +496,7 @@ begin
       kaydedildi_at = clock_timestamp(), onceki = v_onceki where x.id = k.id;
     -- Öğrenciden istenmiş karne yüklendiyse o satır kapanır.
     update public.karne x set durum = 'vazgecildi'
-    where x.ogrenci_id = k.ogrenci_id and x.tarih = k.tarih and x.durum = 'istendi' and x.id <> k.id;
+    where x.ogrenci_id = k.ogrenci_id and coalesce(x.tarih, k.tarih) = k.tarih and x.durum = 'istendi' and x.id <> k.id;
     karne := k.id;
     deneme := d.id;
     return next;
@@ -552,9 +566,9 @@ begin
       update public.deneme set yayin = k.onceki ->> 'yayin',
         karne_yuklendi_at = (k.onceki ->> 'karne_yuklendi_at')::timestamptz where id = d.id;
       delete from public.deneme_eksigi where deneme_id = d.id;
-      insert into public.deneme_eksigi (deneme_id, ogrenci_id, konu_id, programa)
-      select d.id, d.ogrenci_id, x.konu_id, x.programa
-      from jsonb_to_recordset(k.onceki -> 'konular') as x (konu_id uuid, programa boolean);
+      insert into public.deneme_eksigi (deneme_id, ogrenci_id, konu_id, programa, isaretli)
+      select d.id, d.ogrenci_id, x.konu_id, x.programa, x.isaretli
+      from jsonb_to_recordset(k.onceki -> 'konular') as x (konu_id uuid, programa boolean, isaretli boolean);
       -- İzler başka çocuğun netini taşır.
       delete from public.deneme_duzeltmesi where deneme_id = d.id and id > (k.onceki ->> 'son_iz')::bigint;
     end if;
@@ -853,23 +867,25 @@ begin
   return v_id;
 end $$;
 
--- Depodan silinmesi gereken dosyalar: iş bitince; öğrencininki en geç 24 saatte, koçunki 7 günde.
+-- Silinmesi gereken yüklemeler: öğrencininki iş bitince, en geç 24 saatte. Koçunki 7 günde; iş bittiyse son kayıttan
+-- 24 saat sonra, o sürede kaydını geri alabilir.
 create function sunucu.silinecek_karne_dosyalari() returns setof uuid
 language sql stable set search_path = ''
 as $$
   select f.id from public.karne_dosyasi f
   where f.yuklendi_at < now() - case when f.ogrenci_id is null then interval '7 days' else interval '24 hours' end
     or (f.durum <> 'okunuyor' and not exists (
-      select 1 from public.karne k where k.dosya_id = f.id and k.durum in ('bekliyor', 'bekletildi', 'istendi')))
+      select 1 from public.karne k where k.dosya_id = f.id and (k.durum in ('bekliyor', 'bekletildi', 'istendi')
+        or (f.ogrenci_id is null and k.kaydedildi_at > now() - interval '24 hours'))))
 $$;
 
--- Dosya depodan silindikten sonra çağrılır: kaydedilmemiş karneler ve karnedeki adlar da gider.
+-- Kaydedilmemiş karneler ve karnedeki adlar gider, kaydedilen denemeler kalır.
 create function sunucu.karne_dosyasi_silindi(p_dosya uuid) returns void
 language plpgsql set search_path = ''
 as $$
 begin
   delete from public.karne where dosya_id = p_dosya and durum <> 'kaydedildi';
-  update public.karne set karnedeki_ad = null, karnedeki_sinif = null, dersler = '[]', kazanimlar = '[]', dosya_id = null
+  update public.karne set karnedeki_ad = null, karnedeki_sinif = null, dersler = '[]', okunan = '[]', kazanimlar = '[]', neden = null, adaylar = '{}', dosya_id = null
   where dosya_id = p_dosya;
   delete from public.karne_dosyasi where id = p_dosya;
 end $$;
@@ -962,18 +978,10 @@ create policy oku on public.kazanim for select to authenticated using (
   (select gizli.yonetici_mi()) or id in (select dk.kazanim_id from public.deneme_kazanimi dk)
 );
 
--- Öğrenci kendisi için, koç sınıfı için dosya açar. Ayar kapalıyken kimse açamaz.
-grant insert (id, ogrenci_id, tur) on public.karne_dosyasi to authenticated;
 create policy oku on public.karne_dosyasi for select to authenticated using (
   (yukleyen_id = auth.uid() and (select gizli.personel_mi()))
   or ogrenci_id = (select gizli.ben_ogrenci()) or ogrenci_id in (select gizli.yonettigim())
 );
-create policy ekle on public.karne_dosyasi for insert to authenticated with check (
-  yukleyen_id = auth.uid()
-  and (ogrenci_id = (select gizli.ben_ogrenci()) or (ogrenci_id is null and (select gizli.personel_mi())))
-  and gizli.ayar_acik('karne_yukleme_acik') and (tur = 'pdf' or gizli.ayar_acik('karne_fotograf_acik'))
-);
-
 create policy oku on public.karne_kaydi for select to authenticated
   using ((koc_id = auth.uid() and (select gizli.personel_mi())) or (select gizli.yonetici_mi()));
 create policy oku on public.karne for select to authenticated using (id in (select gizli.karnelerim()));

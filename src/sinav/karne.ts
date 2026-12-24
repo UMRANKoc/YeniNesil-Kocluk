@@ -12,43 +12,86 @@ export interface OkunanKisi {
   okulNo?: string;
 }
 
-const sayi = (s: string | undefined) => (s && /^-?\d+([.,]\d+)?$/.test(s) ? Number(s.replace(',', '.')) : undefined);
+const SAYI = /^-?\d+([.,]\d+)?$/;
+const sayi = (s: string | undefined) => (s && SAYI.test(s) ? Number(s.replace(',', '.')) : undefined);
+const adet = (s: string | undefined) => (s && /^\d+$/.test(s) ? Number(s) : undefined);
+/** Yan yana 11 rakam TC kimlik no olabilir, hiçbir alana alınmaz. */
+const temiz = (s: string) => s.replace(/\d{11,}/g, '').replace(/\s+/g, ' ').trim();
+
+/** "T.C. İnkılap Tarihi ve Atatürkçülük" ile "İnkılap" aynı derstir: ilk kelimeye bakılır. */
+const dersKoku = (s: string) => kucuk(s).replace(/^t\.?\s*c\.?\s+/, '').split(/[\s.:|]+/)[0];
+
+const SUTUNLAR: [keyof OkunanSayilar | 'soru', RegExp][] = [
+  ['soru', /^(soru|ss|s)$/], ['dogru', /^(doğru|d)$/], ['yanlis', /^(yanlış|y)$/], ['bos', /^(boş|b)$/], ['net', /^(net|n)$/],
+];
+/** "Ders Soru Doğru Yanlış Boş Net" satırından sütun sırası. */
+function sutunlar(satir: string) {
+  const l = kucuk(satir).split(/[\s|]+/).flatMap((k) => SUTUNLAR.find(([, r]) => r.test(k))?.[0] ?? []);
+  return new Set(l).size === l.length && l.includes('yanlis') && l.includes('bos') ? l : undefined;
+}
 
 /**
  * PDF'ten çıkan yazıyı okur. Yalnız aranan satırlar alınır: TC kimlik no ve sıralama
  * satırları hiçbir alana girmez. Okunamayan sayı boş kalır.
  * null: yazıda deneme sonucu yok.
  */
-export function karneCoz(b: B, metin: string): { karne: OkunanKarne; kisi: OkunanKisi } | null {
+export function karneCoz(b: Pick<B, 'dersler'>, metin: string): { karne: OkunanKarne; kisi: OkunanKisi } | null {
   const satirlar = metin.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-  const alan = (ad: RegExp) => satirlar.map((s) => ad.exec(s)?.[1]?.trim()).find(Boolean);
-  const [g, a, y] = (alan(/^tarih\s*:\s*(\d{1,2}\.\d{1,2}\.\d{4})/i) ?? '').split('.');
+  // Aynı satırda birden çok alan olabilir: "Ad Soyad: …   Sınıf: …"
+  const hucreler = satirlar.flatMap((s) => s.split('\t'));
+  const alan = (ad: RegExp) => hucreler.map((s) => { const e = ad.exec(kucuk(s)); return e ? temiz(s.trim().slice(e[0].length)) : ''; }).find(Boolean) ?? '';
+  const t = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/.exec(alan(/^(?:sınav\s+|deneme\s+)?tarihi?\s*:\s*/));
+  const tarih = t ? `${t[3]}-${t[2].padStart(2, '0')}-${t[1].padStart(2, '0')}` : '';
+  const kokler = new Map(b.dersler.map((d) => [dersKoku(d.ad), d.ad]));
+
   const dersler: Record<string, OkunanSayilar> = {};
-  for (const d of b.dersler) {
-    const satir = satirlar.find((s) => kucuk(s).startsWith(kucuk(d.ad) + ' ') && !s.includes('|'));
-    const h = satir?.slice(d.ad.length).trim().split(/\s+/);
-    // Soru, doğru, yanlış, boş, net
-    if (h?.length === 5) dersler[d.ad] = { dogru: sayi(h[1]), yanlis: sayi(h[2]), bos: sayi(h[3]), net: sayi(h[4]) };
+  const kazanimlar: KarneKazanimi[] = [];
+  let sira: (keyof OkunanSayilar | 'soru')[] = ['soru', 'dogru', 'yanlis', 'bos', 'net'];
+  for (const s of satirlar) {
+    sira = sutunlar(s) ?? sira;
+    const ders = kokler.get(dersKoku(s));
+    if (!ders) continue;
+    const [ilk, cumle, ...kac] = s.split(/\s*[|\t]\s*/);
+    const [y, bos] = kac.join(' ').split(/\s+/).map(adet);
+    if (cumle && /[a-zçğıöşü]/i.test(cumle) && !/\d/.test(ilk)) {
+      if (y !== undefined && bos !== undefined && temiz(cumle)) kazanimlar.push({ ders, cumle: temiz(cumle).slice(0, 300), yanlis: y, bos });
+      continue;
+    }
+    const h = s.split(/\s+/);
+    const sayilar = h.slice(h.findIndex((x) => SAYI.test(x)));
+    // Eksik sütunlu satırda hangi sayının hangisi olduğu bilinmez. Fazlası (puan, ortalama) alınmaz.
+    if (dersler[ders] || h.findIndex((x) => SAYI.test(x)) < 0 || sayilar.length < sira.length) continue;
+    const al = (ad: keyof OkunanSayilar) => (sira.includes(ad) ? sayilar[sira.indexOf(ad)] : undefined);
+    dersler[ders] = { dogru: adet(al('dogru')), yanlis: adet(al('yanlis')), bos: adet(al('bos')), net: sayi(al('net')) };
   }
-  const kisi: OkunanKisi = { ad: alan(/^ad soyad\s*:\s*(.+)$/i) ?? '', sinif: alan(/^sınıf\s*:\s*(\S+)$/i), okulNo: alan(/^okul no\s*:\s*(\d+)$/i) };
+  const kisi: OkunanKisi = {
+    ad: alan(/^(?:öğrenci(?:nin)?\s+)?ad[ıi]?\s*(?:ve\s+)?soyad[ıi]?\s*:\s*/),
+    sinif: alan(/^sınıf[ıi]?(?:\s*\/\s*şube(?:si)?)?\s*:\s*/).replace(/\s*[-/]\s*/, '/') || undefined,
+    okulNo: alan(/^(?:okul|öğrenci)\s+no\s*:\s*/) || undefined,
+  };
   if (!Object.keys(dersler).length && !kisi.ad) return null;
-  const kazanimlar = satirlar.flatMap((s): KarneKazanimi[] => {
-    const [ders, cumle, kac] = s.split('|').map((x) => x.trim());
-    const [yanlis, bos] = (kac ?? '').split(/\s+/).map(sayi);
-    return cumle && yanlis !== undefined && bos !== undefined && b.dersler.some((d) => d.ad === ders) ? [{ ders, cumle, yanlis, bos }] : [];
-  });
   return {
     kisi,
     karne: {
-      yayin: alan(/^yayın\s*:\s*(.+)$/i) ?? '',
-      ad: alan(/^deneme\s*:\s*(.+)$/i) ?? '',
-      tarih: y ? `${y}-${a.padStart(2, '0')}-${g.padStart(2, '0')}` : '',
+      yayin: alan(/^(?:yayın(?:evi)?|kurum(?:\s+adı)?)\s*:\s*/).slice(0, 120),
+      ad: alan(/^(?:deneme|sınav)(?:\s+adı)?\s*:\s*/).slice(0, 120),
+      tarih: tarih >= '2024-01-01' && !Number.isNaN(Date.parse(tarih)) ? tarih : '',
       dersler,
       toplam: sayi(satirlar.find((s) => /^toplam\s/i.test(s))?.split(/\s+/).at(-1)),
       kazanimlar,
     },
   };
 }
+
+/** Bir karne birden çok sayfa sürebilir: adı yazmayan sayfa öncekinin devamıdır. */
+export function karneSayfalari(sayfalar: string[]): string[] {
+  const adli = (s: string) => /(^|[\n\t])\s*(öğrenci(nin)?\s+)?ad[ıi]?\s*(ve\s+)?soyad[ıi]?\s*:/.test(kucuk(s));
+  return sayfalar.reduce<string[]>((l, s) => (l.length && !adli(s) ? [...l.slice(0, -1), l.at(-1) + '\n' + s] : [...l, s]), []);
+}
+
+/** Karnede sonuç çıkmadıysa neden. */
+export const okunmamaNedeni = (metin: string): 'okunamadi' | 'taninmadi' | 'karneDegil' =>
+  !metin.trim() ? 'okunamadi' : /(^|\s)(doğru|yanlış|net)(\s|$)/.test(kucuk(metin)) ? 'taninmadi' : 'karneDegil';
 
 // --- Sayılar
 
@@ -129,8 +172,8 @@ export function dosyaKur(b: B, metinler: string[], ogrenciler: (KarneKisisi & { 
 
 // --- Koçun kararları
 
-/** kisi ve sayi karar bekler. elle: sayfa okunamadı, sayıları koç yazar. */
-export type SayfaDurumu = 'ayrildi' | 'kisi' | 'elle' | 'sayi' | 'hazir';
+/** kisi ve sayi karar bekler. elle: sayfa okunamadı, sayıları koç yazar. iki: denemenin başka karnesi kayıtlı. */
+export type SayfaDurumu = 'ayrildi' | 'kisi' | 'elle' | 'sayi' | 'iki' | 'hazir';
 
 export function sayfaDersleri(b: B, s: KarneSayfasi): Sinav['dersler'] | undefined {
   if (s.yazilan) return s.yazilan;
@@ -146,8 +189,12 @@ export function sayfaDurumu(b: B, s: KarneSayfasi): SayfaDurumu {
   if (!Object.keys(s.okunan.dersler).length && !s.yazilan) return 'elle';
   const d = sayfaDersleri(b, s);
   if (!d) return 'sayi';
-  return s.boyle || (!sorunluDersler(b, s).length && toplamTutuyor(b, s.okunan, d)) ? 'hazir' : 'sayi';
+  if (!s.boyle && (sorunluDersler(b, s).length || !toplamTutuyor(b, s.okunan, d))) return 'sayi';
+  return s.ikiKarne ? 'iki' : 'hazir';
 }
+
+/** Karnede yazmayan yayın, ad ya da tarih. Bütün dosyada aynıdır, koça bir kez sorulur. */
+export const bilgisiEksik = (d: KarneDosyasi) => d.sayfalar.find((s) => !kayitliMi(d, s.id) && (!s.okunan.yayin || !s.okunan.ad || !s.okunan.tarih));
 
 export const kayitliMi = (d: KarneDosyasi, sayfa: string) => d.kayitlar.some((k) => k.sayfalar.includes(sayfa));
 
@@ -179,6 +226,10 @@ export function dosyaUygula(b: B, d: KarneDosyasi, is: KocKarneIsi, an: string):
     case 'sayi':
       if (Object.keys(is.dersler).some((ad) => kacan(is.dersler, ad) > dersi(b, ad).soru)) return d;
       return degis(is.sayfa, (s) => ({ ...s, yazilan: is.dersler, boyle: is.boyle, istendi: undefined, cozuldu: true }));
+    case 'yerine':
+      return degis(is.sayfa, (s) => ({ ...s, ikiKarne: undefined, cozuldu: true }));
+    case 'bilgi':
+      return { ...d, sayfalar: d.sayfalar.map((s) => (kayitliMi(d, s.id) ? s : { ...s, okunan: { ...s.okunan, yayin: is.yayin, ad: is.ad, tarih: is.tarih } })) };
     case 'iste':
       return degis(is.sayfa, (s) => ({ ...s, istendi: true }));
     case 'ayir': {
@@ -196,6 +247,7 @@ export function dosyaUygula(b: B, d: KarneDosyasi, is: KocKarneIsi, an: string):
     case 'geriKoy':
       return degis(is.sayfa, (s) => ({ ...s, ayrildi: undefined }));
     case 'kaydet': {
+      if (bilgisiEksik(d)) return d;
       const sayfalar = d.sayfalar.filter((s) => sayfaDurumu(b, s) === 'hazir' && !kayitliMi(d, s.id)).map((s) => s.id);
       return sayfalar.length ? { ...d, kayitlar: [...d.kayitlar, { an, sayfalar }] } : d;
     }

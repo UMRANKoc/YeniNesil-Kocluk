@@ -32,29 +32,17 @@ create function test.ekle(p_not text, p_dosya text, p_karne jsonb) returns void 
   insert into test.not_ select p_not, sunucu.karne_ekle(test.n(p_dosya), p_karne) $$;
 grant execute on all functions in schema test to anon, authenticated;
 
--- 1. Dosya açma
+-- 1. Yükleme kaydı
 select test.ol('elif');
-select test.yetkisiz('öğrenci başkası adına dosya açamaz', $$insert into public.karne_dosyasi (ogrenci_id) values (test.k('kerem'))$$);
-select test.yetkisiz('öğrenci sınıf dosyası açamaz', $$insert into public.karne_dosyasi (ogrenci_id) values (null)$$);
-select test.yetkisiz('fotoğraf kapalıyken yüklenemez', $$insert into public.karne_dosyasi (ogrenci_id, tur) values (test.k('elif'), 'foto')$$);
+select test.yetkisiz('öğrenci yükleme kaydını kendi açamaz', $$insert into public.karne_dosyasi (ogrenci_id) values (test.k('elif'))$$);
 select test.yetkisiz('öğrenci karne satırını kendi yazamaz', $$insert into public.karne (yukleyen_id, ogrenci_id) values (test.k('elif'), test.k('elif'))$$);
-select test.ol('sevgi');
-select test.yetkisiz('veli dosya açamaz', $$insert into public.karne_dosyasi (ogrenci_id) values (null)$$);
 select test.sahne();
-update public.ayar set deger = 'false' where anahtar = 'karne_yukleme_acik';
-select test.ol('deniz');
-select test.yetkisiz('yükleme kapalıyken koç da açamaz', 'insert into public.karne_dosyasi (ogrenci_id) values (null)');
-select test.sahne();
-update public.ayar set deger = 'true' where anahtar = 'karne_yukleme_acik';
 insert into test.not_ select x, gen_random_uuid() from unnest(array['f_elif', 'f_sinif', 'f_mine', 'f_ikinci']) x;
-select test.ol('elif');
-select test.olur('öğrenci kendi dosyasını açar', $$insert into public.karne_dosyasi (id, ogrenci_id) values (test.n('f_elif'), test.k('elif'))$$);
-select test.ol('deniz');
-select test.olur('koç sınıf dosyası açar', $$insert into public.karne_dosyasi (id) values (test.n('f_sinif'))$$);
-select test.olur('koç ikinci dosya açar', $$insert into public.karne_dosyasi (id) values (test.n('f_ikinci'))$$);
+insert into public.karne_dosyasi (id, yukleyen_id, ogrenci_id) values
+  (test.n('f_elif'), test.k('elif'), test.k('elif')), (test.n('f_sinif'), test.k('deniz'), null),
+  (test.n('f_ikinci'), test.k('deniz'), null), (test.n('f_mine'), test.k('mine'), null);
 select test.ol('mine');
-select test.olur('öbür koç sınıf dosyası açar', $$insert into public.karne_dosyasi (id) values (test.n('f_mine'))$$);
-select test.satir('koç öbür koçun dosyasını görmez', $$select 1 from public.karne_dosyasi where id = test.n('f_sinif')$$, 0);
+select test.satir('koç öbür koçun yüklemesini görmez', $$select 1 from public.karne_dosyasi where id = test.n('f_sinif')$$, 0);
 select test.yetkisiz('koç okuma işlevini çağıramaz', $$select sunucu.karne_ekle(test.n('f_mine'), '{}')$$);
 
 -- 2. Kişi eşleme ve sorun bulma

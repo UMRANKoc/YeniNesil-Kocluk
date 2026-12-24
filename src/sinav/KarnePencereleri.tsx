@@ -66,7 +66,7 @@ export function KarnePenceresi(p: P) {
     const kalan = d.sayfalar.filter((x) => !kayitliMi(d, x.id)).length;
     return (
       <Cerceve {...cerceve} baslik="Başka dosya yükleyelim mi?">
-        <p>{kalan ? `${kalan} karne kaydedilmedi. Bu dosya silinir, onlar için yeniden yüklemen gerekir.` : 'Bu dosyadaki karnelerin hepsi kaydedildi.'}{d.kayitlar.length > 0 && ' Kaydettiklerin öğrencilerde kalır, buradan geri alınamaz.'}</p>
+        <p>{kalan ? `${kalan} karne kaydedilmedi. Onlar silinir, yeniden yüklemen gerekir.` : 'Bu dosyadaki karnelerin hepsi kaydedildi.'}{d.kayitlar.length > 0 && ' Kaydettiklerin öğrencilerde kalır, buradan geri alınamaz.'}</p>
         <Dugme kapali={kapali} onClick={() => p.k.yaz({ tur: 'kapat' }, () => ac(null))}>Başka dosya yükle</Dugme>
         <Dugme bos onClick={() => ac(null)}>Vazgeç</Dugme>
       </Cerceve>
@@ -120,9 +120,21 @@ function Sayfa({ k, v, s, ac, bildir, bildirim }: P & { s: KarneSayfasi }) {
           <Dugme className="secenek" key={o.id} kapali={kapali || dolu(o.id)} onClick={() => (dolu(o.id) ? bildir(`${o.ad} için dosyada başka bir karne var.`) : coz({ tur: 'kisi', sayfa: s.id, kisi: o.id }))}>{o.ad}, {o.sinif}</Dugme>
         ))}
         {Beklet}
+        {!s.adaylar.length && <Bag disabled={kapali} onClick={() => coz({ tur: 'ayir', sayfa: s.id })}>Öğrencim değil, ayır</Bag>}
       </Cerceve>
     );
   }
+
+  if (durum === 'iki')
+    return (
+      <Cerceve {...cerceve} baslik={`${kisiAdi(v, s)}: bu denemenin başka bir karnesi var.`}>
+        <p>Kayıtlı karnedeki sayılar farklı. Aşağıdaki, şimdi yüklediğin.</p>
+        <Tablo v={v} dersler={sayfaDersleri(v, s)!} />
+        <Dugme kapali={kapali} onClick={() => coz({ tur: 'yerine', sayfa: s.id })}>Bu karne geçsin</Dugme>
+        <Dugme bos kapali={kapali} onClick={() => coz({ tur: 'ayir', sayfa: s.id })}>Kayıtlı olan kalsın</Dugme>
+        <Bag onClick={beklet}>Şimdilik beklet</Bag>
+      </Cerceve>
+    );
 
   if (durum === 'hazir') {
     const kayitli = d.kayitlar.find((x) => x.sayfalar.includes(s.id));
@@ -225,7 +237,8 @@ function SayiPenceresi({ v, cerceve, metin, adlar, karne, toplam, ilk, kapali, t
 }
 
 /** Öğrencinin itirazı. Koç bakana kadar net sayılmaz, veli görmez. */
-function Itiraz({ k, v, ac, bildir, bildirim, n, sinav: x }: P & { n: DenemeNotu; sinav: Sinav }) {
+function Itiraz({ k, v: hepsi, ac, bildir, bildirim, n, sinav: x }: P & { n: DenemeNotu; sinav: Sinav }) {
+  const v = { ...hepsi, ...n.itiraz?.sablon };
   const [adim, setAdim] = useState<'' | 'sayi' | 'kaldir'>('');
   const kapali = k.mesgul || k.cevrimdisi;
   const kapat = () => ac(null);
@@ -240,7 +253,7 @@ function Itiraz({ k, v, ac, bildir, bildirim, n, sinav: x }: P & { n: DenemeNotu
   if (adim === 'kaldir')
     return (
       <Cerceve {...cerceve} baslik={`${n.ad}: bu karneyi kaldıralım mı?`}>
-        <p>Öğrencinin denemelerinden çıkar, velisi görmez. Karne dosyan duruyorsa ayrılanlara döner.</p>
+        <p>Öğrencinin denemelerinden çıkar, velisi görmez. Yüklediğin karneler duruyorsa ayrılanlara döner.</p>
         <Dugme kapali={kapali} onClick={() => karar('kaldir', 'Karne öğrenciden kaldırıldı.')}>Kaldır</Dugme>
         <Dugme bos onClick={() => setAdim('')}>Vazgeç</Dugme>
       </Cerceve>

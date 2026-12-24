@@ -52,12 +52,13 @@ function bugunGorevi(g: GorevSatiri, gunun: GorevSatiri[], gunler: Parameters<ty
 async function kartlar(id: string, tarih: string): Promise<Pick<BugunVerisi, 'kocIzinli' | 'yoklama' | 'gorusme' | 'randevuHaberi' | 'ozetHazir' | 'deneme'>> {
   const g = haftaninGunu(tarih);
   const saat = saatYaz();
-  const [r, izin, ozet, denemeler] = await Promise.all([
+  const [r, izin, ozet, karne, denemeler] = await Promise.all([
     kisininRandevulari(),
     kocunIzni(),
     g === 0 && saat >= OZET.ogrenci && saat < OZET.veli
       ? al<unknown[]>(vt.from('haftalik_program').select('id').eq('ogrenci_id', id).eq('hafta_basi', gunEkle(tarih, -7)).not('gonderildi_at', 'is', null))
       : [],
+    al<'istendi' | 'okundu' | 'geldi' | null>(vt.rpc('karne_haberi')),
     al<{ deneme_ders: { yanlis: number; bos: number }[]; deneme_secimi: { secildi_at: string | null } | { secildi_at: string | null }[] | null }[]>(
       vt.from('deneme').select('deneme_ders(yanlis, bos), deneme_secimi(secildi_at)').eq('ogrenci_id', id).is('silindi_at', null).is('itiraz_at', null).gte('girildi_at', new Date(Date.now() - DENEME_GUN * 86_400_000).toISOString()),
     ),
@@ -69,7 +70,7 @@ async function kartlar(id: string, tarih: string): Promise<Pick<BugunVerisi, 'ko
     gorusme: bugunkuGorusme(r.ayar, r.randevular, id, simdi),
     randevuHaberi: randevuHaberi(r.randevular, id, simdi),
     ozetHazir: ozet.length ? OZET.veli : undefined,
-    deneme: denemeler.some((d) => !tek(d.deneme_secimi)?.secildi_at && d.deneme_ders.some((x) => x.yanlis + x.bos > 0)) ? 'konular' : undefined,
+    deneme: karne ?? (denemeler.some((d) => !tek(d.deneme_secimi)?.secildi_at && d.deneme_ders.some((x) => x.yanlis + x.bos > 0)) ? 'konular' : undefined),
   };
 }
 
