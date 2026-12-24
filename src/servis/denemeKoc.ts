@@ -15,7 +15,7 @@ export function satirlar(tarih: string, yerler: RandevuYeri[] = []): KocSatiri[]
   // Koçun ilk iki boş yeri. Öğrenciye davet gider.
   const incele = { tur: 'incele' as const, secenekler: yerler.slice(0, 2).map((y) => {
     const ad = `${uzunTarih(y.tarih)}, ${y.saat}`;
-    return { ad, alt: 'Senin boş yerin', sonuc: `Davet gitti: ${ad}`, yer: y.id };
+    return { ad, alt: 'Senin boş yerin', sonuc: `Davet gitti: ${ad}`, kod: y.id };
   }) };
   return [
     { id: 'yagmur', ogrenciId: 'yagmur', ad: 'Yağmur', sinif: '8. sınıf', grup: 'sira', neden: 'Üslü İfadeler videosunda takıldı, testi bekliyor', sure: '2 iş günüdür', gun: 2, is: { tur: 'soru', dugme: 'Takıldığı yeri sor', hazir: 'Üslü İfadeler videosunda hangi dakikada takıldın? Yaz, birlikte bakalım.', test: 'Üslü İfadeler testi' } },

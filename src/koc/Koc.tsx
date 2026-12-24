@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Cikis } from '../ortak/Cikis';
 import { oturumDeposu, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
@@ -27,6 +27,14 @@ export function Koc({ oturum }: { oturum: Oturum }) {
   const depo = oturumDeposu(oturum);
   // Yarım kalan yazı öğrenci başına saklanır, oturum kapanınca silinir.
   const [taslak, setTaslak] = useState<Record<string, string | undefined>>(() => depo.oku('taslak') ?? {});
+
+  // Gün dolduysa ya da öğrenci göreve başladıysa karar uygulanmaz, liste yeniden okunur.
+  const { reddedilen, yenile } = g;
+  useEffect(() => {
+    if (!reddedilen) return;
+    bildir(`Kararın uygulanmadı. ${reddedilen.neden}.`);
+    void yenile();
+  }, [reddedilen, yenile, bildir]);
 
   if (kilit) return kilit;
 
@@ -99,6 +107,7 @@ export function Koc({ oturum }: { oturum: Oturum }) {
       <IsPenceresi
         {...ortak}
         key={s.id}
+        hesap={oturum}
         satir={s}
         isaret={g.isaretler[s.id]}
         bekliyor={g.isaretler[s.id]?.is === 'mesaj' && g.gonderilmedi(s.id)}
@@ -268,7 +277,7 @@ function Liste({ veri, g, taslak, sonrakiGun, ac, izniKaldir, bildir }: {
         dugme: s.is.tur === 'soru' && s.is.test ? 'Testi aç' : 'Görüştüm',
         yap: () => g.isaretle(s.id, { is: s.is.tur === 'plan' ? 'konusuldu' : s.is.tur === 'soru' && s.is.test ? 'testAc' : 'gorustu' }),
       })))}
-      {katlama('toplu', `Toplu işler: ${veri.toplu.reduce((n, t) => n + parseInt(t.ad), 0)}`, `En eskisi: ${veri.topluEnEski}`, veri.toplu.map((t) => ({ ...t, id: t.ad, dugme: 'Aç', yap: () => bildir('Toplu işler ekranı henüz hazır değil.') })))}
+      {veri.toplu.length > 0 && katlama('toplu', `Toplu işler: ${veri.toplu.reduce((n, t) => n + parseInt(t.ad), 0)}`, veri.topluEnEski && `En eskisi: ${veri.topluEnEski}`, veri.toplu.map((t) => ({ ...t, id: t.ad, dugme: 'Aç', yap: () => bildir('Toplu işler ekranı henüz hazır değil.') })))}
       {l.kapanan.length > 0 && katlama('kapanan', `Bugün kapananlar: ${l.kapanan.length}`, 'Gün sonuna dek geri alabilirsin', l.kapanan.map(({ satir: s, durum }) => ({
         id: s.id,
         ad: `${s.ad} · ${s.sinif}`,

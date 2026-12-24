@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { UlasilamadiHatasi } from '../servis';
+import { KuralHatasi, UlasilamadiHatasi } from '../servis';
 
 export function Dugme({ bos, kapali, className = '', ...p }: ComponentProps<'button'> & { bos?: boolean; kapali?: boolean }) {
   return <button type="button" {...p} aria-disabled={kapali || undefined} className={`dugme ${bos ? 'bos ' : ''}${className}`} />;
@@ -70,6 +70,7 @@ export function useIslem(siz = false) {
       setTekrar(true);
       if (e instanceof UlasilamadiHatasi && e.neden === 'internet')
         uyar(siz ? 'İnternet yok. Yazdıklarınız duruyor, bağlanınca yeniden deneyin.' : 'İnternet yok. Yazdıkların duruyor, bağlanınca yeniden dene.');
+      else if (e instanceof KuralHatasi) uyar(e.message);
       else {
         if (!(e instanceof UlasilamadiHatasi)) console.error(e);
         uyar(siz ? 'Şu an yapılamıyor. Sorun sizde değil, biraz sonra yeniden deneyin.' : 'Şu an yapılamıyor. Sorun sende değil, biraz sonra yeniden dene.');

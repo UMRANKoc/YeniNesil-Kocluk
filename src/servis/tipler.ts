@@ -151,6 +151,8 @@ export interface KocSatiri {
   sure?: string;
   /** Kaç iş günüdür bekliyor. */
   gun: number;
+  /** "Yarın bak" bir kez kullanıldı, yeniden sorulmaz. */
+  ertelendi?: boolean;
   is:
     /** yazisma: istek mesaj kutusundan geldiyse. */
     | { tur: 'ara'; telefon: string; yazisma?: string }
@@ -166,8 +168,8 @@ export interface KocSatiri {
     | { tur: 'hafta'; baslik: string; bilgi: string; kararlar: Secenek[] }
     /** Denemeler sayfasında yapılır. */
     | { tur: 'karne' }
-    /** Veli yeni giriş bağlantısı istedi. yenilendi: başka yolla yeniledi, bağlantı gerekmiyor. */
-    | { tur: 'baglanti'; hitap: string; saat: string; yenilendi?: string; gecmis: string[] };
+    /** Veli ya da öğrenci yeni giriş bağlantısı istedi. yenilendi: başka yolla yeniledi, bağlantı gerekmiyor. */
+    | { tur: 'baglanti'; hesapId: string; ogrenci?: true; hitap: string; saat: string; yenilendi?: string; gecmis: string[] };
 }
 
 export interface Secenek {
@@ -175,8 +177,8 @@ export interface Secenek {
   alt: string;
   /** Seçilince listede yazacak sonuç. */
   sonuc: string;
-  /** Görüşme konacak boş yerin kimliği. */
-  yer?: string;
+  /** Sunucunun kararı tanıdığı ad: görüşme konacak boş yer, görevin yeni günü. */
+  kod?: string;
   /** degistir: yerine görev seçtirir. konus: önce mesaj gider, iş açık kalır. */
   ozel?: 'degistir' | 'konus';
   /** konus için hazır mesaj. */
@@ -186,7 +188,7 @@ export interface Secenek {
 /** Koçun bir satırda verdiği karar. */
 export type KocIsareti =
   | { is: 'mesaj'; mesaj: string }
-  | { is: 'secim'; secim: string; sonuc: string }
+  | { is: 'secim'; secim: string; sonuc: string; kod?: string }
   | { is: 'ulasilamadi'; saat: string }
   /** Öğrenciye ulaşılamadı, bir yetişkin haberdar. İş görüşünce kapanır. */
   | { is: 'haberVerildi'; kime: string }
@@ -1188,6 +1190,8 @@ export interface Servis {
 
   kocVerisi(hesap: Hesap): Promise<KocVerisi>;
   kocIsaretGonder(hesap: Hesap, tarih: string, satirId: string, isaret: KocIsareti | null): Promise<void>;
+  /** Şifre yenileme bağlantısını üretir, kişinin kayıtlı numarasına yazılmış WhatsApp mesajının adresini verir. */
+  baglantiHazirla(hesap: Hesap, kisi: string, ogrenci: boolean): Promise<string>;
 
   /** Veli yalnız kendi çocuğunu, öğrenci yalnız kendini görür. cocuk boşsa ilki. */
   veliOku(hesap: Hesap, cocuk?: string): Promise<VeliBilgisi>;
