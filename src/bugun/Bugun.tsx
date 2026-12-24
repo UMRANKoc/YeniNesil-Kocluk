@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Baslangic } from '../baslangic/Baslangic';
 import { oturumDeposu, oturumKapat, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, Ekran, Kutu, useBildirim } from '../ortak/parcalar';
 import { Pencere } from '../ortak/Pencere';
@@ -30,6 +31,7 @@ export function Bugun({ oturum }: { oturum: Oturum }) {
   const [cikis, setCikis] = useState(false);
   const { veri } = b;
 
+  if (b.hal === 'hazir' && veri?.durum === 'baslangic') return <Baslangic oturum={oturum} />;
   if (b.hal === 'hazir' && veri?.durum === 'onayBekliyor') return <OnayBekliyor oturum={oturum} yenile={b.yenile} />;
 
   const bilgi = b.hal === 'hata' ? 'hata' : b.hal === 'hazir' && (veri?.durum === 'dinlenme' || veri?.durum === 'programYok') ? veri.durum : null;

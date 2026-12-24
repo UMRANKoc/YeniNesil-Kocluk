@@ -44,7 +44,7 @@ export function satirlar(tarih: string): KocSatiri[] {
 export const elifOnayi: KocSatiri = { id: 'onay-elif.n27', ogrenciId: 'elif.n27', ad: 'Elif Naz', sinif: '8/A', grup: 'sira', neden: 'Hesabını açtı, onayını bekliyor', sure: 'Bugün', gun: 0, is: { tur: 'onay', yazilanAd: 'Elif Naz Nalbant', acilis: 'Bugün' } };
 
 export const GORUSMELER: KocVerisi['gorusmeler'] = [
-  { id: 'gorusme-irmak', saat: '16.00', ad: 'Irmak', sinif: '12/B', alt: 'Yüz yüze', dugme: 'not' },
+  { id: 'gorusme-irmak', saat: '16.00', ad: 'Irmak', sinif: 'Mezun', alt: 'Yüz yüze', dugme: 'not' },
   { id: 'gorusme-kerem', saat: '19.30', ad: 'Kerem', sinif: '8. sınıf', alt: 'Türkçe paragraf 1 kez devredildi', dugme: 'katil' },
 ];
 

@@ -9,7 +9,10 @@ import { denemeAyari, type DenemeHali } from '../servis/deneme';
 export function DenemeSayfasi() {
   const [bildirim, bildir] = useBildirim();
   const git = (yol: string) => () => (location.hash = '/' + yol);
-  const gir = (kullaniciAdi: string, hal: DenemeHali = 'normal', yol = '') => () => {
+  const ogrenci = (id: string) => gir(id, 'normal', '', () => denemeAyari.baslangicSil(id));
+  const basla = (id: string) => gir(id, 'normal', '', () => denemeAyari.baslangicAc(id));
+  const gir = (kullaniciAdi: string, hal: DenemeHali = 'normal', yol = '', once?: () => void) => () => {
+    once?.();
     denemeAyari.halSec(hal);
     const rol: Hesap['rol'] = kullaniciAdi === 'deniz.koc' ? 'koc' : 'ogrenci';
     if (rol === 'ogrenci') denemeAyari.kocOnayla(kullaniciAdi);
@@ -28,7 +31,17 @@ export function DenemeSayfasi() {
   );
   return (
     <Ekran baslik="Örnek hesaplar" metin="Kişiler uydurma. Yazdıkların bu telefonda kalır, kimseye gitmez." bildirim={bildirim}>
-      <Liste baslik="Bugün ekranı" liste={[['Elif Naz, dershaneye gidiyor', gir('elif.n27')], ['Kerem, dershaneye gitmiyor', gir('kerem.a27')]]} />
+      <Liste baslik="Bugün ekranı" liste={[['Elif Naz, dershaneye gidiyor', ogrenci('elif.n27')], ['Kerem, dershaneye gitmiyor', ogrenci('kerem.a27')]]} />
+      <Liste
+        baslik="Başlangıç soruları"
+        liste={[
+          ['Elif Naz, 8. sınıf, dershaneli', basla('elif.n27')],
+          ['Kerem, 8. sınıf', basla('kerem.a27')],
+          ['Ada, 7. sınıf, eski kitap', basla('ada.m28')],
+          ['Toprak, 12. sınıf', basla('toprak.s27')],
+          ['Irmak, mezun', basla('irmak.y27')],
+        ]}
+      />
       <Liste
         baslik="Koç ekranı"
         liste={[
@@ -44,6 +57,8 @@ export function DenemeSayfasi() {
           ['Elif Naz, dershaneye gidiyor', program('elif.n27', denemeAyari.programSil)],
           ['Kerem, dershaneye gitmiyor', program('kerem.a27', denemeAyari.programSil)],
           ['Hafta başladı', program('elif.n27', () => denemeAyari.haftaBasladi('elif.n27'))],
+          ['Elif Naz başlangıç yanıtlarını gönderdi', program('elif.n27', () => denemeAyari.baslangicAc('elif.n27', true))],
+          ['Kerem bazı soruları boş bıraktı', program('kerem.a27', () => denemeAyari.baslangicAc('kerem.a27', true))],
           ['Başlangıç soruları eksik', program('yagmur')],
           ['Dershane programı eksik', program('ege')],
         ]}

@@ -122,6 +122,8 @@ export function IsPenceresi(p: IsPenceresiProps) {
     );
   }
 
+  if (is.tur === 'baslangic') return null;
+
   const incele = is.tur === 'incele';
   const yerine = adim === 'yerine';
   const secenekler: Secenek[] = is.tur === 'plan' && yerine ? is.yerine ?? [] : is.secenekler;

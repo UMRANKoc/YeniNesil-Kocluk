@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { oturumDeposu, oturumKapat, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
 import { bugunTarihi, saatYaz, sonrakiGunAdi, uzunTarih } from '../ortak/tarih';
+import { git } from '../ortak/yol';
 import { useGunluk, type Kaynak } from '../ortak/useGunluk';
 import { servis, type KocIsareti, type KocSatiri, type KocVerisi } from '../servis';
 import { KocDuzeni } from './KocDuzeni';
@@ -11,7 +12,7 @@ import { IsPenceresi, NotPenceresi, YoklamaPenceresi } from './Pencereler';
 
 const KAYNAK: Kaynak<KocVerisi, KocIsareti> = { getir: servis.kocVerisi, gonder: servis.kocIsaretGonder };
 
-const DUGME = { ara: 'Ara', yanit: 'Yanıtla', plan: 'Kalanı planla', incele: 'Birlikte incele', onay: 'Bu öğrencim mi?' };
+const DUGME = { ara: 'Ara', yanit: 'Yanıtla', plan: 'Kalanı planla', incele: 'Birlikte incele', onay: 'Bu öğrencim mi?', baslangic: 'Aç' };
 const dugmeAdi = ({ satir, durum }: Is) => (durum.bekliyor ? 'Düzenle' : satir.is.tur === 'soru' ? satir.is.dugme : DUGME[satir.is.tur]);
 
 type Acik = { tur: 'is'; satir: KocSatiri } | { tur: 'not'; id: string } | { tur: 'yoklama' };
@@ -112,7 +113,11 @@ export function Koc({ oturum }: { oturum: Oturum }) {
           <div aria-hidden="true" className="iskelet" />
         </>
       )}
-      {g.hal === 'hazir' && veri && <Liste veri={veri} g={g} taslak={taslak} sonrakiGun={sonrakiGun} ac={(a) => { bildir(''); setAcik(a); }} bildir={bildir} />}
+      {g.hal === 'hazir' && veri && <Liste veri={veri} g={g} taslak={taslak} sonrakiGun={sonrakiGun} ac={(a) => {
+        bildir('');
+        if (a.tur === 'is' && a.satir.is.tur === 'baslangic') git('program/' + a.satir.ogrenciId);
+        else setAcik(a);
+      }} bildir={bildir} />}
 
       <Bag className="kucuk duz cikis" onClick={oturumKapat}>Çıkış yap</Bag>
     </KocDuzeni>
