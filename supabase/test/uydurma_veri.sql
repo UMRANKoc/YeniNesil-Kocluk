@@ -90,10 +90,11 @@ begin
     select k.id into v_konu from public.konu k where k.ders_id = v_ders and k.onay_at is not null;
     select k.id into v_kamp from public.kamp k where k.ekleyen_id = o.koc_id;
 
-    insert into public.baslangic_yaniti (ogrenci_id, gunler, bitti) values (o.id, '{3,2,3,2,3,2,0}', true);
+    insert into public.baslangic_yaniti (ogrenci_id, bitti) values (o.id, true);
     insert into public.koc_aciklamasi (ogrenci_id, koc_id, govde, veliye_acik_at) values
       (o.id, o.koc_id, 'Eski açıklama', now() - interval '1 day'), (o.id, o.koc_id, 'Yeni açıklama', now() + interval '3 hours');
-    insert into public.calisma_gunu select o.id, g, 2 from generate_series(1, 7) g;
+    insert into public.ogrenci_gunu (ogrenci_id, gun, secim, ogrenci_secimi, yazan) values (o.id, v_hafta - 14, 'az', 'az', 'ogrenci');
+    insert into public.hafta_yaniti (ogrenci_id, hafta_basi, yanit) values (o.id, v_hafta - 14, 'boyle');
     insert into public.dershane_dersi (ogrenci_id, gun, ders_id) values (o.id, 2, v_ders);
     insert into public.konu_takvimi values (o.id, v_hafta, v_konu);
     insert into public.ogrenci_kitap (ogrenci_id, yazilan_ad) values (o.id, 'Elimdeki kitap');
@@ -104,7 +105,6 @@ begin
     for i in -1..1 loop
       insert into public.haftalik_program (ogrenci_id, hafta_basi, aciklama, aciklama_at)
       values (o.id, v_hafta + 7 * i, 'Açıklama', now() - interval '1 day') returning id into v_prog;
-      insert into public.program_gunu values (v_prog, o.id, v_hafta + 7 * i + 6, 'dinlenme');
       for g in 0..2 loop
         insert into public.gorev (program_id, ogrenci_id, gun, tur, ders_id, konu_id, baslik, soru_sayisi, sure_dk, neden)
         values (v_prog, o.id, v_hafta + 7 * i + g, 'test', v_ders, v_konu, 'Örnek görev', 12, 25, 'Son denemede eksik çıktı') returning id into v_gorev;

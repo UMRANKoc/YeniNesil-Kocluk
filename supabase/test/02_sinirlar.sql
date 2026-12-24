@@ -68,7 +68,6 @@ select test.satir('izinden sonra veli görür', 'select 1 from public.deneme', 1
 select test.ol('elif');
 select test.satir('öğrenci taslak programı görmez', $$select 1 from public.haftalik_program where id = test.n('taslak')$$, 0);
 select test.satir('öğrenci taslak görevi görmez', $$select 1 from public.gorev where program_id = test.n('taslak')$$, 0);
-select test.satir('öğrenci taslağın günlerini görmez', $$select 1 from public.program_gunu where program_id = test.n('taslak')$$, 0);
 select test.satir('öğrenci veli yazışmasını görmez', 'select 1 from public.yazisma', 1);
 select test.satir('öğrenci veli görüşmesini görmez', 'select 1 from public.randevu', 1);
 select test.satir('öğrenci onaysız konuyu görmez', $$select 1 from public.konu where onay_at is null$$, 0);
@@ -151,7 +150,7 @@ select test.olur('koç başlangıç yanıtına bakar', $$select public.baslangic
 select test.ol('elif');
 select test.ret('öğrenci mazereti değiştiremez', $$update public.gorev_isareti set durum = 'yapildi' where gorev_id = test.n('yapilmadi')$$);
 select test.ret('öğrenci kontrol edileni silemez', $$delete from public.gorev_isareti where gorev_id = test.n('gorev')$$);
-select test.olur('öğrenci günlerini değiştirir', $$update public.baslangic_yaniti set gunler = '{1,1,1,1,1,1,0}'$$);
+select test.olur('öğrenci sınıfının yanlış olduğunu bildirir', $$update public.baslangic_yaniti set sinif_dogru = false$$);
 select test.ol('deniz');
 select test.satir('değişen yanıta koç yeniden bakar', $$select 1 from public.baslangic_yaniti where ogrenci_id = test.k('elif') and koc_bakti_at is null$$, 1);
 select test.sahne();
