@@ -1,0 +1,51 @@
+# Supabase'in kendi parçaları, yalnız deneme için. Anahtarlar uydurmadır, bu dosya hiçbir yere kurulmaz.
+name: kocluk-deneme
+services:
+  vt:
+    image: supabase/postgres:17.6.1.064
+    environment: { POSTGRES_PASSWORD: postgres }
+    command: postgres -c config_file=/etc/postgresql/postgresql.conf -c log_min_messages=fatal
+    ports: ['127.0.0.1:55432:5432']
+    healthcheck: { test: pg_isready -U postgres -h localhost, interval: 1s, retries: 60 }
+  giris:
+    image: supabase/gotrue:v2.184.0
+    depends_on: { vt: { condition: service_healthy } }
+    restart: on-failure
+    ports: ['127.0.0.1:55499:9999']
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://localhost
+      GOTRUE_SITE_URL: http://localhost
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:postgres@vt:5432/postgres
+      GOTRUE_DISABLE_SIGNUP: 'true'
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_SECRET: ${GIZLI:?}
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true'
+      GOTRUE_PASSWORD_MIN_LENGTH: 15
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: 'true'
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: 'true'
+  veri:
+    image: postgrest/postgrest:v14.1
+    depends_on: { vt: { condition: service_healthy } }
+    ports: ['127.0.0.1:55430:3000']
+    environment:
+      PGRST_DB_URI: postgres://authenticator:postgres@vt:5432/postgres
+      PGRST_DB_SCHEMAS: public,sunucu
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${GIZLI:?}
+  islev:
+    image: supabase/edge-runtime:v1.69.28
+    command: start --main-service /islev -p 9000
+    volumes: ['${ISLEV:?}:/islev:ro']
+    ports: ['127.0.0.1:55490:9000']
+    extra_hosts: ['host.docker.internal:host-gateway']
+    environment:
+      SUPABASE_URL: http://host.docker.internal:55421
+      SUPABASE_SERVICE_ROLE_KEY: ${SUNUCU_ANAHTARI:?}
+      SITE_ADRESI: http://localhost:4173,http://localhost:4199
+      GIRIS_EN_AZ_MS: 50

@@ -1,6 +1,6 @@
 # Veritabanı ve yetkiler
 
-Sürüm 1'in tabloları ve "kim neyi görür" kuralları. Supabase (PostgreSQL) için yazıldı, **henüz hiçbir yere kurulmadı**. Siteye de bağlı değil. Buradaki bütün kişiler uydurmadır.
+Sürüm 1'in tabloları ve "kim neyi görür" kuralları. Supabase (PostgreSQL) için yazıldı, **henüz hiçbir yere kurulmadı**. Giriş işlevi ve sitenin gerçek sunucu kodu hazır, ekranların verisi sırayla bağlanıyor. Buradaki bütün kişiler uydurmadır.
 
 ## Deneme
 
@@ -8,6 +8,12 @@ PostgreSQL 16 veya üstü gerekir. Geçici bir veritabanı açar, dener ve siler
 
 ```
 bash supabase/test/calistir.sh
+```
+
+Sitenin gerçek sunucu kodu (`src/servis/sunucu`) ve giriş işlevi, Supabase'in kendi parçalarına karşı denenir. Docker gerekir, hesap gerekmez:
+
+```
+bash supabase/test/sunucu/calistir.sh
 ```
 
 ## Kim neyi görür
@@ -46,8 +52,12 @@ Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici 
 | `migrations/…1000_veli_dogrulama` | Veli kodu, numara doğrulama, yedek kod, kısıtlı veli hesabı |
 | `migrations/…1100_haftalik_gunler` | Haftalık çalışma günleri |
 | `migrations/…1200_ogrenci_kodu` | Öğrencinin kurum kodu: koç, öğrencinin adına giremez |
+| `migrations/…1300_giris_kapisi` | Giriş işlevinin okuduğu bilgiler |
+| `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
+| `functions/_shared/sifre.ts` | Şifre kuralı, site de bunu kullanır |
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
 | `test/01` | Bütün tablolar x bütün kişiler |
+| `test/sunucu` | Gerçek parçalarla deneme |
 | `test/02` - `13` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu |
 
 Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` listesine satır ekler. Eklemezse test kalır. Yeni tablo ve işlem kendiliğinden kapalı başlar.
@@ -105,8 +115,15 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 13. Yedek kod sırası: `giris_dene` → `yedek_kod_dogrula` → `davet_tut` → şifreyi yaz → `davet_bitir`. `yedek_kod_uret` öncesi şifre yeniden sorulur. `cihazdan_yenile` öncesi oturum doğrulanır; cihaz "Yalnız ben" değilse çağrılmaz.
 14. Yanlış şifrede `eski_sifre_oku` özetiyle karşılaştırılır; uyarsa "Bu şifre … değişti" yazar, "Ben değiştirmedim" `degistirmedim` çağırır.
 
+15. `giris` işlevi yüklenir (`supabase functions deploy giris --no-verify-jwt`), `SITE_ADRESI` gizli ayarına sitenin adresi yazılır. İşlev kimliği kendisi denetler; 4, 5, 13 ve 14. adımların sırası onun içindedir.
+16. Giriş istekleri işlevden geçtiği için Supabase hepsini aynı adresten sanar. Ayarlardan "IP address forwarding" açılır ve işleve `sb_secret` ile başlayan anahtar verilir. Açılmazsa 5 dakikada 150 girişten sonrası reddedilir.
+17. Site `VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANAHTARI` (herkese açık anahtar) ile derlenir. Adres verilmezse uydurma verilerle çalışır. Gizli anahtar siteye hiç yazılmaz.
+18. API'ye açılan şemalar: `public` ve `sunucu`.
+
 ## Bilerek bırakılanlar
 
+- Koçun şifre bağlantısında kurum kodu yoktur, kullanıcı adı sorulur. Bağlantıyı yönetici koçun kendisine verir.
+- Şifre değiştiği saniyede açılmış eski oturum kapanmış sayılmaz (an saniyeyle tutulur).
 - **Koça güvenilen yer:** Koç artık veli yerine onay veremez, yazışamaz; kurum kodunu bilmediği için öğrencinin adına da giremez. Açık kalanlar: öğrenci kodu kendisi koça söylerse korumaz (ekran söylememesini yazar); velinin bağlantısını açan kişi özeti ve denemeleri görür, onayı geri alabilir. Yönetici koçla aynı kişiyse kurum araması ve kurum kodu korumaz. Var olan bir veliyi kardeşe bağlamayı koç hâlâ kendisi yapar.
 - Kısıtlı velinin randevusu ve duyuruları da kapalıdır. Tasarımda yazmıyordu; veli adına iş yapıldığı için kapatıldı.
 - Özetteki sayılar açılınca donmaz; koç geçmiş haftayı düzeltirse değişir.

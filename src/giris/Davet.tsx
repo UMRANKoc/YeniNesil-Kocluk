@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useKurulum } from '../ortak/kurulum';
-import { EN_AZ_SIFRE, iyelik, kolayTahmin, ORNEK_SIFRE, uzunluk } from '../ortak/metin';
+import { EN_AZ_SIFRE, iyelik, kolayTahmin, ORNEK_SIFRE, sifreUzun, uzunluk } from '../ortak/metin';
 import { oturumAc } from '../ortak/oturum';
 import { Bag, Dugme, Ekran, HazirMesaj, kopyala, Kutu, useBildirim, useIslem } from '../ortak/parcalar';
 import { yerineGit } from '../ortak/yol';
 import { servis, type Cihaz, type DavetDurumu, type DavetTuru } from '../servis';
 import { VeliBaglantisi } from './VeliSifre';
-import { cihazEksik, CihazSorusu, KodAlani, SifreAlani } from './alanlar';
+import { Alan, cihazEksik, CihazSorusu, KodAlani, SifreAlani } from './alanlar';
 
 const BAGLANTI_MESAJI = 'Hocam, giriş bağlantım çalışmıyor. Yenisini gönderir misiniz?';
 
@@ -16,14 +16,14 @@ type Adim =
   | { ekran: 'kapandi'; yanlis: boolean }
   | { ekran: 'bilgi' | 'onay' | 'ret' | 'sifre'; kimlik: Kimlik }
   | { ekran: 'veliYenileme'; durum: DavetDurumu['durum'] }
-  | { ekran: 'hazir' };
+  | { ekran: 'hazir' | 'kocHazir' };
 
 /** Koçun gönderdiği tek kullanımlık bağlantı: ilk giriş, veli onayı, şifre yenileme. */
 export function Davet({ davet }: { davet: string }) {
   const [tur, setTur] = useState<DavetTuru>('ogrenci');
   const [adim, setAdim] = useState<Adim>({ ekran: 'aciliyor' });
   const [bildirim, bildir] = useBildirim();
-  const siz = tur === 'veli';
+  const siz = tur === 'veli' || tur === 'koc';
   const kapandi = () => setAdim({ ekran: 'kapandi', yanlis: true });
 
   switch (adim.ekran) {
@@ -44,7 +44,7 @@ export function Davet({ davet }: { davet: string }) {
       return (
         <Ekran
           key="tarayici"
-          adim={siz ? 'Adım 1 / 5' : 'Adım 1 / 3'}
+          adim={tur === 'veli' ? 'Adım 1 / 5' : 'Adım 1 / 3'}
           baslik={siz ? 'Önce tarayıcınızda açın' : 'Önce tarayıcında aç'}
           metin={siz ? 'WhatsApp\'ın içinde kalırsanız telefonunuz sizi hatırlamaz.' : 'WhatsApp\'ın içinde kalırsan telefonun seni hatırlamaz.'}
           bildirim={bildirim}
@@ -74,7 +74,7 @@ export function Davet({ davet }: { davet: string }) {
         <Dogrula
           davet={davet}
           tur={tur as Exclude<DavetTuru, 'veliYenileme'>}
-          tamam={(kimlik) => setAdim({ ekran: siz ? 'bilgi' : 'sifre', kimlik })}
+          tamam={(kimlik) => setAdim({ ekran: tur === 'veli' ? 'bilgi' : 'sifre', kimlik })}
           kapandi={kapandi}
           degil={() => setAdim({ ekran: 'kapandi', yanlis: false })}
         />
@@ -111,7 +111,14 @@ export function Davet({ davet }: { davet: string }) {
 
     case 'sifre':
       // Yenilemede "hazır" ekranı çıkmaz, doğrudan Bugün açılır.
-      return <SifreBelirle davet={davet} tur={tur} kimlik={adim.kimlik} tamam={() => (tur === 'yenileme' ? yerineGit('') : setAdim({ ekran: 'hazir' }))} />;
+      return <SifreBelirle davet={davet} tur={tur} kimlik={adim.kimlik} tamam={() => (tur === 'koc' ? setAdim({ ekran: 'kocHazir' }) : tur === 'yenileme' ? yerineGit('') : setAdim({ ekran: 'hazir' }))} />;
+
+    case 'kocHazir':
+      return (
+        <Ekran key="kocHazir" baslik="Şifreniz hazır" metin="Şimdi koç girişinden girin. İlk girişte telefonunuza doğrulama uygulaması kurarsınız.">
+          <Dugme onClick={() => yerineGit('')}>Girişe git</Dugme>
+        </Ekran>
+      );
 
     case 'hazir':
       return siz ? <VeliHazir /> : <OgrenciHazir />;
@@ -162,20 +169,23 @@ function Aciliyor({ davet, tamam }: { davet: string; tamam: (d: Awaited<ReturnTy
   );
 }
 
+const KOC_ADI = { adim: 'Adım 2 / 3', baslik: 'Kullanıcı adınız', metin: 'Yöneticinizin söylediği kullanıcı adını yazın.', bos: 'Kullanıcı adınızı yazın.', uymadi: 'Kullanıcı adı uymadı. Bir daha bakar mısınız?', yok: '' };
 const DOGRULA: Record<Exclude<DavetTuru, 'veliYenileme'>, { adim: string; baslik: string; metin: string; bos: string; uymadi: string; yok: string }> = {
   ogrenci: { adim: 'Adım 2 / 3', baslik: 'Hoş geldin', metin: 'Kurumunun sana söylediği 6 haneli kodu yaz.', bos: 'Kod 6 haneli olmalı.', uymadi: 'Kod uymadı. Bir daha bakar mısın?', yok: 'Kodun daha hazır değil. Kurumundan iste, sonra aynı bağlantıyı yeniden aç.' },
   yenileme: { adim: 'Adım 2 / 3', baslik: 'Yeni şifre belirle', metin: 'Kurumunun sana söylediği 6 haneli kodu yaz.', bos: 'Kod 6 haneli olmalı.', uymadi: 'Kod uymadı. Bir daha bakar mısın?', yok: 'Kodun daha hazır değil. Kurumundan iste, sonra aynı bağlantıyı yeniden aç.' },
   veli: { adim: 'Adım 2 / 5', baslik: 'Hoş geldiniz', metin: 'Kurumunuzun size söylediği 6 haneli kodu yazın.', bos: 'Kod 6 haneli olmalı.', uymadi: 'Kod uymadı. Bir daha bakar mısınız?', yok: 'Kodunuz daha hazır değil. Kurumunuz sizi arayıp söyleyecek. Sonra aynı bağlantıyı yeniden açın.' },
+  koc: KOC_ADI,
 };
 
 function Dogrula({ davet, tur, tamam, kapandi, degil }: { davet: string; tur: Exclude<DavetTuru, 'veliYenileme'>; tamam: (k: Kimlik) => void; kapandi: () => void; degil: () => void }) {
   const [yazilan, setYazilan] = useState('');
-  const is = useIslem(tur === 'veli');
+  const siz = tur === 'veli' || tur === 'koc';
+  const is = useIslem(siz);
   const M = DOGRULA[tur];
   const yaz = (v: string) => { setYazilan(v); is.temizle(); };
 
   function gonder() {
-    if (yazilan.length < 6) return is.uyar(M.bos);
+    if (tur === 'koc' ? !yazilan.trim() : yazilan.length < 6) return is.uyar(M.bos);
     is.calistir(
       () => servis.davetDogrula(davet, yazilan),
       (s) => (s.tur === 'tamam' ? tamam(s) : s.tur === 'kapandi' ? kapandi() : is.uyar(s.tur === 'kodBekliyor' ? M.yok : M.uymadi)),
@@ -185,13 +195,13 @@ function Dogrula({ davet, tur, tamam, kapandi, degil }: { davet: string; tur: Ex
   return (
     <Ekran adim={M.adim} baslik={M.baslik} metin={M.metin} uyari={is.uyari}>
       <form noValidate onSubmit={(e) => { e.preventDefault(); gonder(); }}>
-        <KodAlani deger={yazilan} yaz={yaz} />
+        {tur === 'koc' ? <Alan id="ad" name="username" ad="Kullanıcı adı" autoComplete="username" deger={yazilan} yaz={yaz} /> : <KodAlani deger={yazilan} yaz={yaz} />}
         <div className="dugmeler">
           <Dugme type="submit" kapali={is.mesgul}>{is.mesgul ? 'Kontrol ediyoruz…' : is.tekrar ? 'Yeniden dene' : 'Devam et'}</Dugme>
           <Bag onClick={() => is.calistir(() => servis.davetKapat(davet), degil)}>Bu bağlantı bana ait değil</Bag>
         </div>
       </form>
-      {tur !== 'veli' && <Kutu baslik="Kodu kimseye söyleme">Koçuna da. Koçun kodu bilmez ve sana sormaz.</Kutu>}
+      {!siz && <Kutu baslik="Kodu kimseye söyleme">Koçuna da. Koçun kodu bilmez ve sana sormaz.</Kutu>}
     </Ekran>
   );
 }
@@ -216,7 +226,7 @@ function VeliOnayi({ davet, kimlik, tamam, ret }: { davet: string; kimlik: Kimli
 }
 
 function SifreBelirle({ davet, tur, kimlik, tamam }: { davet: string; tur: DavetTuru; kimlik: Kimlik; tamam: () => void }) {
-  const siz = tur === 'veli';
+  const siz = tur === 'veli' || tur === 'koc';
   const [sifre, setSifre] = useState('');
   const [cihaz, setCihaz] = useState<Cihaz | ''>('');
   const is = useIslem(siz);
@@ -225,12 +235,13 @@ function SifreBelirle({ davet, tur, kimlik, tamam }: { davet: string; tur: Davet
 
   function gonder() {
     if (eksik > 0) return is.uyar(`${eksik} karakter daha gerekiyor. Bir kelime daha ${siz ? 'ekleyebilirsiniz' : 'ekleyebilirsin'}.`);
+    if (sifreUzun(sifre)) return is.uyar(siz ? 'Şifre çok uzun. Bir kelime çıkarın.' : 'Şifre çok uzun. Bir kelime çıkar.');
     if (kolayTahmin(sifre)) return is.uyar(`Bu şifre kolay tahmin edilir. ${siz ? 'Kendi seçtiğiniz başka 3-4 kelime deneyin.' : 'Kendi seçtiğin başka 3-4 kelime dene.'}`);
-    if (!cihaz) return is.uyar(cihazEksik(siz));
+    if (tur !== 'koc' && !cihaz) return is.uyar(cihazEksik(siz));
     is.calistir(
       () => servis.sifreBelirle(davet, sifre),
       (hesap) => {
-        oturumAc(hesap, cihaz);
+        if (hesap) oturumAc(hesap, cihaz || 'ortak');
         tamam();
       },
     );
@@ -238,7 +249,7 @@ function SifreBelirle({ davet, tur, kimlik, tamam }: { davet: string; tur: Davet
 
   return (
     <Ekran
-      adim={siz ? 'Adım 5 / 5' : 'Adım 3 / 3'}
+      adim={tur === 'veli' ? 'Adım 5 / 5' : 'Adım 3 / 3'}
       baslik={siz ? 'Şifrenizi belirleyin' : 'Şifreni belirle'}
       metin={siz
         ? `Aklınızda kalacak 3-4 kelime yazın. Örnek: ${ORNEK_SIFRE}. Bunu kullanmayın, kendi kelimelerinizi seçin.`
@@ -255,7 +266,7 @@ function SifreBelirle({ davet, tur, kimlik, tamam }: { davet: string; tur: Davet
           yaz={(v) => { setSifre(v); is.temizle(); }}
           not={n === 0 ? `En az ${EN_AZ_SIFRE} karakter. Boşluk da sayılır.` : eksik > 0 ? `${n} karakter oldu, ${eksik} karakter daha. Boşluk da sayılır.` : `${n} karakter oldu, yeterli.`}
         />
-        <CihazSorusu siz={siz} deger={cihaz} sec={(c) => { setCihaz(c); is.temizle(); }} />
+        {tur !== 'koc' && <CihazSorusu siz={siz} deger={cihaz} sec={(c) => { setCihaz(c); is.temizle(); }} />}
         <Dugme type="submit" kapali={is.mesgul}>{is.mesgul ? 'Kaydediyoruz…' : is.tekrar ? 'Yeniden dene' : 'Şifremi kaydet'}</Dugme>
       </form>
     </Ekran>

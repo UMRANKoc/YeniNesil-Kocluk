@@ -915,3 +915,7 @@ nav button > i { position: absolute; top: 6px; left: calc(50% + 10px); width: 10
   .koc.mesaj-duzeni aside:has(.yazisma) { overflow: hidden; background: var(--zemin); }
   .koc.veli nav button > i { position: static; }
 }
+
+/* Koçun ilk girişi: doğrulama uygulaması. */
+.karekod { display: block; width: 184px; height: 184px; margin: 12px auto; background: #fff; }
+.anahtar { display: block; margin-top: 8px; font-size: 17px; line-height: 1.6; overflow-wrap: anywhere; }

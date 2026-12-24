@@ -1,0 +1,19 @@
+// Supabase'in dış kapısının taklidi: /auth, /rest ve /functions isteklerini parçalara dağıtır.
+import http from 'node:http';
+
+const NEREYE = { auth: [55499, ''], rest: [55430, ''], functions: [55490, ''] };
+http.createServer((gelen, giden) => {
+  const [, parca, , kalan] = /^\/(\w+)\/v1(\/)?(.*)$/.exec(gelen.url) ?? [];
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
+  if (parca !== 'functions' && gelen.method === 'OPTIONS') return giden.writeHead(204, { ...cors, 'access-control-allow-headers': gelen.headers['access-control-request-headers'] ?? '*' }).end();
+  if (!NEREYE[parca]) return giden.writeHead(404).end();
+  const istek = http.request(
+    { port: NEREYE[parca][0], host: '127.0.0.1', method: gelen.method, path: '/' + kalan, headers: { ...gelen.headers, 'x-forwarded-for': gelen.headers['x-forwarded-for'] ?? '10.0.0.1' } },
+    (y) => {
+      giden.writeHead(y.statusCode, { ...y.headers, ...(parca !== 'functions' && cors) });
+      y.pipe(giden);
+    },
+  );
+  istek.on('error', () => giden.writeHead(502).end());
+  gelen.pipe(istek);
+}).listen(55421, () => console.log('kapı 55421'));

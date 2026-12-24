@@ -63,8 +63,8 @@ Giriş ekranının altındaki **Örnek hesaplar** (`#/deneme`) bütün hâlleri 
 
 ## Gerçek sunucu bağlanırken
 
-1. `src/servis/tipler.ts` içindeki `Servis` arayüzünü uygulayan yeni bir dosya yazılır.
-2. `src/servis/index.ts` onu kullanır ve `DENEME` `false` yapılır. Ekranlar değişmez.
+1. `src/servis/sunucu` klasörü `Servis` arayüzünün gerçek hâlidir. Bağlanmayan işler `sunucu/index.ts` içindeki `BAGLANMAYAN` listesindedir.
+2. Site `VITE_SUPABASE_URL` ile derlenince onu kullanır, `DENEME` kendiliğinden `false` olur. Ekranlar değişmez. Kurulum adımları `supabase/README.md` içindedir.
 3. Şunlar tarayıcıda değil **sunucuda** denetlenmelidir: hesap türü, deneme sayısı ve bekleme, şifre kuralı, bağlantının 72 saat ve tek kullanım sınırı, veli onayı, oturum süresi, kimin hangi veriyi gördüğü, yoklama yanıtı açılmadan önceki doğrulama ve kimin baktığının kaydı, yoklama yanıtının veliye hiç gönderilmemesi, okunan yanıtın değişmemesi, koçun izninde görüşmelerin iptali, öğrencinin günlerinin veliye kapalı olması, haftalık programın günlük sınırları, karar bekleyen iş ve başlanan görevlerin değişmemesi.
    Velisine açılmamış deneme velinin cihazına hiç gönderilmez. Plan gönderilirken işaret, neden ve yarım kalan görev çıkarılır.
    Koçun baktığı sonucu öğrenci değiştiremez; onaysız ve yedek kitaptan test ödev verilmez. Excel dosyası sunucuda okunur, sayfa ve soru metni saklanmaz.

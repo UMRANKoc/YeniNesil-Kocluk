@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { cikisOku, cikisSil, oturumAc } from '../ortak/oturum';
 import { Bag, Dugme, Ekran, HazirMesaj, Kutu, useBildirim, useIslem } from '../ortak/parcalar';
-import { DENEME, servis, type Cihaz, type Rol, type YenilemeYolu } from '../servis';
+import { DENEME, servis, type Cihaz, type KodKurulumu, type Rol, type YenilemeYolu } from '../servis';
 import { Alan, cihazEksik, CihazSorusu, KodAlani, SifreAlani } from './alanlar';
 import { useBekleme } from './bekleme';
 import { SifreDegismis, VeliSifre } from './VeliSifre';
@@ -12,7 +12,7 @@ type GirisTuru = Exclude<Rol, 'yonetici'>;
 const BASLIK: Record<GirisTuru, string> = { ogrenci: 'Giriş yap', veli: 'Veli girişi', koc: 'Koç girişi' };
 const ROL_ADI: Record<GirisTuru, string> = { ogrenci: 'Öğrenci girişi', veli: 'Veli girişi', koc: 'Koç girişi' };
 
-type Adim = { ekran: 'sifre' } | { ekran: 'kod'; islem: string } | { ekran: 'yardim' } | { ekran: 'istekAlindi' } | { ekran: 'degismis'; an: string; yol?: YenilemeYolu; islem: string };
+type Adim = { ekran: 'sifre' } | { ekran: 'kod'; islem: string; kur?: KodKurulumu } | { ekran: 'yardim' } | { ekran: 'istekAlindi' } | { ekran: 'degismis'; an: string; yol?: YenilemeYolu; islem: string };
 
 export function Giris() {
   const [adim, setAdim] = useState<Adim>(() => {
@@ -23,7 +23,7 @@ export function Giris() {
   const [ad, setAd] = useState('');
   const donus = () => setAdim({ ekran: 'sifre' });
 
-  if (adim.ekran === 'kod') return <KocKodu islem={adim.islem} yardim={() => setAdim({ ekran: 'yardim' })} />;
+  if (adim.ekran === 'kod') return <KocKodu islem={adim.islem} kur={adim.kur} yardim={() => setAdim({ ekran: 'yardim' })} />;
   if (adim.ekran === 'degismis') {
     const git = (ekran: 'sifre' | 'yardim') => () => { cikisSil(); setAdim({ ekran }); };
     return <SifreDegismis an={adim.an} yol={adim.yol} islem={adim.islem} girisYap={git('sifre')} unuttum={git('yardim')} />;
@@ -47,7 +47,7 @@ export function Giris() {
       setAd={setAd}
       yardim={() => setAdim({ ekran: 'yardim' })}
       eski={(an, islem) => setAdim({ ekran: 'degismis', an, islem })}
-      kodaGec={(islem) => { setRol('koc'); setAdim({ ekran: 'kod', islem }); }}
+      kodaGec={(islem, kur) => { setRol('koc'); setAdim({ ekran: 'kod', islem, kur }); }}
     />
   );
 }
@@ -59,7 +59,7 @@ function SifreAdimi({ rol, setRol, ad, setAd, yardim, eski, kodaGec }: {
   setAd: (v: string) => void;
   yardim: () => void;
   eski: (an: string, islem: string) => void;
-  kodaGec: (islem: string) => void;
+  kodaGec: (islem: string, kur?: KodKurulumu) => void;
 }) {
   const siz = rol !== 'ogrenci';
   const [sifre, setSifre] = useState('');
@@ -76,7 +76,7 @@ function SifreAdimi({ rol, setRol, ad, setAd, yardim, eski, kodaGec }: {
       () => servis.girisYap(ad, sifre),
       (s) => {
         // İkinci adımı seçilen giriş türü değil, hesabın kendisi belirler.
-        if (s.tur === 'kod') kodaGec(s.islem);
+        if (s.tur === 'kod') kodaGec(s.islem, s.kur);
         else if (s.tur === 'eski') eski(s.an, s.islem);
         else if (s.tur === 'bekle') ara.basla(s.bekleme);
         else if (s.tur === 'uymadi') is.uyar(`Kullanıcı adı veya şifre uymadı. Şifreyi göster'e dokunup bir daha ${siz ? 'bakın' : 'bak'}.`);
@@ -111,7 +111,7 @@ function SifreAdimi({ rol, setRol, ad, setAd, yardim, eski, kodaGec }: {
   );
 }
 
-function KocKodu({ islem, yardim }: { islem: string; yardim: () => void }) {
+function KocKodu({ islem, kur, yardim }: { islem: string; kur?: KodKurulumu; yardim: () => void }) {
   const [kod, setKod] = useState('');
   const is = useIslem(true);
   const ara = useBekleme('kod', true);
@@ -133,12 +133,25 @@ function KocKodu({ islem, yardim }: { islem: string; yardim: () => void }) {
   return (
     <Ekran
       adim="Adım 2 / 2"
-      baslik="Kodu yazın"
-      metin="Doğrulama uygulamanızdaki 6 haneli kod. Her girişte sorulur, çünkü bu hesap bütün öğrencilerinizi açar."
+      baslik={kur ? 'Doğrulama uygulamasını kurun' : 'Kodu yazın'}
+      metin={kur
+        ? 'Telefonunuza Google Authenticator gibi bir uygulama kurun. Bundan sonra her girişte oradaki kodu yazarsınız.'
+        : 'Doğrulama uygulamanızdaki 6 haneli kod. Her girişte sorulur, çünkü bu hesap bütün öğrencilerinizi açar.'}
       uyari={araUyarisi ?? is.uyari}
       sayim={ara.sayim}
     >
       <form noValidate onSubmit={(e) => { e.preventDefault(); gonder(); }}>
+        {kur && (
+          <>
+            <Kutu baslik="1. Hesabı uygulamaya ekleyin">
+              Uygulamada artıya dokunup bu resmi okutun.
+              <img className="karekod" src={kur.resim} alt="Doğrulama uygulaması için karekod" />
+              Uygulama bu telefondaysa <a href={kur.adres}>uygulamada açın</a> ya da bu anahtarı yazın:
+              <code className="anahtar">{kur.anahtar.match(/.{1,4}/g)!.join(' ')}</code>
+            </Kutu>
+            <Kutu baslik="2. Kodu buraya yazın">Uygulamada görünen 6 haneyi.</Kutu>
+          </>
+        )}
         <KodAlani deger={kod} yaz={(v) => { setKod(v); is.temizle(); }} />
         <div className="dugmeler">
           <Dugme type="submit" kapali={is.mesgul || ara.bekliyor}>{is.mesgul ? 'Kontrol ediyoruz…' : is.tekrar ? 'Yeniden dene' : 'Giriş yap'}</Dugme>

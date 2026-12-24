@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { servis, type Cihaz, type Hesap, type YenilemeYolu } from '../servis';
 import { gecici, kalici, type Depo } from './depo';
+import { jetonSil, jetonYerlestir, oturumBitince } from './jeton';
 
 export interface Oturum extends Hesap {
   cihaz: Cihaz;
@@ -28,10 +29,12 @@ export function oturumAc(hesap: Hesap, cihaz: Cihaz) {
   yereliSil();
   const o: Oturum = { ...hesap, cihaz, bitis: Date.now() + (cihaz === 'ben' ? OTUZ_GUN : OTUZ_DAKIKA) };
   oturumDeposu(o).yaz(ANAHTAR, o);
+  jetonYerlestir(oturumDeposu(o));
   kur(o);
 }
 
 function yereliSil() {
+  jetonSil();
   kalici.sil(ANAHTAR);
   kalici.sil('bugun');
   kalici.sil('hafta');
@@ -61,6 +64,8 @@ function kapat(haber?: CikisHaberi) {
 export interface CikisHaberi { an: string; yol: YenilemeYolu; islem: string }
 /** Şifre başka yerden değişti: oturum kapanır, giriş ekranı nedenini söyler. */
 export const cikisHaberi = (h: CikisHaberi) => kapat(h);
+/** Sunucu oturumu kapattı. Şifre değiştiyse giriş ekranı söyler. */
+oturumBitince((n) => simdiki && kapat(n));
 export const cikisOku = () => gecici.oku<CikisHaberi>('cikis');
 export const cikisSil = () => gecici.sil('cikis');
 
