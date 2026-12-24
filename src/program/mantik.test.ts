@@ -47,7 +47,7 @@ describe('sınır', () => {
   it('ders günü 2, öbür günler 3; öğrencinin söylediği küçükse o', () => {
     const t = yeniTaslak(elif);
     expect([0, 1, 5, 6].map((g) => sinir(elif, t, g))).toEqual([3, 2, 2, 0]);
-    expect(sinir({ ...elif, blok: 1 }, t, 0)).toBe(1);
+    expect(sinir({ ...elif, gunSayilari: [1, 2, 3, 2, 2, 2, 0] }, t, 0)).toBe(1);
   });
 
   it('"Yoğun gün" haftayı büyütmez, dershane yoksa sınır çıkar', () => {

@@ -98,16 +98,16 @@ export function useProgram(oturum: Oturum, ogrenci: string) {
     void kaydet();
   }, [kaydet, yaz]);
 
-  /** Gönderir ya da geri çeker. Yoldaki kayıt beklenir ki eski taslak sonradan gelmesin. */
-  const sunucuda = useCallback(async (ne: 'programGonder' | 'programGeriCek') => {
+  /** Programı değiştiren sunucu işi: gönderme, geri çekme, başlangıç kararı. Yoldaki kayıt beklenir ki eski taslak sonradan gelmesin. */
+  const sunucuda = useCallback(async (is: (b: ProgramBilgisi, t: ProgramTaslagi) => Promise<ProgramBilgisi>) => {
     await kayit.current;
     const { bilgi, taslak } = son.current!;
-    const yeni = ne === 'programGonder' ? await servis.programGonder(oturum, ogrenci, bilgi.hafta, taslak) : await servis.programGeriCek(oturum, ogrenci, bilgi.hafta);
+    const yeni = await is(bilgi, taslak);
     istek.current++;
-    yaz({ bilgi: yeni, taslak: yeni.taslak ?? taslak, kirli: false });
+    yaz({ bilgi: yeni, taslak: yeni.taslak ?? yeniTaslak(yeni), kirli: false });
     setKaydedilemedi(false);
     return yeni;
-  }, [ogrenci, oturum, yaz]);
+  }, [yaz]);
 
   return { bilgi: yerel?.bilgi, taslak: yerel?.taslak, hal: yerel && hal === 'yukleniyor' ? 'hazir' as const : hal, cevrimdisi, kaydedilemedi, degistir, sunucuda, yenile };
 }

@@ -82,7 +82,8 @@ export interface BugunVerisi {
   tarih: string;
   yeniMesaj: boolean;
   gorusme?: { saat: string };
-  durum: 'hazir' | 'dinlenme' | 'programYok' | 'onayBekliyor';
+  /** baslangic: ilk programı daha gelmedi, başlangıç soruları açık. */
+  durum: 'hazir' | 'dinlenme' | 'programYok' | 'onayBekliyor' | 'baslangic';
   program?: Program;
   isaretler: Isaretler;
 }
@@ -105,7 +106,9 @@ export interface KocSatiri {
     | { tur: 'soru'; dugme: string; hazir: string; test?: string }
     | { tur: 'plan'; baslik: string; bilgi: string; secenekler: Secenek[]; yerine?: Secenek[]; konusunca?: string }
     | { tur: 'incele'; secenekler: Secenek[] }
-    | { tur: 'onay'; yazilanAd: string; acilis: string };
+    | { tur: 'onay'; yazilanAd: string; acilis: string }
+    /** Program sayfasında yapılır. */
+    | { tur: 'baslangic' };
 }
 
 export interface Secenek {
@@ -151,6 +154,77 @@ export interface YoklamaYaniti {
   id: string;
   yanitlar: { ad: string; once: number; simdi: number }[];
 }
+
+export interface Kitap {
+  id: string;
+  ders: string;
+  ad: string;
+  not: string;
+  /** Eski öğretim programına göre basılmış. */
+  eski?: boolean;
+}
+
+export interface GunSiniri {
+  ders: number;
+  okul: number;
+  haftasonu: number;
+}
+
+/** Öğrencinin başlangıç yanıtları. Her soru boş kalabilir, kalanı koçla tamamlanır. */
+export interface BaslangicYaniti {
+  sinif?: 'dogru' | 'yanlis';
+  okul?: 'okul' | 'acik';
+  dershane?: 'evet' | 'hayir' | 'belirsiz';
+  /** Pazartesi 0. */
+  dershaneGunleri: number[];
+  gunlerBelirsiz?: boolean;
+  /** Koçun girdiği günler değişmiş. Koç bakana dek eskisi geçerli. */
+  dershaneDegisti?: boolean;
+  kitap?: 'var' | 'yok' | 'sonra';
+  kitaplar: string[];
+  /** Listede olmayan, koçun onaylayacağı kitap adları. */
+  yeniKitaplar: string[];
+  /** Başladığı kitapların adları. */
+  baslanan: string[];
+  hatirlamiyor?: boolean;
+  gun?: 'uygun' | 'belirsiz';
+  /** Yalnız öğrencinin değiştirdiği günler. */
+  gunSayilari: Record<number, number>;
+  dinlenme?: number;
+}
+
+/** Koçun girdiği bilgiler ve sınırlar. Sınırlar panelden değişir. */
+export interface BaslangicProfili {
+  /** "8. sınıftasın, 2027 LGS'ye hazırlanıyorsun." */
+  cumle: string;
+  kisa: string;
+  /** Okul durumu yalnız 9-12. sınıfa sorulur. */
+  okulSor: boolean;
+  /** Koç dershane programını girdiyse ders günleri. */
+  dershaneGunleri?: number[];
+  /** Koç günleri girmedi ama gidip gitmediğini biliyor. */
+  dershaneyeGidiyor?: boolean;
+  sinir: { dershaneli: GunSiniri; dershanesiz: GunSiniri };
+  /** "10-25" */
+  gorevDakika: string;
+  kitaplar: Kitap[];
+}
+
+export interface BaslangicBilgisi {
+  profil: BaslangicProfili;
+  yanit: BaslangicYaniti;
+  /** Koça giden son hâl. */
+  gonderilen?: BaslangicYaniti;
+  /** Koçun baktığı gün, YYYY-AA-GG. */
+  bakildi?: string;
+  /** "Koçumla dolduracağım" dedi. */
+  kocla: boolean;
+  /** İlk program gönderildiyse haftasının pazartesisi. */
+  programBaslangici?: string;
+}
+
+/** Koçun yanıtlar için verdiği karar. */
+export type BaslangicKarari = 'sinifKalsin' | 'dershaneKalsin' | 'gidiyor' | 'gitmiyor' | 'bakildi';
 
 /** Haftalık programdaki tek görev. */
 export interface ProgramGorevi {
@@ -213,9 +287,13 @@ export interface ProgramBilgisi {
   tatiller: number[];
   dersler: Record<number, string[]>;
   /** Günlük en çok görev. Panelden değişir, koç da aşamaz. */
-  sinir: { ders: number; okul: number; haftasonu: number };
-  /** Öğrencinin söylediği günlük blok sayısı. Sınırdan küçükse o geçerlidir. */
-  blok?: number;
+  sinir: GunSiniri;
+  /** Öğrencinin söylediği günlük görev sayıları. Sınırdan küçükse o geçerlidir. */
+  gunSayilari?: number[];
+  /** Öğrencinin seçtiği dinlenme günü. Yoksa pazar. */
+  dinlenme?: number;
+  /** Başlangıç yanıtları. bekliyor: koç bakmadan öneri açılmaz, ilk program gitmez. degisti: sonradan değişti, koç henüz bakmadı. */
+  baslangic?: { profil: BaslangicProfili; yanit: BaslangicYaniti; kararlar: BaslangicKarari[]; bekliyor: boolean; degisti: boolean };
   son2Hafta: { verilen: number; yapilan: number };
   son7GunEksiksiz: boolean;
   /** Öğrenciye özel bilgi satırları. */
@@ -268,6 +346,12 @@ export interface Servis {
 
   kocVerisi(hesap: Hesap): Promise<KocVerisi>;
   kocIsaretGonder(hesap: Hesap, tarih: string, satirId: string, isaret: KocIsareti | null): Promise<void>;
+  baslangicOku(hesap: Hesap): Promise<BaslangicBilgisi>;
+  /** taslak: yalnız saklar. gonder: koça gider. kocla: koça "birlikte dolduralım" işi düşer. */
+  baslangicYaz(hesap: Hesap, yanit: BaslangicYaniti, is: 'taslak' | 'gonder' | 'kocla'): Promise<BaslangicBilgisi>;
+  /** Koçun kararı. Yanıtlar veliye hiçbir yoldan dönmez. */
+  baslangicKarar(hesap: Hesap, ogrenciId: string, karar: BaslangicKarari): Promise<ProgramBilgisi>;
+
   programListesi(hesap: Hesap): Promise<ProgramListesi>;
   programOku(hesap: Hesap, ogrenciId: string): Promise<ProgramBilgisi>;
   /** Taslağı saklar. Gönderilmiş programda değişiklik öğrenciye hemen geçer. */

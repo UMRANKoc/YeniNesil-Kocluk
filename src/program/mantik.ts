@@ -15,18 +15,21 @@ export const haftaYazisi = (hafta: string) => `${kisaTarih(hafta)} - ${kisaTarih
 const HEPSI = [0, 1, 2, 3, 4, 5, 6];
 
 export const yeniTaslak = (b: ProgramBilgisi): ProgramTaslagi => {
-  const bos: ProgramTaslagi = { gorevler: [], dinlenme: 6, derssiz: [], ozel: {}, silinen: [], kararVerildi: !b.bekleyen, gerekce: '', gerekceEski: false };
+  const bos: ProgramTaslagi = { gorevler: [], dinlenme: b.dinlenme ?? 6, derssiz: [], ozel: {}, silinen: [], kararVerildi: !b.bekleyen, gerekce: '', gerekceEski: false };
   return { ...bos, gorevler: oneriKur(b, bos) };
 };
 
 export const bekleyenVar = (b: ProgramBilgisi, t: ProgramTaslagi) => !!b.bekleyen && !t.kararVerildi;
 export const dersVar = (b: ProgramBilgisi, t: ProgramTaslagi, g: number) => !!b.dersler[g] && !t.derssiz.includes(g);
 
+/** Öğrencinin dinlenme günü 0 yazılıdır; koç dinlenmeyi taşıyınca o gün sınıra döner. */
+const dinlenmeTasindi = (b: ProgramBilgisi, t: ProgramTaslagi) => b.dinlenme !== undefined && t.dinlenme !== b.dinlenme;
+
 /** O güne en çok kaç görev konur? Resmî tatilde koç isterse ekleyebilir. */
 export function sinir(b: ProgramBilgisi, t: ProgramTaslagi, g: number) {
   if (g < b.ilkGun || g === t.dinlenme || t.ozel[g] === 'yok') return 0;
   const tam = dersVar(b, t, g) ? b.sinir.ders : g > 4 ? b.sinir.haftasonu : b.sinir.okul;
-  return Math.min(tam, b.blok ?? tam, t.ozel[g] === 'yogun' ? 1 : tam);
+  return Math.min(tam, dinlenmeTasindi(b, t) && g === b.dinlenme ? tam : b.gunSayilari?.[g] ?? tam, t.ozel[g] === 'yogun' ? 1 : tam);
 }
 
 /** Haftaya sığan en çok görev. */

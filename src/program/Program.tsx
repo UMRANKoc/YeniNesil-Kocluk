@@ -6,7 +6,8 @@ import { Bag, Dugme, useBildirim, useIslem } from '../ortak/parcalar';
 import { sayiIyelik, yonelme } from '../ortak/metin';
 import { bugunTarihi, gunEkle, kisaTarih, saatYaz } from '../ortak/tarih';
 import { git, yerineGit } from '../ortak/yol';
-import { servis, type ProgramBilgisi, type ProgramTaslagi } from '../servis';
+import { BaslangicYanitlari } from './BaslangicYanitlari';
+import { servis, type BaslangicKarari, type ProgramBilgisi, type ProgramTaslagi } from '../servis';
 import {
   bekleyenVar, dakika, dersVar, gonderEngeli, gundekiler, gune, GUNLER, haftaYazisi, ilkBosGun, kaynakYazisi, kilitli,
   nedenYazisi, oneriKur, onerilenSayi, otomatikGerekce, sinir, soruYazisi, tavan,
@@ -26,7 +27,9 @@ export function Program({ oturum, ogrenci }: { oturum: Oturum; ogrenci: string }
   const islem = useIslem();
   if (kilit) return kilit;
 
-  const duzenlenir = p.hal === 'hazir' && b?.durum === 'hazir' && !!t;
+  // Koç başlangıç yanıtlarına bakmadan ilk öneri açılmaz.
+  const yanitlar = p.hal === 'hazir' && b?.durum === 'hazir' ? b.baslangic : undefined;
+  const duzenlenir = p.hal === 'hazir' && b?.durum === 'hazir' && !!t && !yanitlar?.bekliyor;
   // Gönderilmiş programda değişiklik hemen öğrenciye geçer, bu yüzden internet ister.
   const degisir = !(b?.gonderim && p.cevrimdisi);
   const ac = (a: Acik) => {
@@ -51,13 +54,14 @@ export function Program({ oturum, ogrenci }: { oturum: Oturum; ogrenci: string }
     if (engel) return bekleyenVar(b!, t!) ? ac({ tur: 'karar' }) : bildir(engel);
     bildir('');
     setAcik(null);
-    islem.calistir(() => p.sunucuda('programGonder'), () => {});
+    islem.calistir(() => p.sunucuda((x, y) => servis.programGonder(oturum, ogrenci, x.hafta, y)), () => {});
   }
   const geriCek = () => {
     bildir('');
     setAcik(null);
-    islem.calistir(() => p.sunucuda('programGeriCek'), (yeni) => bildir(yeni.gonderim ? `${yeni.ogrenci.ad} bir göreve başladı. Program geri alınamaz.` : `Geri alındı. ${yeni.ogrenci.ad} programı görmüyor.`));
+    islem.calistir(() => p.sunucuda((x) => servis.programGeriCek(oturum, ogrenci, x.hafta)), (yeni) => bildir(yeni.gonderim ? `${yeni.ogrenci.ad} bir göreve başladı. Program geri alınamaz.` : `Geri alındı. ${yeni.ogrenci.ad} programı görmüyor.`));
   };
+  const karar = (k: BaslangicKarari) => islem.calistir(() => p.sunucuda(() => servis.baslangicKarar(oturum, ogrenci, k)), () => {});
   const sirada = () =>
     islem.calistir(() => servis.programListesi(oturum), ({ kisiler }) => {
       const k = kisiler.find((x) => x.id !== ogrenci);
@@ -101,7 +105,7 @@ export function Program({ oturum, ogrenci }: { oturum: Oturum; ogrenci: string }
           <h2>Öneri hazırlanamadı.</h2>
           <p>{b.ogrenci.ad} başlangıç sorularını henüz yanıtlamadı.</p>
           <Dugme onClick={() => bildir('Hatırlatma, Mesajlar ekranıyla birlikte gelecek.')}>Öğrenciye hatırlat</Dugme>
-          <Dugme bos onClick={() => bildir('Başlangıç soruları ekranı henüz hazır değil.')}>Birlikte dolduralım</Dugme>
+          <Dugme bos onClick={() => bildir('Birlikte doldurma, öğrenci sayfasıyla birlikte gelecek.')}>Birlikte dolduralım</Dugme>
         </section>
       )}
       {p.hal === 'hazir' && b?.durum === 'dersProgramiYok' && (
@@ -111,6 +115,7 @@ export function Program({ oturum, ogrenci }: { oturum: Oturum; ogrenci: string }
           <Dugme onClick={() => bildir('Dershane programı ekranı henüz hazır değil.')}>Programı gir</Dugme>
         </section>
       )}
+      {yanitlar && <BaslangicYanitlari ad={b!.ogrenci.ad} {...yanitlar} islem={islem} karar={karar} bildir={bildir} />}
       {duzenlenir && <Hafta b={b} t={t} ac={ac} uygula={uygula} />}
     </KocDuzeni>
   );
@@ -123,7 +128,7 @@ function Hafta({ b, t, ac, uygula }: { b: ProgramBilgisi; t: ProgramTaslagi; ac:
     <>
       <div className="oneri">
         <strong>{b.gonderim ? `Programda ${t.gorevler.length} görev var` : `${onerilenSayi(b, t)} görev öneriliyor`}</strong>
-        <p>{verilen < b.ayar.enAzKayit ? 'Son 2 haftada yeterli kayıt yok, hafif başlanır.' : `Son 2 hafta: ${verilen} görevin ${sayiIyelik(yapilan)} yapıldı.`}</p>
+        <p>{b.baslangic ? 'İlk hafta hafif başlar.' : verilen < b.ayar.enAzKayit ? 'Son 2 haftada yeterli kayıt yok, hafif başlanır.' : `Son 2 hafta: ${verilen} görevin ${sayiIyelik(yapilan)} yapıldı.`}</p>
         <p>Bu hafta en çok {tavan(b, t)} görev sığar.</p>
         {b.satirlar.map((s) => <p key={s}>{s}</p>)}
       </div>

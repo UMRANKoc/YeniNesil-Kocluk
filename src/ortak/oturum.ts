@@ -34,6 +34,7 @@ export function oturumAc(hesap: Hesap, cihaz: Cihaz) {
 function yereliSil() {
   kalici.sil(ANAHTAR);
   kalici.sil('bugun');
+  kalici.sil('baslangic');
   gecici.hepsiniSil();
 }
 
