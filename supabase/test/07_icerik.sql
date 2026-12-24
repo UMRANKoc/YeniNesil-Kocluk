@@ -68,7 +68,6 @@ select test.sahne();
 select test.ret('öğrencinin koçu veli olamaz', $$update public.ogrenci set koc_id = test.k('sevgi') where id = test.k('elif')$$);
 select test.ret('öğrenci veli yerine bağlanamaz', $$insert into public.veli_ogrenci (veli_id, ogrenci_id) values (test.k('kerem'), test.k('elif'))$$);
 select test.ol('deniz');
-select test.ret('program günü haftanın dışında olamaz', $$insert into public.program_gunu select id, ogrenci_id, hafta_basi + 7, 'tatil' from public.haftalik_program limit 1$$);
 select test.ret('görev haftanın dışında olamaz', $$insert into public.gorev (program_id, ogrenci_id, gun, tur, ders_id, baslik, sure_dk, neden) select program_id, ogrenci_id, gun + 30, tur, ders_id, baslik, sure_dk, neden from public.gorev limit 1$$);
 select test.ol('kerem');
 select public.randevu_al(id, test.k('kerem')) is not null as x from public.uygun_saat order by baslangic limit 1;
@@ -94,8 +93,8 @@ end $$;
 grant execute on function test.degismez(text, text) to authenticated;
 select test.ol('toprak');
 select test.degismez('öğrenci gördüğünü değiştiremez: ' || t, format('update public.%I set %I = %I', t, s, s))
-from (values ('calisma_gunu', 'blok'), ('dershane_dersi', 'sira'), ('konu_takvimi', 'hafta_basi'), ('ogrenci_kamp', 'hiz'),
-  ('ogrenci_kitap', 'durum'), ('haftalik_program', 'aciklama'), ('program_gunu', 'tur'), ('gorev', 'sira'),
+from (values ('ogrenci_gunu', 'secim'), ('hafta_yaniti', 'yanit'), ('dershane_dersi', 'sira'), ('konu_takvimi', 'hafta_basi'), ('ogrenci_kamp', 'hiz'),
+  ('ogrenci_kitap', 'durum'), ('haftalik_program', 'aciklama'), ('gorev', 'sira'),
   ('deneme', 'ad'), ('konusma_istegi', 'kapandi_at'), ('veri_talebi', 'sonuclandi_at'), ('koc_aciklamasi', 'govde'),
   ('yazisma', 'yanit_gerekmiyor_at'), ('randevu', 'baglanti'), ('ogrenci', 'hedef'), ('hesap', 'ad')) x (t, s);
 select test.degismez('öğrenci koçun okuma saatini değiştiremez', 'update public.mesaj_okundu set okundu_at = okundu_at');

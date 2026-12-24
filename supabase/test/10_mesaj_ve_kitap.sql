@@ -89,8 +89,7 @@ select test.yetkisiz('söz sonradan değişmez', 'update public.konusma_istegi s
 
 -- 5. Duyuru
 select test.sahne();
-update public.ogrenci set dershane = true where id = test.k('elif');
-update public.ogrenci set dershane = false where id = test.k('kerem');
+delete from public.dershane_dersi where ogrenci_id <> test.k('elif');
 select test.ol('deniz');
 select test.deger('önizleme sayısı', $$select public.duyuru_sayisi('veli') || ' ' || public.duyuru_sayisi('veli', 'dershaneli') || ' ' || public.duyuru_sayisi('ogrenci', 'dershanesiz')$$, '3 2 1');
 select test.deger('gönderilen sayı aynı', $$select public.duyuru_gonder('veli', 'dershaneli', 'Yalnız dershaneliler')::text$$, '2');
