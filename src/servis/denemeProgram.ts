@@ -113,6 +113,8 @@ export function gununGorevleri(b: ProgramBilgisi, t: ProgramTaslagi, g: number):
     sure: dakika(b, x),
     neden: nedenYazisi(t, x),
     soru: x.soru,
+    // Testin bir parçası kitapta bütün test sayılmaz.
+    test: x.is === 'test' && x.no && !x.aralik && !x.kalan ? { konu: x.konu, no: x.no } : undefined,
     // Videonun testi başka gündeyse o gün videoyu beklemez.
     bagli: gunun.some((y) => y.id === x.once && y.is === 'video') ? x.once : undefined,
     devir: x.kalan,

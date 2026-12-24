@@ -21,6 +21,7 @@ export function DenemeSayfasi() {
   };
   const veli = (kullaniciAdi: string, hal: DenemeHali = 'normal') => gir(kullaniciAdi, hal, '', denemeAyari.paylasimSil);
   const kamp = (yol: string, bos = false) => gir('deniz.koc', 'normal', yol, () => { denemeAyari.kampSifirla(bos); denemeAyari.programSil(); });
+  const kitap = (kullaniciAdi: string, yol: string, hal: DenemeHali = 'normal', bos = false) => gir(kullaniciAdi, hal, yol, () => { denemeAyari.kitapSifirla(bos); denemeAyari.programSil(); });
   const program = (id: string, once: () => void = () => {}) => () => {
     once();
     gir('deniz.koc', 'normal', id ? 'program/' + id : 'program')();
@@ -88,6 +89,25 @@ export function DenemeSayfasi() {
         ]}
       />
       <Kutu baslik="Kamp bağlantısı">https://www.youtube.com/playlist?list=ORNEK yazınca örnek liste gelir. Sonu GIZLI olursa liste açılmaz, HATA olursa videolar gelmez.</Kutu>
+      <Liste
+        baslik="Kitaplar (öğrenci)"
+        liste={[
+          ['Elif Naz’ın kitapları', kitap('elif.n27', 'kitaplarim')],
+          ['Kerem’in kitapları', kitap('kerem.a27', 'kitaplarim')],
+          ['Henüz kitabı yok', kitap('elif.n27', 'kitaplarim', 'normal', true)],
+          ['Kitaplar açılamadı', kitap('elif.n27', 'kitaplarim', 'hata')],
+        ]}
+      />
+      <Liste
+        baslik="Kitaplar (koç)"
+        liste={[
+          ['Öğrencilerin kitapları', kitap('deniz.koc', 'kitaplar')],
+          ['Elif Naz, plan ve kontrol', kitap('deniz.koc', 'kitaplar/elif.n27')],
+          ['Kerem, plan ve kontrol', kitap('deniz.koc', 'kitaplar/kerem.a27')],
+          ['Kütüphane', kitap('deniz.koc', 'kitaplar/kutuphane')],
+          ['Kütüphane boş', kitap('deniz.koc', 'kitaplar/kutuphane', 'normal', true)],
+        ]}
+      />
       <Liste
         baslik="Giriş bağlantıları"
         liste={[

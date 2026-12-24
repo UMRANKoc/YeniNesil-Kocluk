@@ -80,8 +80,9 @@ function Ekle({ b, t, uygula, kapat, bildirim, gun, yerine }: Ortak & { gun: num
     const ilk = siradaki(t, konu, 'test');
     const ikinci = siradaki(t, konu, 'test', ilk);
     const test = (deger: Is, no: number, alt: string) => secenekler.push({ deger, ad: `Test ${no}, ${konu.soru} soru`, alt, gorev: { is: 'test', no, soru: konu.soru } });
-    test('test', ilk, `Sıradaki boş test · ${konu.kitap}`);
-    test('test2', ikinci, konu.kitap);
+    const son = konu.sonTest ?? Infinity;
+    if (ilk <= son) test('test', ilk, `Sıradaki boş test · ${konu.kitap}`);
+    if (ikinci <= son) test('test2', ikinci, konu.kitap);
     if (!konu.notsuz) secenekler.push({ deger: 'not', ad: 'Ders notunu gözden geçir', alt: `${b.ayar.notDakika} dk`, gorev: { is: 'not' } });
     if (konu.siradakiVideo) {
       const no = siradaki(t, konu, 'video');
@@ -91,7 +92,7 @@ function Ekle({ b, t, uygula, kapat, bildirim, gun, yerine }: Ortak & { gun: num
 
   function kaydet() {
     const secim = secenekler.find((s) => s.deger === is);
-    if (!konu || !secim) return setUyari(ders ? 'Önce konuyu seç.' : 'Önce dersi seç.');
+    if (!konu || !secim) return setUyari(konu ? 'Önce görevi seç.' : ders ? 'Önce konuyu seç.' : 'Önce dersi seç.');
     const cikan = yerine ? gorevSil(t, yerine) : { taslak: t, testiDe: false };
     const yeni: ProgramGorevi = { ...secim.gorev, id: 'y' + Date.now().toString(36), gun, ders, konu: konu.ad, neden: 'Koçun ekledi', elle: true };
     const hata = siraHatasi(cikan.taslak.gorevler, yeni);

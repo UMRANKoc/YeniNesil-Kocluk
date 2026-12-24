@@ -1,17 +1,8 @@
 import { useState } from 'react';
 import { Bag, Dugme } from '../ortak/parcalar';
 import { Pencere } from '../ortak/Pencere';
+import { SayiAlani, SonucAlanlari, sonucHesapla, type Yazilan } from '../ortak/Sonuc';
 import type { Gorev, Isaret } from '../servis';
-import { dogruSayisi } from './mantik';
-
-function Sayi({ ad, deger, yaz }: { ad: string; deger: string; yaz: (v: string) => void }) {
-  return (
-    <label>
-      {ad}
-      <input type="text" inputMode="numeric" autoComplete="off" value={deger} onChange={(e) => yaz(e.target.value.replace(/\D/g, '').slice(0, 3))} />
-    </label>
-  );
-}
 
 const Secenek = ({ ad, sec }: { ad: string; sec: () => void }) => <Dugme className="secenek" onClick={sec}>{ad}</Dugme>;
 const ustYazi = (g: Gorev) => `${g.ders}: ${g.kisa}`;
@@ -22,27 +13,20 @@ interface Ortak {
   kaydet: (i: Isaret) => void;
 }
 
-/** "Kaç yanlış, kaç boş?" Doğruyu site hesaplar, net ve yorum yazmaz. */
+/** Doğru ve yanlış yazılır, boşu site bulur. */
 export function SonucPenceresi({ gorev, isaret, sonradan, kapat, kaydet, geriAl }: Ortak & { isaret: Isaret; sonradan: boolean; geriAl: () => void }) {
-  const [yanlis, setYanlis] = useState(isaret.yanlis?.toString() ?? '');
-  const [bos, setBos] = useState(isaret.bos?.toString() ?? '');
+  const soru = gorev.soru!;
+  const [deger, setDeger] = useState<Yazilan>(() => (isaret.yanlis === undefined ? { dogru: '', yanlis: '' } : { dogru: String(soru - isaret.yanlis - isaret.bos!), yanlis: String(isaret.yanlis) }));
   const [uyari, setUyari] = useState('');
-  const dogru = dogruSayisi(gorev.soru!, yanlis, bos);
-  const yaz = (f: (v: string) => void) => (v: string) => { f(v); setUyari(''); };
-  const not = dogru !== null ? `Doğru sayın: ${dogru}` : uyari;
 
   function gonder() {
-    if (!yanlis || !bos) return setUyari('İki kutuyu da doldur. Yoksa 0 yaz.');
-    if (dogru === null) return setUyari(`Bu test ${gorev.soru} soru. Sayılara bir daha bakar mısın?`);
-    kaydet({ ...isaret, yanlis: Number(yanlis), bos: Number(bos) });
+    const { sonuc, hata } = sonucHesapla(soru, deger);
+    if (!sonuc) return setUyari(hata);
+    kaydet({ ...isaret, yanlis: sonuc.yanlis, bos: sonuc.bos });
   }
   return (
-    <Pencere ust={ustYazi(gorev)} baslik="Kaç yanlış, kaç boş?" kapat={kapat} gonder={gonder}>
-      <div className="sayi">
-        <Sayi ad="Yanlış" deger={yanlis} yaz={yaz(setYanlis)} />
-        <Sayi ad="Boş" deger={bos} yaz={yaz(setBos)} />
-      </div>
-      <p role="status" className="not" hidden={!not}>{not}</p>
+    <Pencere ust={ustYazi(gorev)} baslik="Kaç doğru, kaç yanlış?" kapat={kapat} gonder={gonder}>
+      <SonucAlanlari soru={soru} deger={deger} yaz={(d) => { setDeger(d); setUyari(''); }} uyari={uyari} />
       <Dugme type="submit">Kaydet</Dugme>
       {!sonradan && <Secenek ad="Sonra girerim" sec={kapat} />}
       <Bag className="duz" onClick={sonradan ? kapat : geriAl}>{sonradan ? 'Vazgeç' : 'Yanlış bastım'}</Bag>
@@ -83,7 +67,7 @@ export function OlmadiPenceresi({ gorev, dershane, kapat, kaydet }: Ortak & { de
     const gonder = () => (Number(kac) >= 1 && Number(kac) <= enCok ? setAdim('neden') : setUyari(`1 ile ${enCok} arasında bir sayı yaz.`));
     return (
       <Pencere key="olmadi" ust={ustYazi(gorev)} baslik="Kaç soru çözdün?" kapat={kapat} gonder={gonder}>
-        <div className="sayi"><Sayi ad="Çözdüğün soru" deger={kac} yaz={(v) => { setKac(v); setUyari(''); }} /></div>
+        <div className="sayi"><SayiAlani ad="Çözdüğün soru" deger={kac} yaz={(v) => { setKac(v); setUyari(''); }} /></div>
         <p role="status" className="not" hidden={!uyari}>{uyari}</p>
         <Dugme type="submit">Devam</Dugme>
         <Bag className="duz" onClick={kapat}>Vazgeç</Bag>

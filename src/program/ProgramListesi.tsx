@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { KocDuzeni } from '../koc/KocDuzeni';
+import { ProgramSekmeleri } from '../koc/ProgramSekmeleri';
 import { useKilit } from '../koc/Kilit';
 import { oturumDeposu, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
@@ -43,7 +44,7 @@ export function ProgramListesi({ oturum }: { oturum: Oturum }) {
         <p>{liste ? `${haftaYazisi(liste.hafta)} haftası` : 'Haftalık program'}</p>
         <h1>{liste ? (liste.toplam ? `Programı hazır olmayan: ${liste.toplam}` : 'Bütün programlar gönderildi.') : 'Programlar'}</h1>
       </header>
-      <Dugme bos className="kisa" onClick={() => git('kamplar')}>Kamplar</Dugme>
+      <ProgramSekmeleri simdi="Haftalık program" />
       {cevrimdisi && liste && <p className="uyari">İnternet yok. Liste eski olabilir.</p>}
       {!liste && hata && (
         <section className="bilgi">

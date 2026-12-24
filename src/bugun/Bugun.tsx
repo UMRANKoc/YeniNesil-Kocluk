@@ -5,6 +5,7 @@ import { oturumDeposu, oturumKapat, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, Ekran, Kutu, useBildirim } from '../ortak/parcalar';
 import { saatte } from '../ortak/metin';
 import { bugunTarihi, uzunTarih } from '../ortak/tarih';
+import { OgrenciMenusu } from '../ortak/OgrenciMenusu';
 import { useGunluk, type Kaynak } from '../ortak/useGunluk';
 import { git } from '../ortak/yol';
 import { DENEME, servis, type BugunVerisi, type Gorev, type Isaret, type Isaretler, type Program } from '../servis';
@@ -19,13 +20,6 @@ const BILGI = {
   programYok: ['Programın henüz hazır değil.', 'Koçuna haber verdik.'],
   hata: ['Görevlerini şu\u00a0an açamadık.', 'İşaretlediklerin duruyor.'],
 };
-
-const MENU = [
-  ['Bugün', 'M5 12l5 5L20 7'],
-  ['Haftam', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
-  ['Kitaplarım', 'M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14'],
-  ['Denemelerim', 'M4 20V4M4 20h16M8 15l4-4 3 2 5-6'],
-];
 
 export function Bugun({ oturum }: { oturum: Oturum }) {
   const b = useGunluk(oturum, KAYNAK);
@@ -92,14 +86,7 @@ export function Bugun({ oturum }: { oturum: Oturum }) {
         </div>
       </main>
 
-      <nav aria-label="Ana menü">
-        {MENU.map(([ad, ikon], i) => (
-          <button type="button" key={ad} aria-current={i === 0 ? 'page' : undefined} onClick={() => i > 0 && bildir(`${ad} ekranı henüz hazır değil.`)}>
-            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={i ? 2 : 3} strokeLinecap="round" strokeLinejoin="round"><path d={ikon} /></svg>
-            {ad}
-          </button>
-        ))}
-      </nav>
+      <OgrenciMenusu bolum="Bugün" bildir={bildir} />
       {bildirim}
     </div>
   );
