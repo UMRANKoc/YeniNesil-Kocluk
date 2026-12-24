@@ -12,7 +12,7 @@ import { IsPenceresi, NotPenceresi, YoklamaPenceresi } from './Pencereler';
 
 const KAYNAK: Kaynak<KocVerisi, KocIsareti> = { getir: servis.kocVerisi, gonder: servis.kocIsaretGonder };
 
-const DUGME = { ara: 'Ara', yanit: 'Yanıtla', plan: 'Kalanı planla', incele: 'Birlikte incele', onay: 'Bu öğrencim mi?', baslangic: 'Aç' };
+const DUGME = { ara: 'Ara', yanit: 'Yanıtla', plan: 'Kalanı planla', incele: 'Birlikte incele', onay: 'Bu öğrencim mi?', baslangic: 'Aç', karne: 'Karneye bak' };
 const dugmeAdi = ({ satir, durum }: Is) => (durum.bekliyor ? 'Düzenle' : satir.is.tur === 'soru' ? satir.is.dugme : DUGME[satir.is.tur]);
 
 type Acik = { tur: 'is'; satir: KocSatiri } | { tur: 'not'; id: string } | { tur: 'yoklama' };
@@ -116,6 +116,7 @@ export function Koc({ oturum }: { oturum: Oturum }) {
       {g.hal === 'hazir' && veri && <Liste veri={veri} g={g} taslak={taslak} sonrakiGun={sonrakiGun} ac={(a) => {
         bildir('');
         if (a.tur === 'is' && a.satir.is.tur === 'baslangic') git('program/' + a.satir.ogrenciId);
+        else if (a.tur === 'is' && a.satir.is.tur === 'karne') git('karneler');
         else setAcik(a);
       }} bildir={bildir} />}
 

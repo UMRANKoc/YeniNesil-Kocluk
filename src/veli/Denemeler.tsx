@@ -17,7 +17,7 @@ export function Denemeler({ v }: { v: VeliBilgisi }) {
       <section>
         <h2 className="ana-cumle">{e.metin}</h2>
         <p className="soluk">{e.not}</p>
-        {(hepsi ? sinavlar : sinavlar.slice(-3)).map((x) => <Sinav key={x.id} b={v.sinav} x={x} />)}
+        {(hepsi ? sinavlar : sinavlar.slice(-3)).map((x) => <VeliSinavi key={x.id} b={v.sinav} x={x} />)}
         {sinavlar.length > 0 && <p className="soluk">Çubuğun tamamı denemenin soru sayısıdır. {v.sinav.goturme} yanlış 1 doğruyu götürür.</p>}
         {sinavlar.length > 3 && <Bag className="kucuk" onClick={() => setHepsi(!hepsi)}>{hepsi ? 'Yalnız son 3 deneme' : 'Önceki denemeler'}</Bag>}
       </section>
@@ -28,10 +28,13 @@ export function Denemeler({ v }: { v: VeliBilgisi }) {
   );
 }
 
-function Sinav({ b, x }: { b: SinavBilgisi; x: SinavSonucu }) {
-  const [acik, setAcik] = useState(false);
+/** Velinin gördüğü tek deneme. Öğrencinin önizlemesi de budur. */
+export function VeliSinavi({ b, x, bastan = false }: { b: Pick<SinavBilgisi, 'dersler' | 'goturme'>; x: SinavSonucu; bastan?: boolean }) {
+  const [acik, setAcik] = useState(bastan);
   if (x.silindi)
     return <div className="sinav"><p className="silinen"><strong>{kisaTarih(x.tarih)}</strong><br />Bu deneme {bulunma(kisaTarih(x.silindi))} silindi.</p></div>;
+  if (x.kontrolde)
+    return <div className="sinav"><p className="silinen"><strong>{kisaTarih(x.tarih)}</strong><br />Karne kontrol ediliyor. Koç bakınca burada açılır.</p></div>;
   const s = sayimlar(b, x.dersler);
   const net = toplamNet(b, x.dersler);
   return (
@@ -44,6 +47,7 @@ function Sinav({ b, x }: { b: SinavBilgisi; x: SinavSonucu }) {
         <span aria-hidden="true" className="cubuk"><i style={{ width: `${Math.max(0, (net / s.soru) * 100)}%` }} /></span>
         <span className="soluk">{x.yayin}{!tamMi(b, x) && ` · ${kapsamYazisi(b, x)}, ${s.soru} soru`}</span>
       </button>
+      {x.yukleme && <p>Karne {bulunma(kisaTarih(x.yukleme))} yüklendi.</p>}
       {x.izler?.map((i) => <p key={i.tarih + i.metin}><strong>{bulunma(kisaTarih(i.tarih))} düzeltildi.</strong> {i.metin}</p>)}
       {acik && (
         <>

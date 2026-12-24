@@ -19,7 +19,9 @@ export function DenemeSayfasi() {
     oturumAc({ kullaniciAdi, rol }, rol === 'koc' ? 'ortak' : 'ben');
     yerineGit(yol);
   };
-  const veli = (kullaniciAdi: string, hal: DenemeHali = 'normal') => gir(kullaniciAdi, hal, '', denemeAyari.paylasimSil);
+  const veli = (kullaniciAdi: string, hal: DenemeHali = 'normal') => gir(kullaniciAdi, hal, '', () => denemeAyari.sinavSifirla());
+  const sinav = (kullaniciAdi: string, yol: string, hal?: 'yeni' | 'bos' | 'koctan', ekran: DenemeHali = 'normal') =>
+    gir(kullaniciAdi, ekran, yol, () => { denemeAyari.baslangicSil('elif.n27'); denemeAyari.sinavSifirla(hal); denemeAyari.programSil(); });
   const kamp = (yol: string, bos = false) => gir('deniz.koc', 'normal', yol, () => { denemeAyari.kampSifirla(bos); denemeAyari.programSil(); });
   const kitap = (kullaniciAdi: string, yol: string, hal: DenemeHali = 'normal', bos = false) => gir(kullaniciAdi, hal, yol, () => { denemeAyari.kitapSifirla(bos); denemeAyari.programSil(); });
   const program = (id: string, once: () => void = () => {}) => () => {
@@ -63,7 +65,7 @@ export function DenemeSayfasi() {
           ['Program geç gönderildi', veli('sevgi.v27', 'gec')],
           ['Pazartesi, yeni özet açılmadı', veli('sevgi.v27', 'bekliyor')],
           ['Düzeltilen ve silinen deneme', gir('derya.v27', 'duzeltildi', 'denemeler')],
-          ['Öğrencinin önizlemesi, bekleyen deneme', gir('elif.n27', 'normal', 'velim', () => { denemeAyari.baslangicSil('elif.n27'); denemeAyari.paylasimSil(); })],
+          ['Öğrencinin önizlemesi, bekleyen deneme', gir('elif.n27', 'normal', 'velim', () => { denemeAyari.baslangicSil('elif.n27'); denemeAyari.sinavSifirla('yeni'); })],
           ['Öğrenci özeti velisinden önce görüyor', gir('elif.n27', 'erken', '', () => denemeAyari.baslangicSil('elif.n27'))],
         ]}
       />
@@ -89,6 +91,25 @@ export function DenemeSayfasi() {
         ]}
       />
       <Kutu baslik="Kamp bağlantısı">https://www.youtube.com/playlist?list=ORNEK yazınca örnek liste gelir. Sonu GIZLI olursa liste açılmaz, HATA olursa videolar gelmez.</Kutu>
+      <Liste
+        baslik="Denemelerim (öğrenci)"
+        liste={[
+          ['Elif Naz’ın denemeleri', sinav('elif.n27', 'denemelerim')],
+          ['Karnesini koçu yükledi', sinav('elif.n27', 'denemelerim', 'koctan')],
+          ['Yeni deneme, konular seçilmedi', sinav('elif.n27', 'denemelerim', 'yeni')],
+          ['Kerem’in denemeleri', sinav('kerem.a27', 'denemelerim')],
+          ['Henüz denemesi yok', sinav('elif.n27', 'denemelerim', 'bos')],
+          ['Denemeler açılamadı', sinav('elif.n27', 'denemelerim', undefined, 'hata')],
+        ]}
+      />
+      <Liste
+        baslik="Karneler (koç)"
+        liste={[
+          ['Karneleri yükle', sinav('deniz.koc', 'karneler')],
+          ['28 karne kaydedildi, 4 karar bekliyor', sinav('deniz.koc', 'karneler', 'koctan')],
+        ]}
+      />
+      <Kutu baslik="Karne dosyası">Hangi PDF’i seçersen seç, içi okunmaz ve hiçbir yere gitmez, uydurma karne gelir. Dosyanın adında hata, degil, duzen ya da baska geçerse o sorunun ekranı açılır. Gerçek karne seçme.</Kutu>
       <Liste
         baslik="Kitaplar (öğrenci)"
         liste={[

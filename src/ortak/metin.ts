@@ -69,3 +69,9 @@ export function saatte(saat: string) {
   const ek = n === 0 ? 'da' : n % 10 ? ['', 'de', 'de', 'te', 'te', 'te', 'da', 'de', 'de', 'da'][n % 10] : ['', 'da', 'de', 'da', 'ta', 'de'][n / 10];
   return `${saat}'${ek}`;
 }
+
+/** "Zeynep" → "Zeynep mi", "Zehra" → "Zehra mı" */
+export function soruEki(ad: string) {
+  const unlu = [...kucuk(ad)].filter((h) => 'aıeiouöüâîû'.includes(h)).at(-1) ?? 'e';
+  return `${ad} m${'aıâ'.includes(unlu) ? 'ı' : 'oûu'.includes(unlu) ? 'u' : 'öü'.includes(unlu) ? 'ü' : 'i'}`;
+}

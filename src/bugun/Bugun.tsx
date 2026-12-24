@@ -21,6 +21,12 @@ const BILGI = {
   hata: ['Görevlerini şu\u00a0an açamadık.', 'İşaretlediklerin duruyor.'],
 };
 
+const DENEME_ISI = {
+  okundu: ['Karnen okundu.', 'Sayılara bir kez bak, kaydet.', 'Kontrol et'],
+  geldi: ['Karnen geldi.', 'Koçun yükledi.', 'Karneme bak'],
+  konular: ['Yeni denemen', 'Konuların seçilmeyi bekliyor.', 'Konuları seç'],
+};
+
 export function Bugun({ oturum }: { oturum: Oturum }) {
   const b = useGunluk(oturum, KAYNAK);
   const [bildirim, bildir] = useBildirim();
@@ -58,6 +64,13 @@ export function Bugun({ oturum }: { oturum: Oturum }) {
           <section className="gorusme">
             <div><strong>Haftalık özetin hazır</strong><span className="soluk">Velin {saatte(veri.ozetHazir)} görecek.</span></div>
             <Dugme bos onClick={() => git('velim')}>Bak</Dugme>
+          </section>
+        )}
+
+        {veri?.deneme && (
+          <section className="gorusme">
+            <div><strong>{DENEME_ISI[veri.deneme][0]}</strong><span className="soluk">{DENEME_ISI[veri.deneme][1]}</span></div>
+            <Dugme bos onClick={() => git('denemelerim')}>{DENEME_ISI[veri.deneme][2]}</Dugme>
           </section>
         )}
 

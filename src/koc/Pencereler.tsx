@@ -122,7 +122,7 @@ export function IsPenceresi(p: IsPenceresiProps) {
     );
   }
 
-  if (is.tur === 'baslangic') return null;
+  if (is.tur === 'baslangic' || is.tur === 'karne') return null;
 
   const incele = is.tur === 'incele';
   const yerine = adim === 'yerine';

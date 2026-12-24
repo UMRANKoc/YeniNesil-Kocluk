@@ -37,6 +37,8 @@ function yereliSil() {
   kalici.sil('baslangic');
   kalici.sil('veli');
   kalici.sil('kitaplar');
+  kalici.sil('denemeler');
+  kalici.sil('deneme-secimi');
   gecici.hepsiniSil();
 }
 

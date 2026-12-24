@@ -13,6 +13,8 @@ LGS ve YKS öğrencileri için koçluk sitesinin ilk hâli. Önce telefon için 
 - Koçun haftalık programı: öneriyle açılır, koç düzeltip gönderir
 - Koçun video kampları: bitiş tarihi haftadaki boş görev yerinden hesaplanır, videolar programın önerisine girer
 - Öğrencinin kitapları ve koçun kitap kontrolü: sıradaki test, bekleyen sonuç, plan azaltma, kütüphane ve kitap onayı
+- Öğrencinin denemeleri: karne yükleme, yalnız okunamayan sayıyı sorma, elle giriş, sıradaki 3 konu, veliye açılma saati
+- Koçun karneleri: sınıfın dosyasını yükleme, belirsiz karneleri çözme, kazanımı konuya bağlama, geri alma, itiraz
 - Velinin haftalık özeti ve Denemeler; öğrenci aynı ekranı “Velim ne görüyor?” ile önizler
 - İnternet yokken işaretleme; bağlanınca kendiliğinden gönderme
 
@@ -42,6 +44,7 @@ Giriş ekranının altındaki **Örnek hesaplar** (`#/deneme`) bütün hâlleri 
 | `src/program` | Haftalık program; sınır, öneri ve sıra kuralları `mantik.ts` |
 | `src/kamp` | Video ve kamp takibi; bitiş, tempo ve kayma hesabı `mantik.ts` |
 | `src/kitap` | Kitaplarım ve koçun Kitaplar ekranı; sıradaki test, hız, azaltma ve koça düşen işler `mantik.ts` |
+| `src/sinav` | Denemelerim ve koçun Karneler ekranı; 3 konu ve veli saati `mantik.ts`, karne okuma ve eşleştirme `karne.ts` |
 | `src/veli` | Velinin haftalık özeti ve Denemeler; cümleler `mantik.ts`, net ve eğilim `src/ortak/net.ts` |
 | `src/servis` | Sunucuyla konuşan tek kapı |
 | `src/ortak` | Oturum, depo, gönderilmeyi bekleyenler (`kuyruk.ts`), metin ve ortak parçalar |
@@ -54,5 +57,6 @@ Giriş ekranının altındaki **Örnek hesaplar** (`#/deneme`) bütün hâlleri 
 3. Şunlar tarayıcıda değil **sunucuda** denetlenmelidir: hesap türü, deneme sayısı ve bekleme, şifre kuralı, bağlantının 72 saat ve tek kullanım sınırı, veli onayı, oturum süresi, kimin hangi veriyi gördüğü, yoklama yanıtı açılmadan önceki doğrulama ve kimin baktığının kaydı, başlangıç yanıtlarının veliye kapalı olması, haftalık programın günlük sınırları, karar bekleyen iş ve başlanan görevlerin değişmemesi.
    Velisine açılmamış deneme velinin cihazına hiç gönderilmez. Plan gönderilirken işaret, neden ve yarım kalan görev çıkarılır.
    Koçun baktığı sonucu öğrenci değiştiremez; onaysız ve yedek kitaptan test ödev verilmez. Excel dosyası sunucuda okunur, sayfa ve soru metni saklanmaz.
+   Karne PDF'inin yazısı sunucuda çıkarılır ve `src/sinav/karne.ts` kurallarıyla okunur; bu adım henüz yok, deneme sürümü hazır yazı kullanır. TC kimlik no ve sıralama kaydedilmez. Öğrencinin dosyası kaydedince, en geç 24 saatte; koçunki iş bitince, en geç 7 günde silinmelidir. Eşleşmeyi ve sayıları sunucu yeniden denetler. Hukukçu onaylamadan gerçek karne yüklenmez.
    YouTube'dan video bilgisi sunucuda alınır. Yayından önce YouTube'un 18 yaş altı ve toplam izleme süresi kuralları kontrol edilir.
 4. Veli onayı ve aydınlatma metinlerini önce hukukçu onaylar.
