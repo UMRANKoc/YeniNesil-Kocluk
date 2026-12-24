@@ -44,6 +44,8 @@ function yereliSil() {
   kalici.sil('gorulen-istek');
   kalici.sil('kitaplar');
   kalici.sil('denemeler');
+  kalici.sil('denemeler-ayt');
+  kalici.sil('sinav-turu');
   kalici.sil('deneme-secimi');
   kalici.sil('randevular');
   kalici.sil('yoklama-kapali');

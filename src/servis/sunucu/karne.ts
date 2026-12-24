@@ -1,9 +1,9 @@
 import { adUyar } from '../../ortak/metin';
 import { bugunTarihi } from '../../ortak/tarih';
 import { dosyaKur, karneCoz, karneSayfalari, kazanimAnahtari, kazanimBagla, okunanSayi, okunmamaNedeni } from '../../sinav/karne';
-import type { DenemelerBilgisi, DenemeNotu, KarneOkuma, KarneSayfasi, KocKarneIsi, KocKarneVerisi, OkunanKarne, Servis, Sinav } from '../tipler';
+import { KuralHatasi, type DenemelerBilgisi, type DenemeNotu, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type OkunanKarne, type Servis, type Sinav, type SinavTuru } from '../tipler';
 import { al, vt } from './baglanti';
-import { adiyla, denemeleriOku, sablonBul, sablonOku, sinavlariOku, VELI_BEKLEME, type Sablon, type SinavaGiren } from './sinav';
+import { adiyla, denemeleriOku, sablonBul, sablonlariOku, SINAVA_GIREN, sinavlariOku, VELI_BEKLEME, type Sablon, type SinavaGiren } from './sinav';
 
 // Karne yükleyenin cihazında okunur, buraya yalnız sayılar ve kazanımlar gönderilir.
 
@@ -52,11 +52,13 @@ const DURUM: Record<string, Exclude<KarneOkuma['durum'], 'okundu' | 'okunuyor'>>
 const DURUM_ADI = { okunamadi: 'okunamadi', karneDegil: 'karne_degil', taninmadi: 'taninmadi' } as const;
 
 /** Öğrencinin kontrol bekleyen karnesi. */
-export async function karnem(s: Sablon): Promise<Pick<DenemelerBilgisi, 'okuma' | 'karneKapali'>> {
-  const v = await al<{ acik: boolean; durum?: string; baglar?: Bag[]; karne?: (KarneSatiri & { ad: string | null }) | null }>(vt.rpc('karnem'));
+export async function karnem(s: Sablon): Promise<Pick<DenemelerBilgisi, 'okuma' | 'karneKapali' | 'otekiKarne'>> {
+  const v = await al<{ acik: boolean; gelen: string[]; durum?: string; baglar?: Bag[]; karne?: (KarneSatiri & { sablon_id: string; ad: string | null }) | null }>(vt.rpc('karnem'));
+  const oteki = (id: string) => !s.surumler.includes(id);
   return {
+    otekiKarne: (v.karne && oteki(v.karne.sablon_id)) || v.gelen.some(oteki) || undefined,
     karneKapali: !v.acik || undefined,
-    okuma: v.karne ? { durum: 'okundu', karne: kazanimBagla(s, baglar(s, v.baglar ?? []), okunanKarne(s, v.karne, v.karne.dersler)) }
+    okuma: v.karne && oteki(v.karne.sablon_id) ? undefined : v.karne ? { durum: 'okundu', karne: kazanimBagla(s, baglar(s, v.baglar ?? []), okunanKarne(s, v.karne, v.karne.dersler)) }
       : v.durum && DURUM[v.durum] ? { durum: DURUM[v.durum] } : undefined,
   };
 }
@@ -64,9 +66,17 @@ export async function karnem(s: Sablon): Promise<Pick<DenemelerBilgisi, 'okuma' 
 export const karnemiKaydet = (s: Sablon, x: Pick<Sinav, 'id' | 'yayin' | 'ad' | 'tarih' | 'dersler' | 'boyle'>) =>
   al(vt.rpc('karnemi_kaydet', { p_id: x.id, p_yayin: x.yayin, p_ad: x.ad, p_tarih: x.tarih, p_dersler: yazilanDersler(s, x.dersler), p_boyle: !!x.boyle }));
 
-async function ogrenciYukle(ad: string, id: string, dosya: File) {
-  const s = await sablonOku(id);
+/** Karnede dersleri en çok tutan sınav. Eşitlikte önce yazılan. */
+const karneninSinavi = (l: Sablon[], yazilar: string[]) =>
+  l.map((x) => ({ x, n: yazilar.reduce((t, m) => t + Object.keys(karneCoz(x, m)?.karne.dersler ?? {}).length, 0) }))
+    .sort((a, b) => b.n - a.n).find((x) => x.n > 0)?.x;
+
+async function ogrenciYukle(ad: string, id: string, dosya: File, tur?: SinavTuru) {
+  const l = await sablonlariOku(id);
+  const s = l.find((x) => x.tur === tur) ?? l[0];
   const yazilar = await karneYazilari([dosya]);
+  const obur = karneninSinavi([s, ...l.filter((x) => x !== s)], yazilar);
+  if (obur && obur !== s) throw new KuralHatasi(`Bu bir ${obur.tur} karnesi gibi duruyor. ${obur.tur} bölümünden yükle.`);
   const karneler = yazilar.flatMap((m) => karneCoz(s, m) ?? []);
   // Kurumun bütün sınıfı içeren dosyasında öğrencinin kendi karnesi aranır.
   const benim = karneler.find((k) => adUyar(k.kisi.ad, ad)) ?? (karneler.length === 1 && !karneler[0].kisi.ad ? karneler[0] : undefined);
@@ -105,9 +115,14 @@ const kocVerisi = () => al<KocVerisi>(vt.rpc('karneleri_oku'));
 
 /** Koçun öğrencilerinin girdiği sınavlar. */
 async function sablonlar(v: KocVerisi): Promise<Sablon[]> {
-  const l = await al<SinavaGiren[]>(vt.from('ogrenci').select('sinav, sinav_yili, program').in('id', v.ogrenciler.map((o) => o.id)));
+  const l = await al<SinavaGiren[]>(vt.from('ogrenci').select(SINAVA_GIREN).in('id', v.ogrenciler.map((o) => o.id)));
   const tek = new Map(l.map((o) => [o.sinav + o.sinav_yili, o]));
-  return Promise.all([...tek.values()].sort((a, b) => a.sinav_yili - b.sinav_yili || a.sinav.localeCompare(b.sinav)).map(sablonBul));
+  return (await Promise.all([...tek.values()].sort((a, b) => a.sinav_yili - b.sinav_yili || a.sinav.localeCompare(b.sinav)).map((o) => sablonBul({ ...o, alan: null })))).filter((s) => s !== null);
+}
+
+async function aytSablonu(v: KocVerisi) {
+  const o = v.ogrenciler.find((x) => x.sinav === 'YKS')!;
+  return sablonBul({ sinav: 'YKS', sinav_yili: o.yil, program: '2018', alan: null }, 'AYT');
 }
 
 function sayfasi(s: Sablon, k: KocKarnesi): KarneSayfasi {
@@ -137,11 +152,18 @@ const NOT: Record<Exclude<NotSatiri['tur'], 'itiraz'>, (n: NotSatiri) => string>
   silindi: (n) => `${n.deneme_ad} denemesini sildi`,
   islendi: (n) => `${n.konu} konusunu işledim, dedi`,
 };
+/** İtiraz TYT'ye de AYT'ye de gelebilir. */
+async function denemeninSablonu(ogrenci: string, deneme: string) {
+  const l = await sablonlariOku(ogrenci);
+  const sinavlar = await Promise.all(l.map((s) => sinavlariOku(ogrenci, s)));
+  const i = Math.max(0, sinavlar.findIndex((x) => x.some((y) => y.id === deneme)));
+  return { sablon: l[i], sinav: sinavlar[i].find((x) => x.id === deneme) };
+}
+
 async function notu(n: NotSatiri): Promise<DenemeNotu> {
   const ortak = { id: n.id, ogrenci: n.ogrenci, ad: n.ad };
   if (n.tur !== 'itiraz') return { ...ortak, metin: NOT[n.tur](n) };
-  const sablon = await sablonOku(n.ogrenci);
-  const sinav = (await sinavlariOku(n.ogrenci, sablon)).find((x) => x.id === n.deneme);
+  const { sablon, sinav } = await denemeninSablonu(n.ogrenci, n.deneme);
   return {
     ...ortak,
     metin: n.neden === 'benim_degil' ? 'Bu karne benim değil, dedi' : `Bir sayı yanlış, dedi${n.ders ? `: ${n.ders}` : ''}`,
@@ -180,10 +202,11 @@ async function kocOku(): Promise<{ veri: KocKarneVerisi; s: Sablon | undefined }
 async function kocYukle(dosyalar: File[]) {
   const v = await kocVerisi();
   const yazilar = await karneYazilari(dosyalar);
-  // Dersleri en çok tutan sınavın karnesidir.
-  const [s] = (await sablonlar(v))
-    .map((x) => ({ x, n: yazilar.reduce((t, m) => t + Object.keys(karneCoz(x, m)?.karne.dersler ?? {}).length, 0) }))
-    .sort((a, b) => b.n - a.n).filter((x) => x.n > 0).map((x) => x.x);
+  const l = await sablonlar(v);
+  // AYT'de her öğrencinin dersleri alanına göre değişir, toplu dosyası henüz okunmaz. TYT sanılıp yazılmasın.
+  const ayt = l.some((x) => x.tur) ? await aytSablonu(v) : null;
+  const s = karneninSinavi(ayt ? [...l, ayt] : l, yazilar);
+  if (s?.tur === 'AYT') throw new KuralHatasi('Bu dosya AYT karnesi gibi duruyor. AYT karnesini şimdilik öğrenci kendisi yükler.');
   if (!s) return al(vt.rpc('karne_yukle', { p_durum: DURUM_ADI[okunmamaNedeni(yazilar.join('\n'))] }));
   const girenler = v.ogrenciler.filter((o) => (o.sinav === 'LGS') === (s.sinav === 'LGS'));
   const { sayfalar } = dosyaKur(s, yazilar, girenler, new Date().toISOString());
@@ -205,19 +228,19 @@ async function kocYaz(is: KocKarneIsi) {
     if (!k) return;
     p = { tur: is.tur, yayin: k.yayin, ders_id: s!.dersId.get(k.ders), cumle: k.cumle, konu_id: is.konu && s!.konuId.get(is.konu) };
   }
-  if (is.tur === 'itiraz') p = { tur: is.tur, deneme: is.sinav, karar: is.karar, dersler: is.dersler && yazilanDersler(await sablonOku(is.ogrenci), is.dersler) };
+  if (is.tur === 'itiraz') p = { tur: is.tur, deneme: is.sinav, karar: is.karar, dersler: is.dersler && yazilanDersler((await denemeninSablonu(is.ogrenci, is.sinav)).sablon, is.dersler) };
   await al(vt.rpc('karneleri_yaz', { p_is: p }));
 }
 
 export const karne = {
-  async karneYukle(_hesap, dosya) {
+  async karneYukle(_hesap, dosya, tur) {
     const [ben] = await al<{ id: string; ad: string; soyad: string }[]>(vt.from('hesap').select('id, ad, soyad').eq('rol', 'ogrenci'));
-    await ogrenciYukle(`${ben.ad} ${ben.soyad}`, ben.id, dosya);
-    return denemeleriOku();
+    await ogrenciYukle(`${ben.ad} ${ben.soyad}`, ben.id, dosya, tur);
+    return denemeleriOku(tur);
   },
-  async karneSil() {
+  async karneSil(_hesap, tur) {
     await al(vt.rpc('karnemi_sil'));
-    return denemeleriOku();
+    return denemeleriOku(tur);
   },
   kocKarneleri: async () => (await kocOku()).veri,
   async karneleriYukle(_hesap, dosyalar) {

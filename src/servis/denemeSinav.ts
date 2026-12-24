@@ -1,8 +1,8 @@
 import { bugunTarihi, gunEkle } from '../ortak/tarih';
 import { kapsamDersleri } from '../sinav/mantik';
-import type { DenemelerBilgisi, KarneKisisi, KonuluDers, Sinav } from './tipler';
+import type { Alan, DenemelerBilgisi, KarneKisisi, KonuluDers, Sinav } from './tipler';
 
-// Bütün adlar, yayınlar, karneler ve sayılar uydurmadır. Dersler ve konular LGS'nindir.
+// Bütün adlar, yayınlar, karneler ve sayılar uydurmadır. Dersler ve konular LGS'nin ve YKS'nindir.
 
 export const DERSLER: KonuluDers[] = [
   { ad: 'Türkçe', soru: 20, katsayi: 4, bolum: 'sozel', konular: ['Sözcükte Anlam', 'Cümlede Anlam', 'Parçada Anlam', 'Sözel Mantık ve Görsel Okuma', 'Söz Sanatları', 'Metin Türleri', 'Fiilimsiler', 'Cümlenin Ögeleri', 'Fiilde Çatı', 'Cümle Türleri', 'Yazım Kuralları', 'Noktalama İşaretleri', 'Anlatım Bozuklukları'] },
@@ -12,13 +12,49 @@ export const DERSLER: KonuluDers[] = [
   { ad: 'Matematik', soru: 20, katsayi: 4, bolum: 'sayisal', konular: ['Çarpanlar ve Katlar', 'Üslü İfadeler', 'Kareköklü İfadeler', 'Veri Analizi', 'Basit Olayların Olma Olasılığı', 'Cebirsel İfadeler ve Özdeşlikler', 'Doğrusal Denklemler', 'Eşitsizlikler', 'Üçgenler', 'Eşlik ve Benzerlik', 'Dönüşüm Geometrisi', 'Geometrik Cisimler'] },
   { ad: 'Fen', soru: 20, katsayi: 4, bolum: 'sayisal', konular: ['Mevsimler ve İklim', 'DNA ve Genetik Kod', 'Basınç', 'Madde ve Endüstri', 'Basit Makineler', 'Enerji Dönüşümleri ve Çevre Bilimi', 'Elektrik Yükleri ve Elektrik Enerjisi'] },
 ];
+
+const TYT: KonuluDers[] = [
+  { ad: 'Türkçe', soru: 40, katsayi: 1, bolum: 'sozel', konular: ['Sözcükte Anlam', 'Cümlede Anlam', 'Paragraf', 'Ses Bilgisi', 'Yazım Kuralları', 'Noktalama İşaretleri', 'Sözcük Türleri', 'Cümle Bilgisi'] },
+  { ad: 'Sosyal', soru: 20, katsayi: 1, bolum: 'sozel', konular: ['İlk Türk Devletleri', 'Osmanlı Tarihi', 'Doğa ve İnsan', 'İklim', 'Bilgi Felsefesi', 'İnanç'] },
+  { ad: 'Matematik', soru: 40, katsayi: 1, bolum: 'sayisal', konular: ['Temel Kavramlar', 'Rasyonel Sayılar', 'Üslü ve Köklü Sayılar', 'Problemler', 'Kümeler', 'Fonksiyonlar', 'Veri ve Olasılık', 'Üçgenler', 'Katı Cisimler'] },
+  { ad: 'Fen', soru: 20, katsayi: 1, bolum: 'sayisal', konular: ['Hareket ve Kuvvet', 'Isı ve Sıcaklık', 'Atom ve Periyodik Sistem', 'Karışımlar', 'Hücre', 'Kalıtım'] },
+];
+const SAY: Alan[] = ['sayisal'];
+const ESIT: Alan[] = ['esit_agirlik', 'sozel'];
+const SOZ: Alan[] = ['sozel'];
+const AYT: (KonuluDers & { alanlar: Alan[] })[] = [
+  { ad: 'Edebiyat', soru: 24, katsayi: 1, bolum: 'sozel', alanlar: ESIT, konular: ['Şiir Bilgisi', 'Divan Edebiyatı', 'Tanzimat Edebiyatı', 'Cumhuriyet Dönemi'] },
+  { ad: 'Tarih-1', soru: 10, katsayi: 1, bolum: 'sozel', alanlar: ESIT, konular: ['Millî Mücadele', 'Atatürk İlkeleri'] },
+  { ad: 'Coğrafya-1', soru: 6, katsayi: 1, bolum: 'sozel', alanlar: ESIT, konular: ['Ekosistem', 'Nüfus Politikaları'] },
+  { ad: 'Tarih-2', soru: 11, katsayi: 1, bolum: 'sozel', alanlar: SOZ, konular: ['İki Savaş Arası Dönem', 'Soğuk Savaş'] },
+  { ad: 'Coğrafya-2', soru: 11, katsayi: 1, bolum: 'sozel', alanlar: SOZ, konular: ['Türkiye Ekonomisi', 'Küresel Ticaret'] },
+  { ad: 'Felsefe', soru: 12, katsayi: 1, bolum: 'sozel', alanlar: SOZ, konular: ['Mantık', 'Psikoloji', 'Sosyoloji'] },
+  { ad: 'Din', soru: 6, katsayi: 1, bolum: 'sozel', alanlar: SOZ, konular: ['İslam ve Bilim', 'Yaşayan Dinler'] },
+  { ad: 'Matematik', soru: 40, katsayi: 1, bolum: 'sayisal', alanlar: ['sayisal', 'esit_agirlik'], konular: ['Trigonometri', 'Logaritma', 'Diziler', 'Limit', 'Türev', 'İntegral', 'Analitik Geometri'] },
+  { ad: 'Fizik', soru: 14, katsayi: 1, bolum: 'sayisal', alanlar: SAY, konular: ['Vektörler', 'Atışlar', 'Elektrik Alan', 'Çembersel Hareket'] },
+  { ad: 'Kimya', soru: 13, katsayi: 1, bolum: 'sayisal', alanlar: SAY, konular: ['Gazlar', 'Kimyasal Denge', 'Organik Kimya'] },
+  { ad: 'Biyoloji', soru: 13, katsayi: 1, bolum: 'sayisal', alanlar: SAY, konular: ['Sinir Sistemi', 'Dolaşım Sistemi', 'Fotosentez'] },
+];
+const YKS_BITEN = ['Paragraf', 'Sözcükte Anlam', 'Temel Kavramlar', 'Problemler', 'Hareket ve Kuvvet', 'Osmanlı Tarihi', 'Trigonometri', 'Logaritma', 'Vektörler', 'Atışlar', 'Gazlar', 'Sinir Sistemi'];
+
+/** YKS öğrencisinin AYT denemeleri ayrı kayıtta durur. */
+export const aytKaydi = (id: string) => id + '/ayt';
+const YKS_OGRENCILERI = ['toprak.s27', 'irmak.y27'];
+export const sinavOgrencisi = (kayit: string) => kayit.split('/')[0];
+export const yksMi = (kayit: string) => YKS_OGRENCILERI.includes(sinavOgrencisi(kayit));
+/** Kaydın dersleri. alan yalnız AYT'de kullanılır. */
+export function dersleri(kayit: string, alan?: Alan): KonuluDers[] {
+  if (!yksMi(kayit)) return DERSLER;
+  return !kayit.endsWith('/ayt') ? TYT : AYT.filter((d) => alan && d.alanlar.includes(alan)).map(({ alanlar: _, ...d }) => d);
+}
+
 export const SINAV_AYARI = { goturme: 3, esik: 6, veliBekleme: 24 };
 
 const BITEN = ['Sözcükte Anlam', 'Cümlede Anlam', 'Parçada Anlam', 'Fiilimsiler', 'Bir Kahraman Doğuyor', 'Millî Uyanış', 'Kader İnancı', 'Friendship', 'Teen Life', 'In the Kitchen', 'Çarpanlar ve Katlar', 'Üslü İfadeler', 'Mevsimler ve İklim', 'DNA ve Genetik Kod'];
 
 /** Yanlış/boş, ders sırasıyla. "-" çözülmedi. */
-export const sayilar = (s: string): Sinav['dersler'] =>
-  Object.fromEntries(s.split(' ').flatMap((x, i) => (x === '-' ? [] : [[DERSLER[i].ad, x.split('/').map(Number) as [number, number]]])));
+export const sayilar = (s: string, dersler = DERSLER): Sinav['dersler'] =>
+  Object.fromEntries(s.split(' ').flatMap((x, i) => (x === '-' ? [] : [[dersler[i].ad, x.split('/').map(Number) as [number, number]]])));
 
 /** gun: bu haftanın pazartesisine göre. */
 const sinav = (id: string, gun: number, yayin: string, ad: string, sayi: string, isaret: string[], secili: string[], kapsam: Sinav['kapsam'] = 'tam') => ({ id, gun, yayin, ad, sayi, isaret, secili, kapsam });
@@ -33,12 +69,22 @@ const ORNEK: Record<string, ReturnType<typeof sinav>[]> = {
     sinav('k2', -9, 'Örnek Yayın B', 'Örnek Sayısal 1', '- - - - 7/4 5/2', ['Üslü İfadeler'], ['Üslü İfadeler'], 'sayisal'),
     sinav('k3', -2, 'Örnek Yayın A', 'Örnek Deneme 2', '6/1 3/1 1/1 3/2 7/4 5/1', ['Üslü İfadeler', 'Parçada Anlam', 'Basınç'], ['Üslü İfadeler', 'Parçada Anlam', 'Basınç']),
   ],
+  'toprak.s27': [sinav('t1', -9, 'Örnek Yayın A', 'Örnek TYT 1', '9/3 5/4 12/6 6/4', ['Paragraf', 'Problemler'], ['Problemler', 'Paragraf'])],
+  'irmak.y27': [
+    sinav('i1', -30, 'Örnek Yayın A', 'Örnek TYT 1', '8/2 4/3 9/5 5/2', ['Problemler'], ['Problemler']),
+    sinav('i2', -16, 'Örnek Yayın A', 'Örnek TYT 2', '7/1 4/2 8/4 4/2', ['Paragraf', 'Problemler'], ['Problemler', 'Paragraf']),
+    sinav('i3', -3, 'Örnek Yayın A', 'Örnek TYT 3', '5/1 3/2 6/3 3/2', ['Paragraf', 'Hareket ve Kuvvet'], ['Paragraf', 'Hareket ve Kuvvet']),
+  ],
+  'irmak.y27/ayt': [
+    sinav('ia1', -23, 'Örnek Yayın A', 'Örnek AYT 1', '10/8 4/4 5/3 4/2', ['Trigonometri', 'Vektörler'], ['Trigonometri', 'Vektörler']),
+    sinav('ia2', -2, 'Örnek Yayın A', 'Örnek AYT 2', '9/6 4/3 4/2 3/2', ['Logaritma', 'Atışlar', 'Gazlar'], ['Logaritma', 'Atışlar', 'Gazlar']),
+  ],
 };
 
 export const ornekSinavlar = (id: string, pazartesi: string): Sinav[] =>
   (ORNEK[id] ?? []).map(({ gun, sayi, ...x }) => {
     const tarih = gunEkle(pazartesi, gun);
-    return { ...x, tarih, dersler: sayilar(sayi), bilinmeyen: [], oneri: x.secili, kayit: tarih + 'T17:15:00.000Z' };
+    return { ...x, tarih, dersler: sayilar(sayi, dersleri(id, 'sayisal')), bilinmeyen: [], oneri: x.secili, kayit: tarih + 'T17:15:00.000Z' };
   });
 
 /** Elif Naz'ın yeni denemesi, konuları seçilmiş. */
@@ -47,8 +93,9 @@ export const yeniSinav = (tarih: string, kayit: string): Sinav => ({
   isaret: ['Üslü İfadeler', 'Veri Analizi', 'Parçada Anlam', 'DNA ve Genetik Kod'], bilinmeyen: [], oneri: ['Üslü İfadeler', 'Parçada Anlam', 'DNA ve Genetik Kod'], secili: ['Üslü İfadeler', 'Parçada Anlam', 'DNA ve Genetik Kod'],
 });
 
-export const sinavTemeli = (id: string, tarih: string, sinavlar: Sinav[]): DenemelerBilgisi => ({
-  ...SINAV_AYARI, tarih, dersler: DERSLER, biten: id === 'elif.n27' ? [...BITEN, 'Basınç', 'Zekât ve Sadaka'] : BITEN, sinavlar,
+export const sinavTemeli = (id: string, tarih: string, sinavlar: Sinav[], alan?: Alan): DenemelerBilgisi => ({
+  ...SINAV_AYARI, tarih, dersler: dersleri(id, alan), sinavlar,
+  ...(yksMi(id) ? { goturme: 4, tur: id.endsWith('/ayt') ? 'AYT' : 'TYT', alan, biten: YKS_BITEN } : { biten: id === 'elif.n27' ? [...BITEN, 'Basınç', 'Zekât ve Sadaka'] : BITEN }),
 });
 
 // --- Uydurma karneler. Metin, PDF'ten çıkacak yazının yerine geçer ve gerçek kurallarla okunur.
@@ -81,10 +128,22 @@ const ELIF_KAZANIM = [
 ];
 const elifKarnesi = (tarih: string): Karne => ({ yayin: 'Örnek Dershane', ad: 'Örnek Deneme 4', tarih, kisi: 'ELİF NAZ NALBANT', sinif: '8/A', sayi: '5/2 3/0 0/1 2/1 6/3 4/2', kazanimlar: ELIF_KAZANIM });
 
+const yksKarnesi = (id: string, tarih: string) => {
+  const ayt = id.endsWith('/ayt');
+  // Sayısal öğrencisinin AYT karnesinde çözmediği testler de yazar.
+  const satir = ({ ad, soru, bolum }: KonuluDers) => (ayt && bolum === 'sozel' ? `${ad} ${soru} 0 0 ${soru} 0,00` : `${ad} ${soru} ${soru - 6} 4 2 ${netYazisi(soru - 7)}`);
+  return [
+    'Yayın: Örnek Yayın A', `Deneme: Örnek ${ayt ? 'AYT' : 'TYT'} 4`, `Tarih: ${gunYaz(tarih)}`, `Ad Soyad: ${id.startsWith('irmak') ? 'IRMAK SAYAR' : 'TOPRAK ERİM'}`,
+    'Ders Soru Doğru Yanlış Boş Net', ...(ayt ? AYT : TYT).map(satir),
+    ...(ayt ? ['Matematik | Trigonometri: dönüşüm formüllerini kullanır | 3 1', 'Fizik | Atışlar hareketini çözümler | 2 1', 'Kimya | Gazlar yasasını uygular | 2 0'] : ['Matematik | Problemler kurar ve çözer | 3 1', 'Türkçe | Paragraf yorumlar | 3 1']),
+  ].join('\n');
+};
+
 /** Öğrencinin yüklediği dosyadan çıkan yazı. Dosya okunmaz, yalnız adı örnek hâli seçer. */
 export function ornekKarne(id: string, dosya: string, tarih = bugunTarihi()): string {
   if (/hata/i.test(dosya)) return 'Ad Soyad: ELİF NAZ NALBANT';
   if (/degil|değil/i.test(dosya)) return 'Okul gezisi izin belgesi';
+  if (yksMi(id)) return yksKarnesi(id, tarih);
   if (/baska|başka/i.test(dosya)) return karneMetni({ ...elifKarnesi(tarih), kisi: 'ALP KURT' });
   if (id === 'kerem.a27')
     return karneMetni({

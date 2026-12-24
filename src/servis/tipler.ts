@@ -673,7 +673,17 @@ export type KarneOkuma =
   | { durum: 'okunuyor' | 'okunamadi' | 'karneDegil' | 'taninmadi' | 'baskasi' }
   | { durum: 'okundu'; karne: OkunanKarne };
 
+/** YKS'nin iki oturumu ayrı denemedir: dersleri, neti ve eğilimi karışmaz. */
+export type SinavTuru = 'TYT' | 'AYT';
+export type Alan = 'sayisal' | 'esit_agirlik' | 'sozel';
+
 export interface DenemelerBilgisi {
+  /** Yalnız YKS'de. */
+  tur?: SinavTuru;
+  /** AYT'nin dersleri alana göre gelir. AYT'de yoksa önce seçilir. */
+  alan?: Alan;
+  /** Öbür sınavda bakılmayı bekleyen karne var. */
+  otekiKarne?: boolean;
   tarih: string;
   dersler: KonuluDers[];
   goturme: number;
@@ -815,9 +825,11 @@ export interface VeliBilgisi {
   aciklamaEnGec: string;
   /** Yalnız veliye açılmış denemeler. Bekleyen deneme velinin cihazına hiç gönderilmez. */
   sinav: SinavBilgisi;
+  /** Yalnız YKS'de: sinav TYT'dir, bu AYT. Alanını seçmemiş öğrencide yoktur. */
+  ayt?: SinavBilgisi;
   konular?: { tarih: string; adlar: string[] };
   /** Yalnız öğrenciye gider. acilis: ISO. */
-  bekleyen?: { sinav: SinavSonucu; acilis: string };
+  bekleyen?: { sinav: SinavSonucu; tur?: SinavTuru; acilis: string };
 }
 
 /** once: öğrenci siteden önce çözmüş ya da sonucunu hatırlamıyor, sonuçsuz sayılır. atlandi: aynı konuda sonraki test yapıldı. */
@@ -1320,12 +1332,15 @@ export interface Servis {
   /** Öğrenci bekleyen denemesini velisine hemen açar. Geri alınamaz. */
   denemePaylas(hesap: Hesap, sinavId: string): Promise<VeliBilgisi>;
 
-  denemeleriOku(hesap: Hesap): Promise<DenemelerBilgisi>;
+  /** tur yalnız YKS'de okunur, yazılmazsa TYT'dir. */
+  denemeleriOku(hesap: Hesap, tur?: SinavTuru): Promise<DenemelerBilgisi>;
+  /** AYT denemesi girildikten sonra değişmez. */
+  alanSec(hesap: Hesap, alan: Alan): Promise<DenemelerBilgisi>;
   /** İlk kayıt anını, düzeltme izini ve birleştirmeyi sunucu yeniden hesaplar. */
-  denemeYaz(hesap: Hesap, is: SinavIsi): Promise<DenemelerBilgisi>;
+  denemeYaz(hesap: Hesap, is: SinavIsi, tur?: SinavTuru): Promise<DenemelerBilgisi>;
   /** Dosya cihazda okunur, sunucuya gitmez. Kaydedince, vazgeçince ya da 24 saatte okunanlar silinir. */
-  karneYukle(hesap: Hesap, dosya: File): Promise<DenemelerBilgisi>;
-  karneSil(hesap: Hesap): Promise<DenemelerBilgisi>;
+  karneYukle(hesap: Hesap, dosya: File, tur?: SinavTuru): Promise<DenemelerBilgisi>;
+  karneSil(hesap: Hesap, tur?: SinavTuru): Promise<DenemelerBilgisi>;
   kocKarneleri(hesap: Hesap): Promise<KocKarneVerisi>;
   karneleriYukle(hesap: Hesap, dosyalar: File[]): Promise<KocKarneVerisi>;
   /** Eşleşmeyi ve sayıları sunucu yeniden denetler. */

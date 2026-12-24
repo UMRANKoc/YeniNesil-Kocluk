@@ -69,6 +69,7 @@ Ziyaretçi veritabanına hiç ulaşamaz; yayındaki paketleri, bilgi formunu ve 
 | `migrations/…2700_zamanlanmis` | Açılan özetin sayılarını dondurma, zamanlanmış günlük işler |
 | `migrations/…2800_kendi_izinlerim` | 18 yaşını doldurmuş öğrencinin kendi izinleri |
 | `migrations/…2900_toplu_isler` | Koçun Toplu işler ekranı: eksik işaretler, toplu soru, veliye açıklama sırası |
+| `migrations/…3000_ayt` | AYT: öğrencinin alan seçimi |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
 | `functions/videolar` | YouTube bağlantısındaki videoları getirir. YouTube anahtarı yalnız burada durur |
 | `functions/dosya` | Mesaja eklenen fotoğraf ve PDF'i depoya koyar, açar, siler |
@@ -169,7 +170,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 16. Giriş istekleri işlevden geçtiği için Supabase hepsini aynı adresten sanar. Ayarlardan "IP address forwarding" açılır ve işleve `sb_secret` ile başlayan anahtar verilir. Açılmazsa 5 dakikada 150 girişten sonrası reddedilir.
 17. Site `VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANAHTARI` (herkese açık anahtar) ile derlenir. Adres verilmezse uydurma verilerle çalışır. Gizli anahtar siteye hiç yazılmaz.
 18. API'ye açılan şemalar: `public` ve `sunucu`.
-19. Her sınav yılı için yayında bir şablon girilir (`sinav_sablonu`, dersleri ve `bolum` sütunu). Şablon yoksa öğrencinin denemeleri ve velinin özeti açılmaz.
+19. Her sınav yılı için yayında bir şablon girilir (`sinav_sablonu`, dersleri ve `bolum` sütunu). YKS'de iki şablon girilir, adları `TYT` ve `AYT` ile başlar; AYT derslerinde `alanlar` sütunu dersi hangi alanın çözdüğünü söyler. Şablon yoksa öğrencinin denemeleri ve velinin özeti açılmaz.
 20. `videolar` işlevi yüklenir (`supabase functions deploy videolar --no-verify-jwt`), `YOUTUBE_ANAHTARI` gizli ayarına YouTube Data API anahtarı yazılır. Yazılmazsa koç "YouTube bağlantısı daha kurulmadı" görür, kayıtlı kamplar çalışır. Her gece `{"is": "yenile"}` ile çağrılır (22): YouTube bilgisi 30 günden eski tutulamaz, silinen video da böyle bulunur.
 21. Her gece `sunucu.yonetim_gunluk()` çalışır: günü gelen hesabı kapatır; 90 günlük bilgi isteğini, 30 günlük çöpü, süresi dolan karne okumalarını ve 30 günü geçen silinmiş denemeleri siler. `sunucu.silinecekler()` yarıda kalmış kalıcı silmeleri ve kullanılmamış davetleri de listeler.
 22. Zamanlanmış işler `pg_cron` ile taşıma sırasında kurulur. İki işlevin çağrılabilmesi için SQL ekranında bir kez kasaya yazılır: `select vault.create_secret('https://<proje>.supabase.co/functions/v1', 'islev_adresi'); select vault.create_secret('<gizli anahtar>', 'islev_anahtari');` Anahtar koda ya da dosyaya yazılmaz. Çalışıp çalışmadığı `select * from cron.job_run_details order by start_time desc` ile görülür.
@@ -190,7 +191,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 - Kısıtlı velinin randevusu ve duyuruları da kapalıdır. Tasarımda yazmıyordu; veli adına iş yapıldığı için kapatıldı.
 - Özetin sayıları pazartesi 18.00'de, veliye açılınca donar (`ozetleri_dondur`). Koç hep bugünkü hâlini görür. 08.00-18.00 arası öğrencinin gördüğü daha değişebilir.
 - Karnenin PDF'ini okuyan program sitededir; taranmış (resim) PDF okunmaz. Yayınların düzeni farklı olabilir: okuyucu gerçek karneyle hiç denenmedi, tanımadığı düzende elle girişe yönlendirir. 3 konu önerisi ve gecikme uyarıları burada yok; burada yalnız kayıtları ve kuralları var. `program_yaz` günlük sınırı aşan programı reddeder; koçun tek tek eklediği görevde sınır aranmaz.
-- YKS öğrencisinin Denemelerim ekranı yalnız TYT şablonunu gösterir; AYT için ekranda sınav seçimi gerekir.
+- Koç, sınıfın AYT karnelerini toplu yükleyemez: her öğrencinin dersleri alanına göre değişir. Öğrenci kendisininkini yükler. Dil (YDT) denemesi yok.
 - Video YouTube'da açılır ve öğrenci kendisi işaretler. Sitede gömülü oynatma ve izlemeyi ölçme yok; `video_ilerleme` tablosu bunun için hazır durur.
 - Karne dosyası silinince (öğrencide en geç 24 saat, koçta 7 gün) kaydedilmemiş okumalar da silinir.
 - Öğrenci açılmamış denemesini silerse veli hiç görmez, koç görür.

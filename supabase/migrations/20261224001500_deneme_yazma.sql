@@ -6,6 +6,8 @@ insert into public.ayar (anahtar, deger) values
 
 -- "Yalnız sözel" ve "Yalnız sayısal" denemeler için. Boşsa sayısal sayılır.
 alter table public.sinav_sablonu_ders add column bolum text check (bolum in ('sozel', 'sayisal'));
+-- AYT'de dersi hangi alan çözer. Boşsa herkes çözer.
+alter table public.sinav_sablonu_ders add column alanlar text[] check (alanlar <@ '{sayisal,esit_agirlik,sozel}');
 
 alter table public.deneme
   add column kapsam text not null default 'tam' check (kapsam in ('tam', 'sozel', 'sayisal', 'tek'));

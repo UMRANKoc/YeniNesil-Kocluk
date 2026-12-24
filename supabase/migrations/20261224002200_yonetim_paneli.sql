@@ -999,8 +999,8 @@ begin
           update public.sinav_sablonu set gecerli = false where id = sb.id;
           insert into public.sinav_sablonu (ad, sinav, yil, yanlis_goturen, yayinda, kok, surum, sureler) values (sb.ad, sb.sinav, sb.yil, sb.yanlis_goturen, true, sb.kok, sb.surum + 1, sb.sureler)
           returning id into v_id;
-          insert into public.sinav_sablonu_ders (sablon_id, ders_id, soru_sayisi, katsayi, sure_dk, bolum)
-          select v_id, ders_id, soru_sayisi, katsayi, sure_dk, bolum from public.sinav_sablonu_ders where sablon_id = sb.id;
+          insert into public.sinav_sablonu_ders (sablon_id, ders_id, soru_sayisi, katsayi, sure_dk, bolum, alanlar)
+          select v_id, ders_id, soru_sayisi, katsayi, sure_dk, bolum, alanlar from public.sinav_sablonu_ders where sablon_id = sb.id;
           sb.id := v_id;
         end if;
       end if;

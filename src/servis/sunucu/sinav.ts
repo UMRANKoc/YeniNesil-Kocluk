@@ -1,6 +1,6 @@
 import { netYaz } from '../../ortak/net';
 import { bugunTarihi, gunEkle, haftaninGunu, kisaTarih } from '../../ortak/tarih';
-import type { DenemelerBilgisi, KarneKazanimi, KonuluDers, Servis, Sinav, SinavIsi } from '../tipler';
+import type { Alan, DenemelerBilgisi, KarneKazanimi, KonuluDers, Servis, Sinav, SinavIsi, SinavTuru } from '../tipler';
 import { al, vt } from './baglanti';
 import { kendim } from './hafta';
 import { karnem, karnemiKaydet } from './karne';
@@ -16,12 +16,15 @@ interface SablonSatiri {
   kok: string;
   gecerli: boolean;
   yanlis_goturen: number;
-  sinav_sablonu_ders: { ders_id: string; soru_sayisi: number; katsayi: number; bolum: KonuluDers['bolum'] | null; ders: { ad: string; sira: number } }[];
+  sinav_sablonu_ders: { ders_id: string; soru_sayisi: number; katsayi: number; bolum: KonuluDers['bolum'] | null; alanlar: Alan[] | null; ders: { ad: string; sira: number } }[];
 }
 
 export interface Sablon extends Pick<DenemelerBilgisi, 'dersler' | 'goturme' | 'esik' | 'veliBekleme'> {
   id: string;
   sinav: 'LGS' | 'YKS';
+  /** Yalnız YKS'de. */
+  tur?: SinavTuru;
+  alan?: Alan;
   /** Ders adı → numarası. */
   dersId: Map<string, string>;
   /** Kuralı sonradan değişen sınavın eski sürümleri de: eski denemeler onlarda durur. */
@@ -31,27 +34,44 @@ export interface Sablon extends Pick<DenemelerBilgisi, 'dersler' | 'goturme' | '
 }
 export const adiyla = (m: Map<string, string>, id: string | null | undefined) => (id ? [...m].find(([, v]) => v === id)?.[0] : undefined);
 
-/** Öğrencinin gireceği sınavın dersleri, soru sayıları ve onaylı konuları. YKS'de şimdilik TYT. */
-export async function sablonOku(ogrenciId: string): Promise<Sablon> {
-  const [o] = await al<SinavaGiren[]>(vt.from('ogrenci').select('sinav, sinav_yili, program').eq('id', ogrenciId));
-  return sablonBul(o);
+export interface SinavaGiren { sinav: 'LGS' | 'YKS'; sinav_yili: number; program: string; alan: Alan | 'dil' | null }
+export const SINAVA_GIREN = 'sinav, sinav_yili, program, alan';
+const girdigi = async (id: string) => (await al<SinavaGiren[]>(vt.from('ogrenci').select(SINAVA_GIREN).eq('id', id)))[0];
+
+/** Öğrencinin gireceği sınavın dersleri, soru sayıları ve onaylı konuları. */
+export async function sablonOku(ogrenciId: string, tur?: SinavTuru): Promise<Sablon> {
+  const o = await girdigi(ogrenciId);
+  const s = await sablonBul(o, tur);
+  if (!s) throw new Error(`${o.sinav_yili} ${o.sinav} için yayında sınav şablonu yok`);
+  return s;
 }
 
-export interface SinavaGiren { sinav: 'LGS' | 'YKS'; sinav_yili: number; program: string }
-export async function sablonBul(o: SinavaGiren): Promise<Sablon> {
+/** YKS'de önce TYT, sonra yayındaysa AYT. */
+export async function sablonlariOku(ogrenciId: string): Promise<Sablon[]> {
+  const o = await girdigi(ogrenciId);
+  const [ilk, ayt] = await Promise.all([sablonBul(o), o.sinav === 'YKS' ? sablonBul(o, 'AYT') : null]);
+  if (!ilk) throw new Error(`${o.sinav_yili} ${o.sinav} için yayında sınav şablonu yok`);
+  return ayt ? [ilk, ayt] : [ilk];
+}
+
+export async function sablonBul(o: SinavaGiren, tur: SinavTuru = 'TYT'): Promise<Sablon | null> {
   const [sablonlar, [esik]] = await Promise.all([
-    al<SablonSatiri[]>(vt.from('sinav_sablonu').select('id, ad, kok, gecerli, yanlis_goturen, sinav_sablonu_ders(ders_id, soru_sayisi, katsayi, bolum, ders(ad, sira))').eq('sinav', o.sinav).eq('yil', o.sinav_yili).eq('yayinda', true).order('ad')),
+    al<SablonSatiri[]>(vt.from('sinav_sablonu').select('id, ad, kok, gecerli, yanlis_goturen, sinav_sablonu_ders(ders_id, soru_sayisi, katsayi, bolum, alanlar, ders(ad, sira))').eq('sinav', o.sinav).eq('yil', o.sinav_yili).eq('yayinda', true).order('ad')),
     al<{ deger: Record<string, number> }[]>(vt.from('ayar').select('deger').eq('anahtar', 'egilim_esigi')),
   ]);
-  const s = sablonlar.find((x) => x.gecerli && x.ad.startsWith('TYT')) ?? sablonlar.find((x) => x.gecerli);
-  if (!s) throw new Error(`${o.sinav_yili} ${o.sinav} için yayında sınav şablonu yok`);
-  const satirlar = [...s.sinav_sablonu_ders].sort((a, b) => a.ders.sira - b.ders.sira);
+  const yks = o.sinav === 'YKS';
+  const alan = !yks || !o.alan || o.alan === 'dil' ? undefined : o.alan;
+  const s = sablonlar.find((x) => x.gecerli && (!yks || x.ad.startsWith(tur)));
+  if (!s) return null;
+  const satirlar = s.sinav_sablonu_ders.filter((d) => !d.alanlar || !alan || d.alanlar.includes(alan)).sort((a, b) => a.ders.sira - b.ders.sira);
   const konular = await al<{ id: string; ad: string; ders_id: string }[]>(
     vt.from('konu').select('id, ad, ders_id').in('ders_id', satirlar.map((d) => d.ders_id)).eq('program', o.program).is('ust_id', null).not('onay_at', 'is', null).order('sinif').order('sira'),
   );
   return {
     id: s.id,
     sinav: o.sinav,
+    tur: yks ? tur : undefined,
+    alan,
     surumler: sablonlar.filter((x) => x.kok === s.kok).map((x) => x.id),
     goturme: s.yanlis_goturen,
     esik: esik.deger[o.sinav],
@@ -146,10 +166,10 @@ export async function sinavlariOku(ogrenciId: string, s: Sablon, veli = false): 
   }));
 }
 
-export async function denemeleriOku(): Promise<DenemelerBilgisi> {
+export async function denemeleriOku(tur?: SinavTuru): Promise<DenemelerBilgisi> {
   const { id } = await kendim();
   const tarih = bugunTarihi();
-  const s = await sablonOku(id);
+  const s = await sablonOku(id, tur);
   const [sinavlar, karne, takvim, islenen] = await Promise.all([
     sinavlariOku(id, s),
     karnem(s),
@@ -157,13 +177,14 @@ export async function denemeleriOku(): Promise<DenemelerBilgisi> {
     al<{ konu_id: string }[]>(vt.from('islenen_konu').select('konu_id').eq('ogrenci_id', id)),
   ]);
   const biten = [...takvim, ...islenen].flatMap((x) => adiyla(s.konuId, x.konu_id) ?? []);
-  return { dersler: s.dersler, goturme: s.goturme, esik: s.esik, veliBekleme: s.veliBekleme, tarih, biten: [...new Set(biten)], sinavlar, ...karne };
+  return { tur: s.tur, alan: s.alan, dersler: s.dersler, goturme: s.goturme, esik: s.esik, veliBekleme: s.veliBekleme, tarih, biten: [...new Set(biten)], sinavlar, ...karne };
 }
 
-async function yaz(is: SinavIsi) {
+async function yaz(is: SinavIsi, tur?: SinavTuru) {
+  const sablonum = async () => sablonOku((await kendim()).id, tur);
   switch (is.tur) {
     case 'kaydet': {
-      const s = await sablonOku((await kendim()).id);
+      const s = await sablonum();
       if (is.karne) return karnemiKaydet(s, is.sinav);
       const { id, yayin, ad, tarih, kapsam, dersler } = is.sinav;
       return al(vt.rpc('deneme_yaz', {
@@ -172,17 +193,17 @@ async function yaz(is: SinavIsi) {
       }));
     }
     case 'konular': {
-      const s = await sablonOku((await kendim()).id);
+      const s = await sablonum();
       const idler = (l: string[], m = s.konuId) => l.flatMap((x) => m.get(x) ?? []);
       return al(vt.rpc('deneme_konulari', { p_deneme: is.id, p_isaret: idler(is.isaret), p_bilinmeyen: idler(is.bilinmeyen, s.dersId), p_oneri: is.oneri && idler(is.oneri), p_secili: is.secili && idler(is.secili) }));
     }
     case 'islendi': {
       const { id } = await kendim();
-      const konu_id = (await sablonOku(id)).konuId.get(is.konu);
+      const konu_id = (await sablonum()).konuId.get(is.konu);
       return al(vt.from('islenen_konu').upsert({ ogrenci_id: id, konu_id }, { ignoreDuplicates: true }));
     }
     case 'itiraz':
-      return al(vt.rpc('itiraz_et', { p_deneme: is.id, p_tur: is.neden === 'sayi' ? 'sayi_yanlis' : 'benim_degil', p_ders: is.ders && (await sablonOku((await kendim()).id)).dersId.get(is.ders) }));
+      return al(vt.rpc('itiraz_et', { p_deneme: is.id, p_tur: is.neden === 'sayi' ? 'sayi_yanlis' : 'benim_degil', p_ders: is.ders && (await sablonum()).dersId.get(is.ders) }));
     case 'bakti':
       return al(vt.rpc('karneye_bak', { p_deneme: is.id }));
     case 'itirazGeri':
@@ -197,9 +218,13 @@ async function yaz(is: SinavIsi) {
 }
 
 export const sinav = {
-  denemeleriOku,
-  async denemeYaz(_hesap, is) {
-    await yaz(is);
-    return denemeleriOku();
+  denemeleriOku: (_hesap, tur) => denemeleriOku(tur),
+  async denemeYaz(_hesap, is, tur) {
+    await yaz(is, tur);
+    return denemeleriOku(tur);
+  },
+  async alanSec(_hesap, alan) {
+    await al(vt.rpc('alanimi_sec', { p_alan: alan }));
+    return denemeleriOku('AYT');
   },
 } satisfies Partial<Servis>;

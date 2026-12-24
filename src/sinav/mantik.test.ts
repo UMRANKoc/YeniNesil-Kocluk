@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { kapsamYazisi, netYaz, toplamNet } from '../ortak/net';
-import type { DenemelerBilgisi, Sinav, SinavIsi } from '../servis';
-import { ornekSinavlar, sinavTemeli, yeniSinav } from '../servis/denemeSinav';
-import { acilisYazisi, adOner, ayniDeneme, birlesecek, denetle, duzeltmeIzi, egilimCumlesi, iyiHaber, karneFarki, konuAcilisi, konuNedeni, konuOner, sinavUygula, tamamla, veliyeAcik, veliyeGiden, velininGorecegi } from './mantik';
+import type { Alan, DenemelerBilgisi, Sinav, SinavIsi } from '../servis';
+import { ornekKarne, ornekSinavlar, sinavTemeli, yeniSinav } from '../servis/denemeSinav';
+import { acilisYazisi, adOner, ayniDeneme, birlesecek, denetle, duzeltmeIzi, egilimCumlesi, iyiHaber, kapsamlari, karneFarki, konuAcilisi, konuNedeni, konuOner, sinavUygula, tamamla, veliyeAcik, veliyeGiden, velininGorecegi } from './mantik';
+import { karneCoz } from './karne';
 
 const PZT = '2026-12-21';
 const temel = (id: string) => sinavTemeli(id, '2026-12-24', ornekSinavlar(id, PZT));
@@ -123,4 +124,21 @@ describe('kayıt', () => {
   });
   it('kaçan yoksa konu sorulmaz', () => expect(al(isle(elif, kaydet({ Din: [0, 0] })), 'n1').secili).toEqual([]));
   it('düzeltme izi yayını da yazar', () => expect(duzeltmeIzi(elif, elif.sinavlar[2], { ...elif.sinavlar[2], yayin: 'B' })).toBe('Yayını Örnek Dershane idi.'));
+});
+
+describe('AYT', () => {
+  const v = (alan: Alan) => sinavTemeli('irmak.y27/ayt', '2026-12-24', ornekSinavlar('irmak.y27/ayt', '2026-12-21'), alan);
+  it('her alan 80 soru çözer, 4 yanlış 1 doğruyu götürür', () => {
+    for (const a of ['sayisal', 'esit_agirlik', 'sozel'] as const) expect(v(a).dersler.reduce((n, d) => n + d.soru, 0)).toBe(80);
+    const b = v('sayisal');
+    expect(netYaz(toplamNet(b, b.sinavlar[1].dersler))).toBe('42,00');
+  });
+  it('bölüm yalnız iki bölümü olan alanda sorulur', () => {
+    expect(kapsamlari(v('sayisal')).map(([k]) => k)).toEqual(['tam', 'tek']);
+    expect(kapsamlari(v('esit_agirlik'))).toHaveLength(4);
+  });
+  it('sayısal öğrencisinin karnesinden yalnız kendi dersleri alınır', () => {
+    const k = karneCoz(v('sayisal'), ornekKarne('irmak.y27/ayt', 'karne.pdf', '2026-12-24'))!.karne;
+    expect(Object.keys(k.dersler)).toEqual(['Matematik', 'Fizik', 'Kimya', 'Biyoloji']);
+  });
 });

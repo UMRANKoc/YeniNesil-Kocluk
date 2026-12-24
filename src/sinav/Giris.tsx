@@ -8,14 +8,14 @@ import { git, yerineGit } from '../ortak/yol';
 import { DENEME, servis, type DenemelerBilgisi, type KarneOkuma, type OkunanKarne, type Sinav } from '../servis';
 import { Bas, Govde, listeye, type P } from './Denemelerim';
 import { dersSorunu, kesit, okunanSayi, toplamTutuyor } from './karne';
-import { adOner, ayniDeneme, birlesecek, denetle, dersi, doluMu, fazlaMi, kacanVar, kapsamDersleri, KAPSAMLAR, karneFarki, sayilari, sirali, tamamla, tarihVeKapsam, type Giris, type Kapsam } from './mantik';
+import { adOner, ayniDeneme, birlesecek, denetle, dersi, doluMu, fazlaMi, kacanVar, kapsamDersleri, kapsamlari, karneFarki, sayilari, sirali, tamamla, tarihVeKapsam, type Giris, type Kapsam } from './mantik';
 import { yeniKimlik, type Taslak } from './useSinavlar';
 
 const EN_BUYUK = 20 * 1024 * 1024;
 
 function yeniTaslak(v: DenemelerBilgisi): Taslak {
   const yayin = sirali(v.sinavlar).at(-1)?.yayin ?? '';
-  return { id: yeniKimlik(), yayin, ad: adOner(v.sinavlar, yayin, 'tam', ''), tarih: v.tarih, kapsam: 'tam', tek: 'Matematik', g: {} };
+  return { id: yeniKimlik(), yayin, ad: adOner(v.sinavlar, yayin, 'tam', ''), tarih: v.tarih, kapsam: 'tam', tek: v.dersler.some((d) => d.ad === 'Matematik') ? 'Matematik' : v.dersler[0].ad, g: {} };
 }
 
 /** Elle giriş her zaman aynı boyda durur, karne herkeste yok. */
@@ -35,7 +35,7 @@ export function KarneYukle({ v, b, oturum }: P & { oturum: Oturum }) {
     if (!dosya) return;
     if (!/\.pdf$/i.test(dosya.name)) return is.uyar('Yalnız PDF yükleyebilirsin. Karnen kâğıttaysa elle gir.');
     if (dosya.size > EN_BUYUK) return is.uyar('Dosya çok büyük. En çok 20 MB olabilir.');
-    void is.calistir(() => servis.karneYukle(oturum, dosya), (y) => {
+    void is.calistir(() => servis.karneYukle(oturum, dosya, b.tur), (y) => {
       b.taslakYaz(null);
       b.al(y);
       yerineGit('denemelerim/oku');
@@ -43,7 +43,7 @@ export function KarneYukle({ v, b, oturum }: P & { oturum: Oturum }) {
   };
   return (
     <Govde>
-      <Bas geri={listeye} geriYazi="Kapat" baslik="Deneme ekle" />
+      <Bas geri={listeye} geriYazi="Kapat" baslik={v.tur ? `${v.tur} denemesi ekle` : 'Deneme ekle'} />
       {(is.uyari || b.cevrimdisi) && <p role="alert" className="uyari">{b.cevrimdisi ? 'Karne okumak için internet gerekiyor. Elle girebilirsin.' : is.uyari?.metin}</p>}
       {!v.karneKapali && <section className="kutu bolum">
         <h2>Karneni yükle</h2>
@@ -73,7 +73,7 @@ const karneTaslagi = (v: DenemelerBilgisi, k: OkunanKarne): Taslak => ({
 /** Karnede yayın, ad ya da tarih yazmıyorsa öğrenciye sorulur. */
 const bilgisiTam = (t: Taslak) => !!t.yayin.trim() && !!t.ad.trim() && !!t.tarih;
 
-export function Okuma({ v, b, oturum }: P & { oturum: Oturum }) {
+export function Okuma({ v, b }: P) {
   const is = useIslem();
   const { okuma } = v;
   const { taslak, taslakYaz } = b;
@@ -86,7 +86,7 @@ export function Okuma({ v, b, oturum }: P & { oturum: Oturum }) {
   }, [okuma, taslak, taslakYaz, v]);
   if (!okuma || okuma.durum === 'okundu') return <Govde><p role="status">Açılıyor…</p></Govde>;
 
-  const vazgec = () => void is.calistir(() => servis.karneSil(oturum), (y) => { b.al(y); yerineGit('denemelerim/ekle'); });
+  const vazgec = () => void is.calistir(b.karneSil, (y) => { b.al(y); yerineGit('denemelerim/ekle'); });
   const uyari = is.uyari && <p role="alert" className="uyari">{is.uyari.metin}</p>;
   if (okuma.durum === 'okunuyor')
     return (
@@ -105,7 +105,7 @@ export function Okuma({ v, b, oturum }: P & { oturum: Oturum }) {
       {uyari}
       <Dugme kapali={is.mesgul} onClick={vazgec}>{okuma.durum === 'okunamadi' ? 'Yeniden dene' : 'Başka dosya seç'}</Dugme>
       {okuma.durum === 'baskasi' && <Dugme bos onClick={() => git('mesajlar')}>Koçuma sor</Dugme>}
-      <Dugme bos onClick={() => { void servis.karneSil(oturum).then(b.al).catch(() => {}); b.taslakYaz(yeniTaslak(v)); yerineGit('denemelerim/giris'); }}>Elle gir</Dugme>
+      <Dugme bos onClick={() => { void b.karneSil().then(b.al).catch(() => {}); b.taslakYaz(yeniTaslak(v)); yerineGit('denemelerim/giris'); }}>Elle gir</Dugme>
     </Govde>
   );
 }
@@ -156,7 +156,7 @@ export function Hangisi({ v, b, t }: P & { t: Taslak }) {
       <label className="yazi">Tarih<input type="date" max={v.tarih} value={t.tarih} onChange={(e) => yaz({ tarih: e.target.value })} /></label>
       {!t.duzelt && !t.karne && (
         <>
-          <Cipler ad="Hangi bölümü çözdün?" liste={Object.entries(KAPSAMLAR)} secili={t.kapsam} sec={(k) => yaz({ kapsam: k as Kapsam })} />
+          <Cipler ad="Hangi bölümü çözdün?" liste={kapsamlari(v)} secili={t.kapsam} sec={(k) => yaz({ kapsam: k as Kapsam })} />
           {t.kapsam === 'tek' && <Cipler ad="Ders" liste={v.dersler.map((d) => [d.ad, d.ad])} secili={t.tek} sec={(tek) => yaz({ tek })} />}
         </>
       )}

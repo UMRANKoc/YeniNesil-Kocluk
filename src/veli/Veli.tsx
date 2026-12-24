@@ -66,7 +66,7 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
           {bekleyen && (
             <section className="bekleyen">
               <p className="soluk">Yalnız sen ve koçun görüyorsunuz</p>
-              <strong>{kisaTarih(bekleyen.sinav.tarih)} denemen: {netYaz(toplamNet(v.sinav, bekleyen.sinav.dersler))} net</strong>
+              <strong>{kisaTarih(bekleyen.sinav.tarih)} {bekleyen.tur} denemen: {netYaz(toplamNet(bekleyenin(v), bekleyen.sinav.dersler))} net</strong>
               <p>{sayimYazisi(v, bekleyen.sinav.dersler)} {buyut(anYazisi(bekleyen.acilis, v.tarih))} velinde açılacak.</p>
               <Dugme bos onClick={() => (b.cevrimdisi ? bildir('Paylaşmak için internet gerekiyor.') : setAcik({ tur: 'paylas' }))}>Şimdi paylaş</Dugme>
             </section>
@@ -163,7 +163,7 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
       )}
       {acik?.tur === 'paylas' && bekleyen && (
         <Pencere baslik="Velin bu denemeyi şimdi görecek." kapat={kapat}>
-          <p>{kisaTarih(bekleyen.sinav.tarih)} denemen, {netYaz(toplamNet(v.sinav, bekleyen.sinav.dersler))} net. Paylaşınca geri alınamaz.</p>
+          <p>{kisaTarih(bekleyen.sinav.tarih)} {bekleyen.tur} denemen, {netYaz(toplamNet(bekleyenin(v), bekleyen.sinav.dersler))} net. Paylaşınca geri alınamaz.</p>
           {islem.uyari && <p role="alert" className="uyari">{islem.uyari.metin}</p>}
           <Dugme kapali={islem.mesgul} onClick={paylas}>{islem.mesgul ? 'Paylaşılıyor…' : 'Paylaş'}</Dugme>
           <Dugme bos onClick={kapat}>Vazgeç</Dugme>
@@ -176,8 +176,11 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
 
 const buyut = (s: string) => s[0].toLocaleUpperCase('tr') + s.slice(1);
 
+/** Bekleyen denemenin sınavı: YKS'de TYT ya da AYT. */
+const bekleyenin = (v: VeliBilgisi) => (v.bekleyen?.tur === 'AYT' && v.ayt ? v.ayt : v.sinav);
+
 function sayimYazisi(v: VeliBilgisi, dersler: VeliBilgisi['sinav']['sinavlar'][number]['dersler']) {
-  const s = sayimlar(v.sinav, dersler);
+  const s = sayimlar(bekleyenin(v), dersler);
   return `${s.dogru} doğru, ${s.yanlis} yanlış, ${s.bos} boş.`;
 }
 
@@ -212,7 +215,7 @@ function Ozet({ v, denemeAc, planAc }: { v: VeliBilgisi; denemeAc: () => void; p
 
       <Kart baslik={koc.baslik}><p>{koc.metin}</p>{koc.alt && <p className="soluk">{koc.alt}</p>}</Kart>
       <Kart sakin baslik="Evde"><p>Bir kez sorun: “Bu hafta sana nasıl kolaylık sağlayayım?” Sonra dinleyin.</p></Kart>
-      <Kart baslik="Denemeler"><p>{egilimYazisi(v.sinav).metin}</p><Dugme bos onClick={denemeAc}>Denemeleri aç</Dugme></Kart>
+      <Kart baslik="Denemeler">{v.ayt ? <><p><strong>TYT:</strong> {egilimYazisi(v.sinav).metin}</p><p><strong>AYT:</strong> {egilimYazisi(v.ayt).metin}</p></> : <p>{egilimYazisi(v.sinav).metin}</p>}<Dugme bos onClick={denemeAc}>Denemeleri aç</Dugme></Kart>
 
       <Kart baslik={`${haftaYazisi(suren.hafta)} sürüyor`}>
         {suren.plan ? (

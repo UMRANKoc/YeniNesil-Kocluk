@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { dersNeti, netYaz, toplamNet } from '../ortak/net';
 import { OgrenciMenusu } from '../ortak/OgrenciMenusu';
-import type { Oturum } from '../ortak/oturum';
+import { oturumDeposu, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, useBildirim, useIslem } from '../ortak/parcalar';
 import { Pencere } from '../ortak/Pencere';
 import { gunFarki, kisaTarih, uzunTarih } from '../ortak/tarih';
 import { git, yerineGit } from '../ortak/yol';
-import { servis, type DenemelerBilgisi, type Sinav, type SinavIsi } from '../servis';
+import { servis, type Alan, type DenemelerBilgisi, type Sinav, type SinavIsi, type SinavTuru } from '../servis';
 import { VeliSinavi } from '../veli/Denemeler';
 import { egilimYazisi } from '../veli/mantik';
 import { Hangisi, KarneYukle, Okuma, Sayilar } from './Giris';
@@ -38,9 +38,38 @@ export const Govde = ({ alt, children, sira }: { alt?: ReactNode; children: Reac
   return <><main ref={ana}>{children}</main>{alt && <footer className="dip">{alt}</footer>}</>;
 };
 
-/** Öğrencinin denemeleri. sayfa: adım ya da denemenin kimliği. */
-export function Denemelerim({ oturum, sayfa, alt }: { oturum: Oturum; sayfa?: string; alt?: string }) {
-  const b = useSinavlar(oturum);
+interface SayfaProps { oturum: Oturum; sayfa?: string; alt?: string }
+
+/** Öğrencinin denemeleri. sayfa: adım ya da denemenin kimliği. YKS'de son açılan sınav hatırlanır. */
+export function Denemelerim(p: SayfaProps) {
+  const depo = oturumDeposu(p.oturum);
+  const [tur, setTur] = useState<SinavTuru>(() => depo.oku('sinav-turu') ?? 'TYT');
+  const sec = (t: SinavTuru) => {
+    depo.yaz('sinav-turu', t);
+    setTur(t);
+  };
+  return <Sinavlari key={tur} {...p} tur={tur} sec={sec} />;
+}
+
+const ALANLAR: Record<Alan, string> = { sayisal: 'Sayısal', esit_agirlik: 'Eşit ağırlık', sozel: 'Sözel' };
+
+/** Dersler alana göre geldiği için AYT'ye girmeden bir kez sorulur. */
+function AlanSec({ b, oturum }: Pick<P, 'b'> & { oturum: Oturum }) {
+  const is = useIslem();
+  return (
+    <section className="kutu bolum">
+      <h2>AYT’de alanın hangisi?</h2>
+      <p>Derslerini buna göre getireceğiz. İlk AYT denemeni girene kadar değiştirebilirsin.</p>
+      {(is.uyari || b.cevrimdisi) && <p role="alert" className="uyari">{b.cevrimdisi ? 'Bunun için internet gerekiyor.' : is.uyari?.metin}</p>}
+      {(Object.keys(ALANLAR) as Alan[]).map((a) => <Dugme key={a} bos kapali={is.mesgul || b.cevrimdisi} onClick={() => void is.calistir(() => servis.alanSec(oturum, a), b.al)}>{ALANLAR[a]}</Dugme>)}
+      <p className="soluk">Dil öğrencisiysen şimdilik yalnız TYT denemelerini girebilirsin.</p>
+    </section>
+  );
+}
+
+function Sinavlari({ oturum, sayfa, alt, tur, sec }: SayfaProps & { tur: SinavTuru; sec: (t: SinavTuru) => void }) {
+  const b = useSinavlar(oturum, tur);
+  const [alanDegis, setAlanDegis] = useState(false);
   const [bildirim, bildir] = useBildirim();
   const [acik, setAcik] = useState<Acik | null>(null);
   const { veri: v, cevrimdisi, taslak, taslakYaz } = b;
@@ -55,11 +84,12 @@ export function Denemelerim({ oturum, sayfa, alt }: { oturum: Oturum; sayfa?: st
     if (gecti && taslak?.duzelt && sayfa !== 'giris' && sayfa !== 'sayilar') taslakYaz(taslak.saklanan ?? null);
   }, [sayfa, taslak, taslakYaz]);
 
-  const p = v && { v, b, bildir };
+  const alanYok = v?.tur === 'AYT' && !v.alan;
+  const p = v && !alanYok && { v, b, bildir };
   const adim = (() => {
     if (!p) return null;
     if (sayfa === 'ekle') return <KarneYukle {...p} oturum={oturum} />;
-    if (sayfa === 'oku') return <Okuma {...p} oturum={oturum} />;
+    if (sayfa === 'oku') return <Okuma {...p} />;
     if (sayfa === 'giris' && taslak) return <Hangisi {...p} t={taslak} />;
     if (sayfa === 'sayilar' && taslak) return <Sayilar {...p} t={taslak} />;
     if (x && alt === 'konular' && !x.itiraz) return <Konular key={x.id} {...p} x={x} />;
@@ -74,6 +104,18 @@ export function Denemelerim({ oturum, sayfa, alt }: { oturum: Oturum; sayfa?: st
         <Govde sira={sayfa}>
           {cevrimdisi && v && <p className="uyari">İnternet yok. Yazdıkların telefonunda duruyor, bağlanınca göndeririz.</p>}
           {p && x ? <Ayrinti {...p} x={x} ac={setAcik} /> : <Bas baslik="Denemelerim" />}
+          {v?.tur && !x && (
+            <div role="group" aria-label="Sınavı seç" className="cocuklar">
+              {(['TYT', 'AYT'] as const).map((t) => <button type="button" key={t} aria-pressed={t === tur} onClick={() => sec(t)}>{t}</button>)}
+            </div>
+          )}
+          {v?.otekiKarne && !x && (
+            <section className="kutu yarim">
+              <strong>{tur === 'TYT' ? 'AYT' : 'TYT'} karnen bakmanı bekliyor.</strong>
+              <Dugme onClick={() => sec(tur === 'TYT' ? 'AYT' : 'TYT')}>Aç</Dugme>
+            </section>
+          )}
+          {(alanYok || (alanDegis && v?.tur === 'AYT' && !v.sinavlar.length)) && <AlanSec b={{ ...b, al: (y) => { b.al(y); setAlanDegis(false); } }} oturum={oturum} />}
           {!v && !b.hata && (
             <>
               <p role="status" className="satir"><strong>Denemelerin geliyor…</strong></p>
@@ -89,7 +131,8 @@ export function Denemelerim({ oturum, sayfa, alt }: { oturum: Oturum; sayfa?: st
               <Dugme onClick={b.yenile}>Yeniden dene</Dugme>
             </section>
           )}
-          {p && !x && <Liste {...p} ac={setAcik} />}
+          {p && !x && !alanDegis && <Liste {...p} ac={setAcik} />}
+          {p && !x && v?.tur === 'AYT' && !v.sinavlar.length && !alanDegis && <p className="soluk">Alanın {ALANLAR[v.alan!].toLocaleLowerCase('tr')}. <Bag className="kucuk" onClick={() => setAlanDegis(true)}>Değiştir</Bag></p>}
         </Govde>
       )}
       {!adim && <OgrenciMenusu bolum="Denemelerim" />}
@@ -106,7 +149,7 @@ function useCevrimici({ b, bildir }: Pick<P, 'b' | 'bildir'>, oturum: Oturum) {
     if (b.cevrimdisi) return bildir('Bunun için internet gerekiyor. Bağlanınca yeniden dene.');
     void islem.calistir(async () => {
       if (b.bekleyen) await b.yenile();
-      return servis.denemeYaz(oturum, is);
+      return servis.denemeYaz(oturum, is, b.tur);
     }, (v) => {
       b.al(v);
       sonra();
