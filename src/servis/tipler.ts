@@ -55,6 +55,8 @@ export interface Gorev {
   /** Önce bitmesi gereken videonun id'si. */
   bagli?: string;
   devir?: boolean;
+  /** Kitaptaki hangi test. İşaretlenince kitaba da işlenir. */
+  test?: { konu: string; no: number };
 }
 
 export interface Isaret {
@@ -274,6 +276,8 @@ export interface KonuBilgisi {
   kitap: string;
   siradakiTest: number;
   soru: number;
+  /** Kitaptaki son test. Bundan ötesi önerilmez. */
+  sonTest?: number;
   siradakiVideo?: number;
   /** Paragraf gibi, ders notu olmayan konu. */
   notsuz?: boolean;
@@ -495,6 +499,206 @@ export interface VeliBilgisi {
   bekleyen?: { sinav: SinavSonucu; acilis: string };
 }
 
+/** once: öğrenci siteden önce çözmüş ya da sonucunu hatırlamıyor, sonuçsuz sayılır. atlandi: aynı konuda sonraki test yapıldı. */
+export type TestDurumu = 'bos' | 'once' | 'cozuldu' | 'bekliyor' | 'yarim' | 'atlandi';
+export type AtlamaNedeni = 'Konuyu görmedik' | 'Takıldım' | 'Sonra çözeceğim';
+
+/** Boş sayısı yazılmaz, konunun soru sayısından bulunur. */
+export interface KitapTesti {
+  no: number;
+  /** Koçun planında. */
+  plan: boolean;
+  durum: TestDurumu;
+  dogru?: number;
+  yanlis?: number;
+  tarih?: string;
+  /** Yarım testte kalan soru. */
+  kalan?: number;
+  neden?: AtlamaNedeni;
+  /** Koçun baktığı gün. Bakılan sonucu öğrenci değiştiremez. */
+  bakildi?: string;
+  /** Programda yoktu, kendi çözdü. */
+  kendi?: boolean;
+  /** Siteye yazarken sonucunu hatırlamadı. "Önceden çözdüklerim" bunu değiştirmez. */
+  beyan?: boolean;
+  /** "Bunu çözmedim" dedi, önceden çözülenlere katılmaz. */
+  cozmedi?: boolean;
+  /** Koç sıraya aldı. */
+  sirada?: boolean;
+  /** Başka kitap ana olunca plandan çıktı, geri dönünce plana girer. */
+  eskiPlan?: boolean;
+  /** Koçun sonucu hatırlattığı gün. */
+  hatirlatildi?: string;
+}
+
+export interface KitapKonusu {
+  ad: string;
+  soru: number;
+  /** Sırası gelmedi. */
+  gelmedi?: boolean;
+  testler: KitapTesti[];
+}
+
+export interface OgrenciKitabi {
+  id: string;
+  ad: string;
+  ders: string;
+  /** Yalnız ana kitap plana sayılır. Konu başına tek ana kitap olur. */
+  tur: 'ana' | 'yedek' | 'ara' | 'bitti';
+  /** Öğrenci ekledi, koç daha bakmadı. */
+  yeni?: boolean;
+  /** Ana kitap yapılırken bütün testleri plana girdi. */
+  oto?: boolean;
+  konular: KitapKonusu[];
+}
+
+export interface YazilanTest {
+  konu: string;
+  no: number;
+  soru: number;
+  dogru: number;
+  yanlis: number;
+}
+
+/** Kütüphanede olmayan, koçun onaylayacağı kitap. */
+export interface OnayKitabi {
+  ad: string;
+  testler: YazilanTest[];
+  /** Koç eklemedi, öğrenciyle konuşacak. */
+  konusacak?: boolean;
+}
+
+/** Kütüphanedeki kitap. Yalnız test adı, konu ve soru sayısı; sayfa ya da soru tutulmaz. */
+export interface RafKitabi {
+  id: string;
+  ad: string;
+  ders: string;
+  yayin: string;
+  yil: string;
+  sinif: string;
+  program: '2018' | 'maarif';
+  konular: { ad: string; sayi: number; soru: number }[];
+  /** Konusu belli olmayan testler. Ödev verilemez. */
+  belirsiz: BelirsizTest[];
+}
+
+export interface BelirsizTest {
+  ad: string;
+  soru: number;
+  secenekler: string[];
+}
+
+export interface KitaplarBilgisi {
+  tarih: string;
+  kitaplar: OgrenciKitabi[];
+  onay: OnayKitabi[];
+  /** Nerede kaldığını hatırlamadığı konular. Koç görüşmede sorar. */
+  sor: string[];
+  /** Bugünün programındaki ana kitap testleri. */
+  program: { konu: string; no: number }[];
+  /** Öğrencinin sınıfına uyan kitaplar. */
+  raf: RafKitabi[];
+}
+
+export type TestSonucu =
+  | { durum: 'cozuldu'; dogru: number; yanlis: number }
+  | { durum: 'bekliyor' | 'hatirlamiyor' | 'cozmedi' }
+  | { durum: 'neden'; neden: AtlamaNedeni };
+
+/** Öğrencinin kitaplığındaki tek iş. İki kez gönderilirse sonuç değişmez. */
+export type KitapIsi =
+  | { tur: 'test'; kitap: string; konu: string; no: number; sonuc: TestSonucu; tarih: string }
+  | { tur: 'once'; kitap: string; konu: string; n: number }
+  | { tur: 'hatirlamiyor'; konu: string }
+  | { tur: 'ekle'; ad: string }
+  /** eski: düzeltilen kaydın konusu ve numarası. */
+  | { tur: 'yaz'; ad: string; test: YazilanTest; eski?: { konu: string; no: number } }
+  | { tur: 'yazSil'; ad: string; konu: string; no: number }
+  /** Geri alma: konunun testleri önceki hâline döner. Koçun baktığı test değişmez. */
+  | { tur: 'geri'; kitap: string; konu: KitapKonusu };
+
+/** Panelden değişen sayılar. */
+export interface KitapAyari {
+  sinav: string;
+  /** Sınavdan önce tekrara kalan hafta. */
+  tekrarHafta: number;
+  /** Son hız kaç haftadan hesaplanır. */
+  kayitHafta: number;
+  farkGun: number;
+  farkTest: number;
+  farkSoru: number;
+  farkTestUst: number;
+  farkDeneme: number;
+  farkDenemeSoru: number;
+  farkDenemeAlt: number;
+  /** Azaltınca konuda en az kalan test. */
+  enAzPlan: number;
+  /** Görüşme başına önerilen kontrol. */
+  kontrol: number;
+  /** Bekleyen sonuç kaç günde koça düşer. */
+  bekleme: number;
+}
+
+export interface KocKitapOgrencisi {
+  id: string;
+  ad: string;
+  sinif: string;
+  dershaneli?: boolean;
+  kitaplar: OgrenciKitabi[];
+  onay: OnayKitabi[];
+  sor: string[];
+  /** Son denemede eksik çıkan konular. */
+  eksik: string[];
+  /** Son denemelerde konudan kaç doğru, kaç soru. */
+  denemeler: Record<string, [dogru: number, soru: number][]>;
+  /** Kapatılan "testte iyi, denemede zor" uyarıları. Yeni denemede yeniden çıkar. */
+  kapananFark: string[];
+  /** İlk kayıttan bu yana 4 hafta geçmediyse hız tahmini yazılmaz. */
+  ilkKayit: string;
+  /** Elindeki kitap eski programa göre. Koç uyan konuları seçer. */
+  eskiKitap?: { ad: string; ders: string; yil: string; sinav: string; konular: { ad: string; sayi: number; soru: number; uyum: 'ayni' | 'kismen' | 'kalkti' }[] };
+}
+
+export interface KocKitapVerisi {
+  /** Alındığı an (ISO). */
+  alindi: string;
+  tarih: string;
+  ayar: KitapAyari;
+  ogrenciler: KocKitapOgrencisi[];
+  /** Bütün öğrencilerin sayısı. */
+  toplam: number;
+  raf: RafKitabi[];
+  /** Ders başına seçilebilecek konular. */
+  konular: Record<string, string[]>;
+}
+
+export type YeniRafKitabi = Omit<RafKitabi, 'id'>;
+
+/** Koçun kitaplarda verdiği tek karar. */
+export type KocKitapIsi =
+  | { tur: 'test'; kisi: string; kitap: string; konu: string; no: number; ne: 'kontrol' | 'kontrolGeri' | 'sirada' | 'cikar' | 'plan' | 'hatirlat' }
+  | { tur: 'kitapTuru'; kisi: string; kitap: string; yeni: 'ana' | 'yedek' | 'ara' }
+  | { tur: 'yedekKalsin'; kisi: string; kitap: string }
+  /** sayilar: "kitap|konu" başına çıkarılacak test. */
+  | { tur: 'azalt'; kisi: string; sayilar: Record<string, number> }
+  | { tur: 'farkKapat'; kisi: string; konu: string }
+  | { tur: 'kaldigi'; kisi: string; konu: string; n: number }
+  /** raf: aynı kitap. Yoksa eklenmez, koç öğrenciyle konuşur. */
+  | { tur: 'onay'; kisi: string; ad: string; raf?: string }
+  | { tur: 'rafaEkle'; kitap: YeniRafKitabi; onay?: { kisi: string; ad: string } }
+  | { tur: 'konusuBelli'; raf: string; secilen: { ad: string; konu: string }[] }
+  | { tur: 'eskiKitap'; kisi: string; konular: string[] };
+
+/** Excel dosyasından okunan testler. Sayfa ve soru metni alınmaz. */
+export interface ExcelOnizleme {
+  konular: RafKitabi['konular'];
+  belirsiz: BelirsizTest[];
+  /** Dosyada birden çok geçen test sayısı. Bir kez alındı. */
+  tekrar: number;
+  /** Soru sayısı sıra dışı olduğu için alınmayanlar. */
+  siraDisi: { ad: string; soru: number }[];
+}
+
 /** Sunucuya ulaşılamadı. Yazılanlar silinmeden yeniden denenir. */
 export class UlasilamadiHatasi extends Error {
   constructor(readonly neden: 'internet' | 'sunucu') {
@@ -553,6 +757,17 @@ export interface Servis {
   kampSil(hesap: Hesap, id: string): Promise<KampVerisi>;
   /** mesaj: takıldığı yer sorulurken öğrenciye gider. */
   kampYaz(hesap: Hesap, kamp: Kamp, mesaj?: string): Promise<KampVerisi>;
+
+  kitaplarOku(hesap: Hesap): Promise<KitaplarBilgisi>;
+  /** Programdaki test çözülünce o günkü görev de tamamlanır. */
+  kitapYaz(hesap: Hesap, is: KitapIsi): Promise<KitaplarBilgisi>;
+  kocKitaplari(hesap: Hesap): Promise<KocKitapVerisi>;
+  /** geri: kitapGeriAl'a verilir. */
+  kocKitapYaz(hesap: Hesap, is: KocKitapIsi): Promise<{ veri: KocKitapVerisi; geri: string }>;
+  /** Yalnız son iş geri alınır. */
+  kitapGeriAl(hesap: Hesap, geri: string): Promise<KocKitapVerisi>;
+  /** null: dosya okunamadı. */
+  excelOku(hesap: Hesap, dosya: File, ders: string): Promise<ExcelOnizleme | null>;
 
   /** Parmak izi veya telefon şifresiyle, ekran başındakinin koç olduğunu doğrular. */
   yenidenDogrula(hesap: Hesap): Promise<boolean>;

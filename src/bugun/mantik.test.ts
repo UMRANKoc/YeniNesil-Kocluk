@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HESAPLAR } from '../servis/denemeVerisi';
-import { dogruSayisi, durumYazisi, gunSonu, gunuOzetle } from './mantik';
+import { sonucHesapla } from '../ortak/Sonuc';
+import { durumYazisi, gunSonu, gunuOzetle } from './mantik';
 
 const elif = HESAPLAR['elif.n27'].program!;
 const kerem = HESAPLAR['kerem.a27'].program!;
@@ -48,10 +49,10 @@ describe('gün sonu', () => {
 
 describe('sonuç girişi', () => {
   it('doğruyu hesaplar, testi aşan sayıyı kabul etmez', () => {
-    expect(dogruSayisi(12, '2', '1')).toBe(9);
-    expect(dogruSayisi(12, '0', '0')).toBe(12);
-    expect(dogruSayisi(12, '10', '3')).toBeNull();
-    expect(dogruSayisi(12, '', '1')).toBeNull();
+    expect(sonucHesapla(12, { dogru: '9', yanlis: '2' }).sonuc).toEqual({ dogru: 9, yanlis: 2, bos: 1 });
+    expect(sonucHesapla(12, { dogru: '12', yanlis: '0' }).sonuc?.bos).toBe(0);
+    expect(sonucHesapla(12, { dogru: '10', yanlis: '3' }).hata).toContain('12 soruyu geçiyor');
+    expect(sonucHesapla(12, { dogru: '', yanlis: '1' }).hata).toContain('Doğru sayısını yaz');
   });
 });
 

@@ -54,13 +54,6 @@ export function gunSonu(ozet: ReturnType<typeof gunuOzetle>, program: Program, g
   };
 }
 
-/** Yanlış ve boş sayısından doğruyu bulur. Sayılar testi aşarsa null. */
-export function dogruSayisi(soru: number, yanlis: string, bos: string) {
-  if (!yanlis || !bos) return null;
-  const dogru = soru - Number(yanlis) - Number(bos);
-  return Number.isInteger(dogru) && dogru >= 0 ? dogru : null;
-}
-
 /** Listede görevin altında yazan durum. Dil suçlamaz. */
 export function durumYazisi(g: Gorev, i: Isaret, gonderilmedi: boolean) {
   const metin = (() => {

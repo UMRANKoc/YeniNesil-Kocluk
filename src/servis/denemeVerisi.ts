@@ -21,7 +21,7 @@ export const HESAPLAR: Record<string, DenemeHesabi> = {
       dershane: true,
       yoklama: false,
       gorevler: [
-        { id: 'm', tur: 'test', soru: 12, ders: 'Matematik', gorev: 'Kareköklü İfadeler, 12 soru', kisa: '12 soru', kaynak: 'Matematik soru bankası, test 4, sayfa 52', sure: 25, neden: 'Bugünkü dersin tekrarı' },
+        { id: 'm', tur: 'test', soru: 12, ders: 'Matematik', gorev: 'Kareköklü İfadeler, 12 soru', kisa: '12 soru', kaynak: 'Matematik soru bankası, test 4, sayfa 52', sure: 25, neden: 'Bugünkü dersin tekrarı', test: { konu: 'Kareköklü İfadeler', no: 4 } },
         { id: 'f', tur: 'not', ders: 'Fen', gorev: 'Ders notunu gözden geçir', kisa: 'ders notu', kaynak: 'Bugünkü ders defterin', sure: 10, neden: 'Bugünkü dersin tekrarı' },
       ],
     },
@@ -37,8 +37,8 @@ export const HESAPLAR: Record<string, DenemeHesabi> = {
       yoklama: true,
       gorevler: [
         { id: 'v', tur: 'video', ders: 'Matematik', gorev: 'Kareköklü İfadeler videosunu izle', kisa: 'konu videosu', kaynak: 'Video 17 dakika, kalanı not alman için', sure: 25, neden: 'Takvimde sıradaki konu' },
-        { id: 'm', tur: 'test', soru: 12, bagli: 'v', ders: 'Matematik', gorev: 'Kareköklü İfadeler, 12 soru', kisa: '12 soru', kaynak: 'Matematik soru bankası, test 4, sayfa 52', sure: 25, neden: 'İzlediğin videonun testi' },
-        { id: 't', tur: 'test', soru: 10, devir: true, ders: 'Türkçe', gorev: '10 paragraf sorusu', kisa: '10 paragraf', kaynak: 'Paragraf kitabı, test 7, sayfa 31', sure: 20, neden: 'Son denemede eksik çıktı' },
+        { id: 'm', tur: 'test', soru: 12, bagli: 'v', ders: 'Matematik', gorev: 'Kareköklü İfadeler, 12 soru', kisa: '12 soru', kaynak: 'Matematik soru bankası, test 2, sayfa 48', sure: 25, neden: 'İzlediğin videonun testi', test: { konu: 'Kareköklü İfadeler', no: 2 } },
+        { id: 't', tur: 'test', soru: 10, devir: true, ders: 'Türkçe', gorev: '10 paragraf sorusu', kisa: '10 paragraf', kaynak: 'Paragraf kitabı, test 3, sayfa 15', sure: 20, neden: 'Son denemede eksik çıktı', test: { konu: 'Paragraf', no: 3 } },
       ],
     },
   },
