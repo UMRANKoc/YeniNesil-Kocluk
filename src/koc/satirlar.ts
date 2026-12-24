@@ -1,8 +1,9 @@
 import { sayiIyelik } from '../ortak/metin';
 import { gunEkle, haftaninGunu, sonrakiGunAdi, uzunTarih } from '../ortak/tarih';
 import { kocaDusen } from '../hafta/mantik';
+import { durum } from '../kamp/mantik';
 import { anYazisi, aramaYazisi, bekleyenler, buyukBas, kalanYazisi, saatYazisi, sonAn } from '../mesaj/mantik';
-import type { GunHali, KocIsareti, KocSatiri, MesajAyari, Secenek, Yazisma } from '../servis/tipler';
+import type { GunHali, KampVerisi, KocIsareti, KocSatiri, MesajAyari, Secenek, Yazisma } from '../servis/tipler';
 
 // "Bugün kime bakmalıyım" satırları: hangi kayıt hangi işi doğurur. Veritabanı yalnız kayıtları verir.
 
@@ -14,6 +15,13 @@ export const HAFTA_ISI = {
   ] }),
   calisamaz: (ad: string) => ({ neden: 'Çok günde “Çalışamam” dedi', baslik: `${ad} bu hafta çok az çalışabiliyor`, bilgi: 'Görüşmede sor, neden olduğunu yazılı isteme.', kararlar: [{ ad: 'Tamam', alt: 'Görüşmede soracağım.', sonuc: 'Görüşmede soracaksın' }] }),
 };
+
+/** En geç tarihini de aşan kamp: koç yeni tarihi onaylayınca satır kalkar. */
+export const kampSatirlari = (v: KampVerisi): KocSatiri[] =>
+  v.kamplar.filter((k) => !k.yeni).flatMap((k): KocSatiri[] => {
+    const { ogrenci: o, asti, kayma } = durum(v, k);
+    return asti ? [{ id: 'kamp-' + k.id, ogrenciId: o.id, ad: o.ad, sinif: o.sinif, grup: 'sira', neden: `Kampı ${kayma} gün kaydı, yeni tarihi onayını bekliyor: ${k.ad}`, sure: 'Bugün', gun: 0, is: { tur: 'kamp', kamp: k.id } }] : [];
+  });
 
 /** Mesaj kutusundan düşenler: konuşma isteği ve 3 saatten az kalan söz. gorusulen: bugün görüşüldü denen yazışmalar. */
 export function mesajSatirlari(ayar: MesajAyari, yazismalar: Yazisma[], simdi: number, gorusulen: (id: string) => boolean = () => false): KocSatiri[] {
@@ -87,7 +95,7 @@ export function isGunuFarki(once: string, sonra: string, tatiller: string[] = []
 
 type Taslak = KocSatiri & { onem: number; kayitlar?: string[] };
 
-export function kocSatirlari(k: KocKaynagi, gelen: KocSatiri[], yazismalar: Yazisma[], bugun: string, simdi: number) {
+export function kocSatirlari(k: KocKaynagi, gelen: KocSatiri[], yazismalar: Yazisma[], bugun: string, simdi: number, kamplar: KocSatiri[] = []) {
   const beklenen = (once: string) => {
     const gun = isGunuFarki(once, bugun, k.tatiller);
     return { gun, sure: once === bugun ? 'Bugün' : gun <= 1 ? 'Dünden beri' : `${gun} iş günüdür` };
@@ -196,6 +204,8 @@ export function kocSatirlari(k: KocKaynagi, gelen: KocSatiri[], yazismalar: Yazi
 
   // Önceki günlerin kararları
   const eskiler = (id: string) => k.kayitlar.filter((x) => x.satir === id && x.gun < bugun);
+  l.push(...kamplar.map((s) => ({ ...s, onem: 2 })));
+
   const sirada = l.flatMap((s): Taslak[] => {
     const eski = eskiler(s.id);
     if (KARARLA.test(s.id) && eski.some((x) => KAPATAN.has(x.isaret.is))) return [];

@@ -13,7 +13,7 @@ import { IsPenceresi, IzinPenceresi, NotPenceresi, YoklamaPenceresi } from './Pe
 
 const KAYNAK: Kaynak<KocVerisi, KocIsareti> = { getir: servis.kocVerisi, gonder: servis.kocIsaretGonder };
 
-const DUGME = { ara: 'Ara', yanit: 'Yanıtla', plan: 'Kalanı planla', incele: 'Birlikte incele', onay: 'Bu öğrencim mi?', ilkHafta: 'Aç', hafta: 'Bak', karne: 'Karneye bak', baglanti: 'Bak' };
+const DUGME = { ara: 'Ara', yanit: 'Yanıtla', plan: 'Kalanı planla', incele: 'Birlikte incele', onay: 'Bu öğrencim mi?', ilkHafta: 'Aç', hafta: 'Bak', karne: 'Karneye bak', kamp: 'Tarihe bak', baglanti: 'Bak' };
 const dugmeAdi = ({ satir, durum }: Is) => (durum.bekliyor ? 'Düzenle' : satir.is.tur === 'soru' ? satir.is.dugme : DUGME[satir.is.tur]);
 
 type Acik = { tur: 'is'; satir: KocSatiri } | { tur: 'not'; id: string } | { tur: 'yoklama' } | { tur: 'izin' };
@@ -146,6 +146,7 @@ export function Koc({ oturum }: { oturum: Oturum }) {
         bildir('');
         if (a.tur === 'is' && a.satir.is.tur === 'ilkHafta') git('program/' + a.satir.ogrenciId);
         else if (a.tur === 'is' && a.satir.is.tur === 'karne') git('karneler');
+        else if (a.tur === 'is' && a.satir.is.tur === 'kamp') git('kamplar/' + a.satir.is.kamp);
         else if (a.tur === 'is' && a.satir.is.tur === 'yanit') git('mesajlar/' + a.satir.is.yazisma);
         else setAcik(a);
       }} izniKaldir={() => {

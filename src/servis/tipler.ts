@@ -181,6 +181,8 @@ export interface KocSatiri {
     | { tur: 'hafta'; baslik: string; bilgi: string; kararlar: Secenek[] }
     /** Denemeler sayfasında yapılır. */
     | { tur: 'karne' }
+    /** Kamplar sayfasında yapılır. */
+    | { tur: 'kamp'; kamp: string }
     /** Veli ya da öğrenci yeni giriş bağlantısı istedi. yenilendi: başka yolla yeniledi, bağlantı gerekmiyor. */
     | { tur: 'baglanti'; hesapId: string; ogrenci?: true; hitap: string; saat: string; yenilendi?: string; gecmis: string[] };
 }
