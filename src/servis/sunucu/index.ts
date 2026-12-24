@@ -1,13 +1,15 @@
 import type { Servis } from '../tipler';
+import { bugun } from './bugun';
 import { giris } from './giris';
+import { hafta } from './hafta';
+import { program } from './program';
 
-const bagli = { ...giris } satisfies Partial<Servis>;
+const bagli = { ...giris, ...bugun, ...hafta, ...program } satisfies Partial<Servis>;
 
 /** Daha veritabanına bağlanmayan işler. Biri bağlanınca buradan silinir, unutulursa derleme durur. */
 const BAGLANMAYAN: Record<Exclude<keyof Servis, keyof typeof bagli>, true> = {
-  bugunuGetir: true, isaretGonder: true, kocVerisi: true, kocIsaretGonder: true, veliOku: true, denemePaylas: true,
+  kocVerisi: true, kocIsaretGonder: true, veliOku: true, denemePaylas: true,
   denemeleriOku: true, denemeYaz: true, karneYukle: true, karneSil: true, kocKarneleri: true, karneleriYukle: true, kocKarneYaz: true,
-  haftamOku: true, haftamYaz: true, ilkHaftaKarari: true, programListesi: true, programOku: true, programKaydet: true, programGonder: true, programGeriCek: true,
   kampVerisi: true, videolariGetir: true, kampKur: true, kampSil: true, kampYaz: true,
   kitaplarOku: true, kitapYaz: true, kocKitaplari: true, kocKitapYaz: true, kitapGeriAl: true, excelOku: true,
   randevulariOku: true, randevuYap: true, mesajlariOku: true, mesajYaz: true, mesajEkiYukle: true,

@@ -1150,6 +1150,9 @@ export type RandevuIsi =
   | { tur: 'not'; id: string; not: GorusmeNotu };
 
 /** Sunucuya ulaşılamadı. Yazılanlar silinmeden yeniden denenir. */
+/** Kuralın reddettiği iş. Metni kişiye gösterilebilir, yeniden denemek işe yaramaz. */
+export class KuralHatasi extends Error {}
+
 export class UlasilamadiHatasi extends Error {
   constructor(readonly neden: 'internet' | 'sunucu') {
     super(neden);

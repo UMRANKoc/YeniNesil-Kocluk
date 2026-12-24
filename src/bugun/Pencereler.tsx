@@ -3,6 +3,7 @@ import { Bag, Dugme } from '../ortak/parcalar';
 import { Pencere } from '../ortak/Pencere';
 import { SayiAlani, SonucAlanlari, sonucHesapla, type Yazilan } from '../ortak/Sonuc';
 import type { Gorev, Isaret } from '../servis';
+import { NEDENLER } from './mantik';
 
 const Secenek = ({ ad, sec }: { ad: string; sec: () => void }) => <Dugme className="secenek" onClick={sec}>{ad}</Dugme>;
 const ustYazi = (g: Gorev) => `${g.ders}: ${g.kisa}`;
@@ -43,8 +44,6 @@ export function VideoPenceresi({ gorev, isaret, sonradan, kapat, kaydet, geriAl 
     </Pencere>
   );
 }
-
-const NEDENLER = ['Konuyu anlamadım', 'Zaman yetmedi', 'Kitap yoktu', 'Hastaydım', 'İçimden gelmedi'];
 
 export function OlmadiPenceresi({ gorev, dershane, kapat, kaydet }: Ortak & { dershane: boolean }) {
   const [adim, setAdim] = useState<'nasil' | 'kac' | 'neden'>('nasil');

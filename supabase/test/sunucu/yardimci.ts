@@ -46,6 +46,12 @@ export async function gir(k: string, sifre = SIFRE): Promise<Hesap> {
   if (s.tur === 'tamam') return s.hesap;
   if (s.tur !== 'kod') throw new Error(`${k} giremedi: ${s.tur}`);
   if (s.kur) anahtarlar[k] = s.kur.anahtar;
+  if (!anahtarlar[k]) {
+    // Uygulamayı başka deneme dosyası kurmuş: silinir, baştan kurulur.
+    const yol = `/auth/v1/admin/users/${await kimlik(k)}`;
+    for (const f of (await yonet(yol, 'GET')).factors ?? []) await yonet(`${yol}/factors/${f.id}`, 'DELETE');
+    return gir(k, sifre);
+  }
   const v = await servis.kodDogrula(s.islem, uygulamaKodu(anahtarlar[k]));
   if (v.tur !== 'tamam') throw new Error(`${k} ikinci adım: ${v.tur}`);
   return v.hesap;

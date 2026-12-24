@@ -1,5 +1,5 @@
 import { gunEkle, haftaninGunu, programHaftasi } from '../ortak/tarih';
-import { dakika, gundekiler, kaynakYazisi, nedenYazisi, soruYazisi } from '../program/mantik';
+import { dakika, gorevMetni, gundekiler, kaynakYazisi, nedenYazisi } from '../program/mantik';
 import { hazirGunler } from '../hafta/mantik';
 import type { Gorev, KonuBilgisi, ProgramBilgisi, ProgramGorevi, ProgramListesi, ProgramTaslagi } from './tipler';
 
@@ -121,12 +121,7 @@ export function gununGorevleri(b: ProgramBilgisi, t: ProgramTaslagi, g: number):
     id: x.id,
     tur: x.is === 'ogren' ? 'not' : x.is,
     ders: x.ders,
-    ...{
-      test: { gorev: `${x.konu}, ${soruYazisi(x)}`, kisa: `${x.soru} soru` },
-      video: { gorev: `${x.konu} videosunu izle`, kisa: 'konu videosu' },
-      ogren: { gorev: `${x.konu}: konuyu öğren`, kisa: 'konu öğren' },
-      not: { gorev: x.genel ? 'Bugün işlediğin dersin notunu gözden geçir' : `${x.konu}: ders notunu gözden geçir`, kisa: 'ders notu' },
-    }[x.is],
+    ...gorevMetni(x),
     kaynak: kaynakYazisi(b, x),
     sure: dakika(b, x),
     neden: nedenYazisi(t, x),

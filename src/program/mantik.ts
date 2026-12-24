@@ -134,7 +134,7 @@ export function gunlereUydur(b: ProgramBilgisi, t: ProgramTaslagi) {
 /** Veli de okur, bu yüzden öğrencinin günlerini söylemez. */
 export function otomatikGerekce(b: ProgramBilgisi) {
   const tatil = b.tatiller.map(gunAdi).join(', ');
-  return `${b.haftaninKonusu} sürüyor.${tatil && ` ${tatil[0].toLocaleUpperCase('tr')}${tatil.slice(1)} tatil.`}`;
+  return `${b.haftaninKonusu ? `${b.haftaninKonusu} sürüyor.` : 'Bu hafta tekrar ağırlıklı.'}${tatil && ` ${tatil[0].toLocaleUpperCase('tr')}${tatil.slice(1)} tatil.`}`;
 }
 
 /** Öğrencinin ya da koçun, alışılmış günlerden farklı bıraktığı günler. */
@@ -160,8 +160,18 @@ export function soruYazisi(x: ProgramGorevi) {
   return x.aralik && x.soru === (x.tamSoru ?? x.soru) ? x.aralik : `${x.soru} soru`;
 }
 
+/** Bugün ekranında görevin adı. */
+export function gorevMetni(x: ProgramGorevi) {
+  switch (x.is) {
+    case 'test': return { gorev: `${x.konu}, ${soruYazisi(x)}`, kisa: `${x.soru} soru` };
+    case 'video': return { gorev: `${x.konu} videosunu izle`, kisa: 'konu videosu' };
+    case 'ogren': return { gorev: `${x.konu}: konuyu öğren`, kisa: 'konu öğren' };
+    case 'not': return { gorev: x.genel ? 'Bugün işlediğin dersin notunu gözden geçir' : `${x.konu}: ders notunu gözden geçir`, kisa: 'ders notu' };
+  }
+}
+
 /** Görev taşınınca nedeni de yeni güne uyar. */
-export function nedenYazisi(t: ProgramTaslagi, x: ProgramGorevi) {
+export function nedenYazisi(t: Pick<ProgramTaslagi, 'gunler'>, x: ProgramGorevi) {
   if (x.dersGunu === undefined) return x.neden ?? '';
   if (t.gunler[x.dersGunu] === 'calisir' || t.gunler[x.dersGunu] === 'dinlenme') return 'Son dersin tekrarı';
   const fark = x.gun - x.dersGunu;

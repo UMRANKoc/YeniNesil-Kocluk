@@ -116,6 +116,8 @@ begin
       update public.haftalik_program set gonderildi_at = now() - interval '1 day' where id = v_prog and i < 1;
     end loop;
 
+    insert into public.program_taslagi (ogrenci_id, hafta_basi, taslak) values (o.id, v_hafta + 7, '{}');
+
     -- İlk deneme veliye açık, ikincisi daha 24 saatini doldurmadı.
     for i in 1..2 loop
       insert into public.deneme (ogrenci_id, sablon_id, ad, tarih, giren_id, veliye_acik_at)
