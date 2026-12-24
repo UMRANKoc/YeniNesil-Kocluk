@@ -14,7 +14,7 @@ bash supabase/test/calistir.sh
 
 | | Öğrenci | Veli | Koç | Yönetici |
 |---|---|---|---|---|
-| Program, görev, işaret | Kendisi, gönderilmişse | Gönderilen plan ve haftalık toplam | Kendi öğrencileri | Hepsi |
+| Program, görev, işaret | Kendisi, gönderilmişse | Gönderilen plan (günleri yazmadan) ve haftalık toplam | Kendi öğrencileri | Hepsi |
 | Deneme | Kendisi | 24 saat sonra, öncesinde varlığı da belli olmaz | Kendi öğrencileri | Hepsi |
 | İtiraz edilen karne | Kendisi, sayılmaz | Daha görmediyse hiç; gördüyse yalnız adı | Kendi öğrencileri | Hepsi |
 | Karne dosyası, kazanım satırları | Kendi yüklediği, kendi satırları | Göremez | Kendi öğrencileri ve kendi sınıf dosyası | Hepsi |
@@ -27,7 +27,7 @@ bash supabase/test/calistir.sh
 | Veli-koç yazışması | Göremez | Kendisi | Kendisi | Göremez |
 | Haftalık yoklama | Kendisi | Göremez | Her bakış kaydedilerek | Yalnız kimin baktığını |
 | Koçun özel notu | Göremez | Göremez | Yalnız yazan | Göremez |
-| Başlangıç yanıtları | Kendisi | Göremez | Kendi öğrencileri | Hepsi |
+| Çalışma günleri (Dershanem var, Çalışamam) | Kendisi | Göremez, yalnız haftalık görev sayılarını | Kendi öğrencileri | Hepsi |
 | Kurumun arayacağı kişiler | Göremez | Göremez | Göremez | Hepsi |
 | Fiyat ve paketler | Göremez | Göremez | Göremez | Hepsi |
 
@@ -44,9 +44,10 @@ Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici 
 | `migrations/…800_karne` | Karne yükleme, geri alma, itiraz, izli düzeltme ve bunların erişim kuralları |
 | `migrations/…900_mesaj_ve_kitap` | Yanıt sözü, geri çekme, ek, duyuru, kitap testleri ve bunların erişim kuralları |
 | `migrations/…1000_veli_dogrulama` | Veli kodu, numara doğrulama, yedek kod, kısıtlı veli hesabı |
+| `migrations/…1100_haftalik_gunler` | Haftalık çalışma günleri |
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
 | `test/01` | Bütün tablolar x bütün kişiler |
-| `test/02` - `11` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama |
+| `test/02` - `12` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler |
 
 Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` listesine satır ekler. Eklemezse test kalır. Yeni tablo ve işlem kendiliğinden kapalı başlar.
 
@@ -59,6 +60,15 @@ Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` lis
 5. Geri alma: `karne_kaydini_geri_al` (son toplu kayıt, 24 saat), `karne_geri_al` (tek karne, süresiz; ayırma dosya durdukça).
 6. İtiraz: `itiraz_et` veli saatini durdurur, `itiraz_sonuclandir` ya da `itirazi_geri_cek` kaldığı yerden sürdürür. Koç karar verdikten sonra aynı karneye yeniden itiraz edilemez.
 7. Eğilime, nete ve programa yalnız `deneme_neti.sayilir` olanlar girer.
+
+## Haftalık günler
+
+Öğrenci + tarih başına tek kayıt (`ogrenci_gunu`): Çalışırım, Dershanem var, Az çalışırım, Çalışamam. Öğrenci de koç da `gunleri_yaz` ile yazar, son yazan geçerlidir. Koçun değişikliği ve tatil sonraki haftaya geçmez, öğrencinin yanıtı geçer.
+
+- Ekranlar `haftanin_gunleri` okur: yedi gün, kimin yazdığı ve en çok kaç görev. Satırı olmayan gün devralınır.
+- Kart ve ekran `haftayi_yanitla` çağırır. `hafta_yaniti` satırı yoksa öğrenci yanıtlamamıştır, program beklemez.
+- Haftada en az bir gün boş kalır. Pazar açılırsa cumartesi, olmazsa ilk "Çalışırım" günü boşalır.
+- Günlük sınırlar `ayar` tablosunda `gunluk_sinir`dir.
 
 ## Veli kodu ve şifre yenileme
 
@@ -98,7 +108,8 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 - **Koça güvenilen yer:** Koç artık veli yerine onay veremez, yazışamaz. Açık kalanlar: koç, öğrencinin bağlantısını kendisi açıp onun adına girebilir (öğrenci fark eder, engellenmez); velinin bağlantısını açan kişi özeti ve denemeleri görür, onayı geri alabilir. Yönetici koçla aynı kişiyse kurum araması korumaz. Var olan bir veliyi kardeşe bağlamayı koç hâlâ kendisi yapar.
 - Kısıtlı velinin randevusu ve duyuruları da kapalıdır. Tasarımda yazmıyordu; veli adına iş yapıldığı için kapatıldı.
 - Özetteki sayılar açılınca donmaz; koç geçmiş haftayı düzeltirse değişir.
-- Karnenin kendisini okuyan program, 3 konu önerisi ve gecikme uyarıları burada yok; burada yalnız kayıtları ve kuralları var. Günlük görev sınırı (2 ve 3) da yok.
+- Karnenin kendisini okuyan program, 3 konu önerisi ve gecikme uyarıları burada yok; burada yalnız kayıtları ve kuralları var. Günlük görev sınırı hesaplanır (`haftanin_gunleri`), ama aşan görev reddedilmez.
+- Gönderilmiş programda gün değişince görevler kendiliğinden taşınmaz ve "Bu haftaya sığmayan" listesi yoktur. Koça düşecek iki uyarı (2 hafta dershanesiz, çok "Çalışamam") ile "kaldığı konu" kaydı da yoktur.
 - Karne dosyası silinince (öğrencide en geç 24 saat, koçta 7 gün) kaydedilmemiş okumalar da silinir.
 - Öğrenci açılmamış denemesini silerse veli hiç görmez, koç görür.
 - "Vazgeç"in 10 saniyesi göndermeden öncedir, ekranda beklenir; veritabanına gelen mesaj gönderilmiştir.
