@@ -7,9 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 yer=supabase/test/sunucu
 gecici=/tmp/kocluk-deneme
-mkdir -p "$gecici/islev"; chmod 755 "$gecici" "$gecici/islev"
+mkdir -p "$gecici/giris" "$gecici/videolar"; chmod 755 "$gecici" "$gecici/giris" "$gecici/videolar"
 
-export GIZLI=yalniz-yerel-deneme-icin-uydurma-anahtar ISLEV="$gecici/islev"
+export GIZLI=yalniz-yerel-deneme-icin-uydurma-anahtar ISLEV="$gecici"
 jeton() { node -e '
   const c = require("crypto"), b = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const g = b({ alg: "HS256", typ: "JWT" }) + "." + b({ role: process.argv[1], iss: "deneme", exp: 4102444800 });
@@ -26,8 +26,8 @@ kapat() {
 [ "${1:-}" = ac ] || trap kapat EXIT
 kapat
 
-# İşlev tek dosyaya çevrilir ki deneme sırasında internetten paket inmesin.
-npx vite build --config "$yer/islev.config.ts" --logLevel warn
+# İşlevler tek dosyaya çevrilir ki deneme sırasında internetten paket inmesin.
+for ad in giris videolar; do ISLEV_ADI=$ad npx vite build --config "$yer/islev.config.ts" --logLevel warn; done
 
 sql() { dc exec -T -e PGPASSWORD=postgres vt psql -q -h localhost -d postgres -v ON_ERROR_STOP=1 -U "$1" >/dev/null; }
 dc up -d --wait vt

@@ -18,12 +18,12 @@ async function gonder(yol: string, ayar: RequestInit) {
 }
 
 export class KapiHatasi extends Error {
-  constructor(readonly neden: 'oturum' | 'gecersiz' | 'sifre' | 'yetki' | 'istek') { super(neden); }
+  constructor(readonly neden: 'oturum' | 'gecersiz' | 'sifre' | 'yetki' | 'istek' | 'kurulmadi') { super(neden); }
 }
 
-/** Giriş işlevi. oturumlu: açık oturumla çağrılır. */
-export async function kapi<T>(is: string, govde: Record<string, unknown> = {}, oturumlu = false): Promise<T> {
-  const y = await gonder('/functions/v1/giris', {
+/** Sunucu işlevi. oturumlu: açık oturumla çağrılır. */
+export async function kapi<T>(is: string, govde: Record<string, unknown> = {}, oturumlu = false, islev: 'giris' | 'videolar' = 'giris'): Promise<T> {
+  const y = await gonder('/functions/v1/' + islev, {
     method: 'POST',
     headers: { apikey: ANAHTAR, 'Content-Type': 'application/json', ...(oturumlu && { Authorization: `Bearer ${await erisim()}` }) },
     body: JSON.stringify({ is, ...govde }),

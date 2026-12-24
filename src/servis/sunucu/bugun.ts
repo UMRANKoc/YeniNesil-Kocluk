@@ -44,6 +44,7 @@ function bugunGorevi(g: GorevSatiri, gunun: GorevSatiri[], gunler: Parameters<ty
     // Videonun testi başka gündeyse o gün videoyu beklemez.
     bagli: gunun.find((y) => y.tur === 'video' && y.anahtar && y.anahtar === x.once)?.id,
     devir: x.kalan,
+    ...(g.tur === 'video' && g.video && { baglanti: `https://www.youtube.com/watch?v=${g.video.youtube_id}` }),
   };
 }
 

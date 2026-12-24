@@ -91,7 +91,7 @@ describe('velinin özeti', () => {
   it('yalnız kendi çocuğunu, sayıları ve günsüz planı görür', async () => {
     const h = await gir('sevgi');
     const v = await servis.veliOku(h);
-    expect(v).toMatchObject({ cocuk: { id: elif, ad: 'Elif Naz', sinif: '8/A' }, koc: 'Deniz Hoca', bekleyen: undefined, kamplar: [] });
+    expect(v).toMatchObject({ cocuk: { id: elif, ad: 'Elif Naz', sinif: '8/A' }, koc: 'Deniz Hoca', bekleyen: undefined, kamplar: [{ ad: 'Örnek kamp' }] });
     expect(v.suren).toEqual({ hafta: buHafta, neden: 'Uydurma açıklama', gecGun: undefined, plan: [{ ders: 'Matematik', isler: Array(3).fill('Üslü İfadeler, 12 soru') }] });
     expect(v.gelecek).toEqual({ hafta: gunEkle(buHafta, 7), plan: undefined });
     // Pazartesi 18.00'den önce geçen haftanın özeti daha açılmamıştır.

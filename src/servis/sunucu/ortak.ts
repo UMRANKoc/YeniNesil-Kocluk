@@ -12,11 +12,11 @@ export const sinavYazisi = (o: OgrenciSatiri) => `${o.sinif === 'mezun' ? 'Mezun
 /** Bire bir bağ kimi zaman tek satır, kimi zaman liste gelir. */
 export const tek = <T>(x: T | T[] | null | undefined): T | undefined => (Array.isArray(x) ? x[0] : x ?? undefined);
 
-type Tablo = Record<'ders' | 'okul' | 'hafta_sonu' | 'derssiz_okul' | 'derssiz_hafta_sonu', number>;
+export type SinirTablosu = Record<'ders' | 'okul' | 'hafta_sonu' | 'derssiz_okul' | 'derssiz_hafta_sonu', number>;
+export const sinirlariAyir = (s: SinirTablosu): GunSinirlari => ({ dershaneli: { ders: s.ders, okul: s.okul, haftasonu: s.hafta_sonu }, dershanesiz: { ders: s.ders, okul: s.derssiz_okul, haftasonu: s.derssiz_hafta_sonu } });
 export async function sinirlar(o: OgrenciSatiri): Promise<GunSinirlari> {
-  const [a] = await al<{ deger: Record<string, Tablo> }[]>(vt.from('ayar').select('deger').eq('anahtar', 'gunluk_sinir'));
-  const s = a.deger[o.sinif === 'mezun' ? 'mezun' : o.sinav];
-  return { dershaneli: { ders: s.ders, okul: s.okul, haftasonu: s.hafta_sonu }, dershanesiz: { ders: s.ders, okul: s.derssiz_okul, haftasonu: s.derssiz_hafta_sonu } };
+  const [a] = await al<{ deger: Record<string, SinirTablosu> }[]>(vt.from('ayar').select('deger').eq('anahtar', 'gunluk_sinir'));
+  return sinirlariAyir(a.deger[o.sinif === 'mezun' ? 'mezun' : o.sinav]);
 }
 
 /** Pazartesi 0 → dersler. */
@@ -44,6 +44,7 @@ export interface GorevSatiri {
   ders: { ad: string } | null;
   konu: { ad: string } | null;
   gorev_isareti: IsaretSatiri | IsaretSatiri[] | null;
+  video: { youtube_id: string } | null;
 }
 export interface IsaretSatiri {
   durum: 'yapildi' | 'yarim' | 'yapilmadi' | 'islenmedi' | 'mazeretli';
@@ -56,7 +57,7 @@ export interface IsaretSatiri {
   takildi: boolean;
   kontrol_at: string | null;
 }
-export const GOREV = 'id, gun, tur, baslik, kaynak, soru_sayisi, sure_dk, neden, anahtar, ek, sigmadi, onceki_id, devir_sayisi, ders(ad), konu(ad), gorev_isareti(durum, neden, yapilan_soru, yanlis, bos, dershanede, anladi, takildi, kontrol_at)';
+export const GOREV = 'id, gun, tur, baslik, kaynak, soru_sayisi, sure_dk, neden, anahtar, ek, sigmadi, onceki_id, devir_sayisi, ders(ad), konu(ad), video:kamp_video(youtube_id), gorev_isareti(durum, neden, yapilan_soru, yanlis, bos, dershanede, anladi, takildi, kontrol_at)';
 export const gorevleriOku = (program: string) => al<GorevSatiri[]>(vt.from('gorev').select(GOREV).eq('program_id', program).is('silindi_at', null).order('gun').order('sira'));
 
 /** Sitenin yazdığı görevde ekran bilgisi ek'te durur, veritabanının açtığında satırdan çıkarılır. */

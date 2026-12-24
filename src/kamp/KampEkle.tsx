@@ -5,7 +5,7 @@ import { Bag, Dugme, useIslem } from '../ortak/parcalar';
 import { Pencere } from '../ortak/Pencere';
 import { gunEkle, gunFarki, kisaTarih } from '../ortak/tarih';
 import { servis, type KampOgrencisi, type KampVerisi, type KampVideosu, type VideoListesi, type YeniKamp } from '../servis';
-import { baglantiTuru, ilkSecim, kampAdi, kampListesi, kararsizlar, konular, konuVideolari, olaganYuk, planYazisi, secilenler, suruyor, tempoHesabi, videoIsi, type Ekleme } from './mantik';
+import { baglantiTuru, dersi, ilkSecim, kampAdi, kampKonulari, kampListesi, kararsizlar, konuVideolari, olaganYuk, planYazisi, secilebilir, secilenler, sinavi, suruyor, tempoHesabi, videoIsi, type Ekleme } from './mantik';
 import { Secim } from './Pencereler';
 
 interface Props { v: KampVerisi; e: Ekleme; yaz: (e: Ekleme) => void }
@@ -98,7 +98,7 @@ function Baglanti({ oturum, v, e, yaz, cevrimdisi }: Props & { oturum: Oturum; c
             <Bag className="kucuk" onClick={() => setKayitli(true)}>Kayıtlı kamptan seç</Bag>
           </>
         )}
-        {(uyari || islem.uyari) && <p role="alert" className="uyari">{uyari || `${islem.uyari!.metin.startsWith('İnternet') ? 'İnternet yok.' : 'Videoları şu an getiremedik.'} Bağlantın duruyor.`}</p>}
+        {(uyari || islem.uyari) && <p role="alert" className="uyari">{uyari || (islem.uyari!.metin.startsWith('İnternet') ? 'İnternet yok. Bağlantın duruyor.' : islem.uyari!.metin.startsWith('Şu an') ? 'Videoları şu an getiremedik. Bağlantın duruyor.' : islem.uyari!.metin)}</p>}
       </section>
 
       <Dip
@@ -159,7 +159,7 @@ function Videolar({ o, e, yaz }: { o: KampOgrencisi; e: Ekleme; yaz: Props['yaz'
         );
       })}
       <section className="kutu konu-listesi">
-        {konular(l).map((ad) => {
+        {kampKonulari(e).map((ad) => {
           const videolar = konuVideolari(e, ad);
           const ids = videolar.map((x) => x.id);
           const sayi = ids.filter((x) => e.secili.includes(x)).length;
@@ -196,7 +196,7 @@ function Videolar({ o, e, yaz }: { o: KampOgrencisi; e: Ekleme; yaz: Props['yaz'
       />
       {secilen && (
         <Pencere ust={`${secilen.ad} · ${secilen.dk} dk`} baslik="Hangi konu?" kapat={() => setKonuSec(null)}>
-          <Secim ad="Konu" secili={e.kararlar[secilen.id] ?? undefined} sec={(k) => { kararVer(secilen.id, k); setKonuSec(null); }} liste={konular(l).map((k) => ({ deger: k, yazi: k }))} />
+          <Secim ad="Konu" secili={e.kararlar[secilen.id] ?? undefined} sec={(k) => { kararVer(secilen.id, k); setKonuSec(null); }} liste={secilebilir(e).map((k) => ({ deger: k.ad, yazi: k.ad, alt: dersi(e) ? undefined : k.ders }))} />
           <Bag className="duz" onClick={() => setKonuSec(null)}>Vazgeç</Bag>
         </Pencere>
       )}
@@ -219,7 +219,7 @@ function Tempo({ v, e, yaz, kur, mesgul }: Props & { kur: (k: YeniKamp) => void;
   const [ayrinti, setAyrinti] = useState(false);
   const h = tempoHesabi(v, e);
   const { o, sonuc, hedef } = h;
-  const { sinavAdi, sinav } = v.ayar;
+  const { ad: sinavAdi, gun: sinav } = sinavi(v, o);
   const topla = (f: (x: KampVideosu) => number) => h.videolar.reduce((t, x) => t + f(x), 0);
   const ilkHafta = sonuc?.plan.filter((p) => p.hafta === sonuc.plan[0].hafta) ?? [];
   const hizYazi = (x: number) => String(x).replace('.', ',') + ' hız';
@@ -272,11 +272,11 @@ function Tempo({ v, e, yaz, kur, mesgul }: Props & { kur: (k: YeniKamp) => void;
         )}
       </section>
       <Dip
-        yazi={h.gecKaldi ? 'Kamp sınava yetişmiyor. Önceki adımda video çıkar.' : sonuc ? `Kurunca ${o.ad} hemen görmez, haftalık programla gider.` : 'Haftada boş yer yok. Önce süren kampı bitir ya da durdur.'}
+        yazi={h.gecKaldi ? 'Kamp sınava yetişmiyor. Önceki adımda video çıkar.' : sonuc ? `Kurunca ${o.ad} hemen görmez, haftalık programla gider.` : v.kamplar.some((k) => k.ogrenciId === o.id && suruyor(k)) ? 'Haftada boş yer yok. Önce süren kampı bitir ya da durdur.' : `Haftada boş yer yok. ${o.ad} son iki haftada görevlerinin çoğunu yapmadı, önce programı hafiflet.`}
         dikkat={h.gecKaldi || !sonuc}
         dugme={mesgul ? 'Kuruluyor…' : 'Kampı kur'}
         kapali={!sonuc || h.gecKaldi || mesgul}
-        onClick={() => kur({ ogrenciId: o.id, ad: kampAdi(e.liste!, h.videolar), ders: e.liste!.ders, videolar: h.videolar, tempo: h.tempo, hiz: e.hiz })}
+        onClick={() => kur({ ogrenciId: o.id, ad: kampAdi(e.liste!, h.videolar), ders: dersi(e), videolar: h.videolar, tempo: h.tempo, hiz: e.hiz })}
       />
     </>
   );

@@ -142,7 +142,7 @@ export const gunFarki = (b: ProgramBilgisi, t: ProgramTaslagi) => farkYazisi(HEP
 
 export function dakika(b: ProgramBilgisi, x: ProgramGorevi) {
   if (x.is === 'not') return b.ayar.notDakika;
-  if (x.is === 'video') return b.ayar.videoDakika;
+  if (x.is === 'video') return x.dk ?? b.ayar.videoDakika;
   if (x.is === 'ogren') return b.ayar.ogrenDakika;
   return Math.max(5, Math.round((x.soru! * 2) / 5) * 5);
 }

@@ -73,6 +73,7 @@ export function hesapla(a: KampAyari, o: KampOgrencisi, videolar: KampVideosu[],
 }
 
 export const ogrencisi = (v: KampVerisi, k: Pick<Kamp, 'ogrenciId'>) => v.ogrenciler.find((o) => o.id === k.ogrenciId)!;
+export const sinavi = (v: Pick<KampVerisi, 'ayar'>, o: KampOgrencisi) => o.sinav ?? { ad: v.ayar.sinavAdi, gun: v.ayar.sinav };
 export const suruyor = (k: Kamp) => !k.durdu && !k.bitti;
 
 /** Öğrencinin süren öbür kampları. haric varsa yalnız ondan önce kurulanlar tarihiyle yer tutar. */
@@ -83,9 +84,10 @@ export function oburleri(v: KampVerisi, ogrenciId: string, haric?: string): ObuK
 export function durum(v: KampVerisi, k: Kamp) {
   const o = ogrencisi(v, k);
   const kalan = k.videolar.filter((x) => !x.bitti);
+  const verilecek = kalan.filter((x) => !x.programda);
   const sira = v.kamplar.findIndex((x) => x.id === k.id);
   const onceki: ObuKamp[] = v.kamplar.slice(0, sira).filter((x) => x.ogrenciId === k.ogrenciId && suruyor(x)).map((x) => ({ tempo: x.tempo, bitis: durum(v, x).hesap.bitis }));
-  const hesap: Hesap = hesapla(v.ayar, o, kalan, {
+  const hesap: Hesap = hesapla(v.ayar, o, verilecek, {
     basla: o.ilkHafta > k.basla ? o.ilkHafta : k.basla,
     tempo: k.tempo,
     hiz: k.hiz,
@@ -163,7 +165,15 @@ export function konuVideolari(e: Ekleme, konu: string): (KampVideosu & { eklenen
   return [...l, ...e.liste!.konusuz.filter((x) => e.kararlar[x.id] === konu).map((x, i) => ({ id: x.id, konu, no: l.length + i + 1, dk: x.dk, eklenen: x.ad }))];
 }
 export const konular = (l: { videolar: KampVideosu[] }) => [...new Set(l.videolar.map((v) => v.konu))];
-export const secilenler = (e: Ekleme): KampVideosu[] => konular(e.liste!).flatMap((k) => konuVideolari(e, k)).filter((v) => e.secili.includes(v.id)).map(({ eklenen: _, ...v }) => v);
+/** Listedeki konular, koçun kararıyla eklenenler sonda. */
+export const kampKonulari = (e: Ekleme) => [...new Set([...konular(e.liste!), ...Object.values(e.kararlar).filter((k) => k !== null)])];
+export const dersi = (e: Ekleme) => e.liste!.ders || (e.liste!.konular?.find((k) => Object.values(e.kararlar).includes(k.ad))?.ders ?? '');
+/** Konusu anlaşılmayan videoya verilebilecek konular. Dersi belli olunca yalnız o dersinkiler. */
+export function secilebilir(e: Ekleme) {
+  const ders = dersi(e);
+  return e.liste!.konular?.filter((k) => !ders || k.ders === ders) ?? konular(e.liste!).map((ad) => ({ ders, ad }));
+}
+export const secilenler = (e: Ekleme): KampVideosu[] => kampKonulari(e).flatMap((k) => konuVideolari(e, k)).filter((v) => e.secili.includes(v.id)).map(({ eklenen: _, ...v }) => v);
 export const kararsizlar = (e: Ekleme) => e.liste!.konusuz.filter((x) => e.kararlar[x.id] === undefined);
 
 /** Çıkarılan ve açılmayan videolar, ilerleme de, yeni öğrenciye gitmez. */
@@ -203,8 +213,8 @@ export function tempoHesabi(v: KampVerisi, e: Ekleme) {
   return {
     o, videolar, enCok, oneri, tempo, sonuc, hedef,
     secenekler: [1, 2, 3, 4].map((t) => ({ tempo: t, sonuc: bul(t) })),
-    gecKaldi: !!sonuc && sonuc.enGec >= v.ayar.sinav,
-    yakin: !!sonuc && gunFarki(sonuc.enGec, v.ayar.sinav) < v.ayar.tekrarGunu,
+    gecKaldi: !!sonuc && sonuc.enGec >= sinavi(v, o).gun,
+    yakin: !!sonuc && gunFarki(sonuc.enGec, sinavi(v, o).gun) < v.ayar.tekrarGunu,
   };
 }
 

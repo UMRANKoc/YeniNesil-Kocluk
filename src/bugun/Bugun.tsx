@@ -194,7 +194,7 @@ function Gorevler({ yoklama, veri, program, isaretler, gonderilmedi, cevrimdisi,
             <p className="neden">{g.devir && 'Devredildi. '}{g.neden}</p>
           </div>
           {video && (
-            <Dugme bos onClick={() => { setVideoAcildi(true); bildir('Deneme sürümünde video yok.'); }}>{videoAcildi ? 'Devam et' : 'Videoyu aç'}</Dugme>
+            <Dugme bos onClick={() => { setVideoAcildi(true); if (g.baglanti) window.open(g.baglanti, '_blank', 'noopener'); else bildir('Deneme sürümünde video yok.'); }}>{videoAcildi ? 'Devam et' : 'Videoyu aç'}</Dugme>
           )}
           <div className="iki">
             <Dugme bos={!video} onClick={() => bitirdim(g)}>Bitirdim</Dugme>

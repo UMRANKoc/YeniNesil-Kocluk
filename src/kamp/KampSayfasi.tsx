@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { sayiBelirtme } from '../ortak/metin';
+import type { Oturum } from '../ortak/oturum';
 import { Bag, Dugme } from '../ortak/parcalar';
 import { kisaTarih } from '../ortak/tarih';
 import { git } from '../ortak/yol';
@@ -11,7 +12,7 @@ import { DurdurPenceresi, NedenPenceresi, TempoPenceresi, YerinePenceresi } from
 
 type Acik = 'neden' | 'tempo' | 'durdur' | { yerine: KampVideosu };
 
-export function KampSayfasi({ v, k, yaz, sor, testAc, baskasina, kapali }: { v: KampVerisi; k: Kamp; yaz: KampYaz; sor: () => void; testAc: () => void; baskasina: () => void; kapali: boolean }) {
+export function KampSayfasi({ oturum, v, k, yaz, sor, testAc, baskasina, kapali }: { oturum: Oturum; v: KampVerisi; k: Kamp; yaz: KampYaz; sor: () => void; testAc: () => void; baskasina: () => void; kapali: boolean }) {
   const d = durum(v, k);
   const { ogrenci: o, hesap, takilan, kayma } = d;
   const suruyor = suruyorMu(k);
@@ -141,7 +142,7 @@ export function KampSayfasi({ v, k, yaz, sor, testAc, baskasina, kapali }: { v: 
       {acik === 'neden' && <NedenPenceresi v={v} k={k} yaz={yaz} kapat={kapat} />}
       {acik === 'tempo' && <TempoPenceresi v={v} k={k} yaz={yaz} kapat={kapat} />}
       {acik === 'durdur' && <DurdurPenceresi v={v} k={k} yaz={yaz} kapat={kapat} />}
-      {typeof acik === 'object' && acik && <YerinePenceresi v={v} k={k} video={acik.yerine} yaz={yaz} kapat={kapat} />}
+      {typeof acik === 'object' && acik && <YerinePenceresi oturum={oturum} v={v} k={k} video={acik.yerine} yaz={yaz} kapat={kapat} />}
     </>
   );
 }

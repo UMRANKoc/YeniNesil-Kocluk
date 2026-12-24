@@ -99,7 +99,10 @@ begin
     insert into public.konu_takvimi values (o.id, v_hafta, v_konu);
     insert into public.islenen_konu (ogrenci_id, konu_id) values (o.id, v_konu);
     insert into public.ogrenci_kitap (ogrenci_id, yazilan_ad) values (o.id, 'Elimdeki kitap');
-    insert into public.ogrenci_kamp (ogrenci_id, kamp_id, gunluk_dk) values (o.id, v_kamp, 60);
+    insert into public.ogrenci_kamp (ogrenci_id, kamp_id, ders_id, ad, basla, ilk, en_gec, bitis, gosterildi_at)
+    values (o.id, v_kamp, v_ders, 'Örnek kamp', v_hafta - 7, v_hafta + 7, v_hafta + 14, v_hafta + 9, now());
+    insert into public.ogrenci_kamp_videosu (ogrenci_kamp_id, ogrenci_id, video_id, konu_id, no, sira)
+    select k.id, o.id, v.id, v_konu, 1, 1 from public.ogrenci_kamp k join public.kamp_video v on v.kamp_id = k.kamp_id where k.ogrenci_id = o.id;
     insert into public.video_ilerleme (ogrenci_id, video_id, izlenen_yuzde) select o.id, v.id, 40 from public.kamp_video v where v.kamp_id = v_kamp;
 
     -- Geçen hafta gönderilmiş, bu hafta gönderilmiş, gelecek hafta taslak.
