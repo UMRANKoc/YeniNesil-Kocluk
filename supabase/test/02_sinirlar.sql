@@ -175,10 +175,4 @@ select test.olur('yeni koç için kutu açar', $$select public.yazisma_ac(test.k
 
 -- ---------------------------------------------------------------- ziyaretçi
 select test.ol('anon');
-select test.satir('liste kapalıyken ziyaretçi fiyat görmez', 'select 1 from public.acik_paketler()', 0);
 select test.ret('ziyaretçi özet açamaz', $$select * from public.veli_haftalik_ozet(test.k('elif'), test.hafta(-1))$$);
-select test.ol('yonetici');
-select test.olur('yönetici listeyi açar', $$update public.ayar set deger = 'true' where anahtar = 'fiyat_listesi_acik'$$);
-select test.ol('anon');
-select test.deger('ziyaretçi yalnız açık paketi görür', $$select string_agg(ad, ',') from public.acik_paketler()$$, 'Açık');
-select test.satir('kodsuz bağlantılı paket açılmaz', $$select 1 from public.baglantili_paket(gen_random_uuid())$$, 0);

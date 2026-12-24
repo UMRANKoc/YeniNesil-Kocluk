@@ -27,6 +27,10 @@ export interface YonetimHesabi {
   tur: HesapTuru;
   ad: string;
   tel?: string;
+  /** Numara son 30 günde değişti: öncekini de ara. */
+  eskiTel?: string;
+  /** Aynı numara bu kişide de kayıtlı. */
+  ayniTel?: string;
   /** Koç ve yönetici. */
   brans?: string;
   /** Öğrencisi olabilir. */
@@ -43,12 +47,14 @@ export interface YonetimHesabi {
   /** Bitmeden yenilendi, eskisi bitince başlar. */
   sonraki?: PaketKaydi;
   teklif?: Teklif;
-  /** Koçundan giriş bağlantısı istediğinden beri geçen saat. */
-  /** Öğrencinin giriş bağlantısı açık. bekliyor: kurum kodu daha vermedi. */
+  /** Öğrencinin ya da velinin giriş bağlantısı açık. bekliyor: kurum kodu daha vermedi. */
   girisKodu?: 'bekliyor' | 'verildi';
+  /** Koçundan giriş bağlantısı istediğinden beri geçen saat. */
   girisIstegi?: number;
   /** Veli: öğrencisi. */
   ogr?: string;
+  /** Birden çok öğrencisi varsa hepsi. */
+  ogrler?: string[];
   /** Veli: dogrula: aranmayı bekliyor. bildirim: "Ben değiştirmedim" dedi. istemedim: şifre isteği kendisinin değilmiş. */
   arama?: 'dogrula' | 'bildirim' | 'istemedim';
   /** Şifresi iptal, yeni bağlantı gerekiyor. */
@@ -190,6 +196,8 @@ export interface YeniHesap {
   brans?: string;
   sinif?: string;
   kocu?: string;
+  /** Lise öğrencisi. Boşsa okula gidiyor. */
+  okul?: 'okul' | 'acik_lise';
   /** '' sonra seçilecek. */
   paket?: string;
   veliAd?: string;
@@ -209,8 +217,9 @@ export interface KuralSayilari {
 export type YonetimIsi =
   | { tur: 'dosyaAc' | 'baglanti' | 'girisYenile' | 'oturumKapat' | 'davetIptal' | 'kapatmaIptal' | 'yenidenAc' | 'kes'; id: string }
   | { tur: 'veliArama'; id: string; ne: AramaIsi; sayi?: string }
-  /** Öğrencinin giriş kodu. Yönetici kendisine söyler: yüz yüze ya da velisinin kayıtlı numarasından. */
+  /** Giriş kodu. Öğrenciye yüz yüze ya da velisinin kayıtlı numarasından, veliye kendi numarasından söylenir. */
   | { tur: 'ogrenciKodu'; id: string; nasil: 'yuz' | 'veli' }
+  | { tur: 'telYaz'; id: string; tel: string }
   | { tur: 'hesapAc'; hesap: YeniHesap }
   | { tur: 'kocSec'; id: string; koc: string }
   | { tur: 'yenilemeYazildi' | 'kayitYenile'; id: string; paket: string }

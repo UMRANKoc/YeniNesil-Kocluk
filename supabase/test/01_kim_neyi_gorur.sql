@@ -10,7 +10,7 @@ from (select s, split_part(s, ' ', 2) as h from unnest(array[
   'metin ++++', 'riza ++++', 'veri_talebi +-++', 'ayar ++++', 'islem_kaydi ---+',
   'ders ++++', 'konu ++++', 'konu_esleme --++', 'sinav_sablonu ++++', 'sinav_sablonu_ders ++++',
   'kitap +-++', 'kitap_test +-++', 'kamp +-++', 'kamp_video +-++',
-  'paket ---+', 'paket_fiyati ---+', 'kayit_paketi ---+',
+  'devir_notu --++', 'paket ---+', 'paket_fiyati ---+', 'kayit_paketi ---+',
   'baslangic_yaniti +-++', 'koc_aciklamasi ++++', 'ogrenci_gunu +-++', 'hafta_yaniti +-++', 'dershane_dersi +-++', 'konu_takvimi +-++', 'ogrenci_kitap +-++', 'ogrenci_kamp +-++', 'ogrenci_kamp_videosu +-++',
   'video_ilerleme +-++', 'haftalik_program +-++', 'program_taslagi --++', 'gorev +-++', 'gorev_isareti +-++',
   'deneme ++++', 'deneme_ders ++++', 'deneme_eksigi ++++', 'deneme_secimi +-++', 'islenen_konu +-++', 'deneme_yanlis_nedeni +-++', 'deneme_neti ++++',

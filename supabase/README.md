@@ -37,7 +37,7 @@ bash supabase/test/sunucu/calistir.sh
 | Kurumun arayacağı kişiler | Göremez | Göremez | Göremez | Hepsi |
 | Fiyat ve paketler | Göremez | Göremez | Göremez | Hepsi |
 
-Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici ikinci adımı geçmeden hiçbir şey göremez. Koçu değişen öğrencide eski koç erişimini, yeni koç eski yazışma ve notları kaybeder.
+Ziyaretçi veritabanına hiç ulaşamaz; yayındaki paketleri, bilgi formunu ve öğretmen onay sayfasını `giris` işlevi getirir. Fiyat yalnız yönetici açtıysa gider. Koç ve yönetici ikinci adımı geçmeden hiçbir şey göremez. Koçu değişen öğrencide eski koç erişimini, yeni koç eski yazışma ve notları kaybeder.
 
 ## Dosyalar
 
@@ -61,13 +61,14 @@ Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici 
 | `migrations/…1900_koc_listesi` | "Bugün kime bakmalıyım": bekleyenleri tek seferde okuma, koçun kararını uygulama ve geri alma |
 | `migrations/…2000_kitap_ekrani` | Kitaplığı tek seferde okuma, değişen hâli yazma, koçun son işini geri alma, kütüphaneye kitap ekleme |
 | `migrations/…2100_kamp_ekrani` | Kampı kurma ve değiştirme, videonun programdaki göreve bağlanması, YouTube listesinin saklanması ve yenilenmesi |
+| `migrations/…2200_yonetim_paneli` | Yönetim panelinin tek okuması ve tek yazması, kod sorma, geri alma, bilgi isteği, öğretmen onayı, sınav kuralı sürümleri |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
 | `functions/videolar` | YouTube bağlantısındaki videoları getirir. YouTube anahtarı yalnız burada durur |
 | `functions/_shared/sifre.ts` | Şifre kuralı, site de bunu kullanır |
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
 | `test/01` | Bütün tablolar x bütün kişiler |
 | `test/sunucu` | Gerçek parçalarla deneme |
-| `test/02` - `20` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu, sonra ekran ekran okuma ve yazma |
+| `test/02` - `21` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu, sonra ekran ekran okuma ve yazma |
 
 Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` listesine satır ekler. Eklemezse test kalır. Yeni tablo ve işlem kendiliğinden kapalı başlar.
 
@@ -110,11 +111,22 @@ Tempo, bitiş ve kayma hesabı sitededir (`src/kamp/mantik.ts`), kayıt buradad�
 - Kitabında boş test kalmayan konuda videodan sonra not gözden geçirilir.
 - Sayılar `ayar` tablosunda `kamp`tır, sınav günü `kitap` ayarındaki `sinavlar`dan, tatiller `tatil` tablosundan gelir.
 
+## Yönetim paneli
+
+`yonetim_oku()` panelin bütün verisini, `yonetim_yap(is)` bütün işlerini görür. Ekranın sözleri ve ön denetimi sitededir (`src/yonetim/mantik.ts`), yetkiye, fiyata ve koda veritabanı bakar.
+
+- **Kod:** Koç ya da yönetici hesabı açmak, onları yeniden açmak, yöneticinin erişimini kesmek ve kalıcı silmek her seferinde yeni bir kod ister; girişi yenilemek ve fiyat yayınlamak son 10 dakikada girilmiş kodla olur. İşlev kodu `kodTazele` ile sorar, veritabanı jetondaki anına bakar.
+- **Geri al:** Son iş 10 dakika içinde, araya başka değişiklik girmediyse geri alınır (`gizli.geri_satiri`). Bağlantı, kod, erişim kesme ve kalıcı silme geri alınmaz.
+- **Hesap açma, girişi yenileme, kalıcı silme** Supabase'in giriş hesabına dokunduğu için `giris` işlevinden geçer.
+- Koçu ayrılan öğrenci, yenisi seçilene dek panelde yöneticide görünür. Kayıtta eski koç durur: yönetici öğrencinin koçu olamaz, yoksa bağlantı ve kod aynı kişide buluşurdu.
+- Kayıt fiyatı kayıt gününde kilitlenir, yazılı verilen fiyat süresi dolana dek yükselmez. Paket, fiyat ve kayıt tabloları panel dışında yazılamaz.
+- Sayısı değişen sınav kuralı yeni sürüm açar, eski denemeler eski sürümde kalır.
+
 ## Veli kodu ve şifre yenileme
 
 Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum verir.
 
-1. İlk giriş: koç `davet_uret` ile bağlantıyı gönderir. Yönetici numarayı yazar, arar, `numara_dogrula` ve `veli_kodu_ver` çağırır, kodu telefonda okur. Kod yalnız son bağlantıda işler.
+1. İlk giriş: koç `davet_uret` ile bağlantıyı gönderir. Yönetici numarayı arar, paneldeki "Aradım, kodu göster" `numara_dogrula` ve `veli_kodu_ver` çağırır, kodu telefonda okur. Kod yalnız son bağlantıda işler.
 2. Şifre yenilemenin üç yolu: yedek kod (`yedek_kod_dogrula`), açık kalan telefon (`cihazdan_yenile`), koçun bağlantısı. Son ikisinde veli hesabı **kısıtlı** açılır: özet, denemeler ve onayı geri alma açık; yazışma, randevu, yeni onay, veri talebi ve yedek kod kapalı.
 3. Kısıtı yedek kod ya da kurumun araması kaldırır. Veli `beni_ara` der, ekranında 4 haneli sayı çıkar; yönetici sayıyı sorup `arama_dogrula` ile yazar. Yönetici sayıyı göremez.
 4. "Ben değiştirmedim" veliyi kısıtlıya döndürür ve yöneticiye düşer. Yönetici `hesabi_koru` ile içeridekini çıkarır; hesap yeni bağlantı ve yeni kurum koduyla açılır.
@@ -150,7 +162,8 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 18. API'ye açılan şemalar: `public` ve `sunucu`.
 19. Her sınav yılı için yayında bir şablon girilir (`sinav_sablonu`, dersleri ve `bolum` sütunu). Şablon yoksa öğrencinin denemeleri ve velinin özeti açılmaz.
 20. `videolar` işlevi yüklenir (`supabase functions deploy videolar --no-verify-jwt`), `YOUTUBE_ANAHTARI` gizli ayarına YouTube Data API anahtarı yazılır. Yazılmazsa koç "YouTube bağlantısı daha kurulmadı" görür, kayıtlı kamplar çalışır. Günde bir `{"is": "yenile"}` gizli anahtarla çağrılır: YouTube bilgisi 30 günden eski tutulamaz, silinen video da böyle bulunur.
-21. Koçun Meet ya da Zoom adresi `gorusme_odasi` tablosuna yazılır (yedeğiyle). Yazılmazsa katılma düğmesi "Bağlantı hazır değil" der. Bekleme odası açık olmalı: aynı adresi günün bütün görüşmeleri kullanır.
+21. Günde bir `sunucu.yonetim_gunluk()` çağrılır: günü gelen hesabı kapatır, 90 günlük bilgi isteğini ve 30 günlük çöpü siler. `sunucu.silinecekler()` yarıda kalmış kalıcı silmeleri ve kullanılmamış davetleri de listeler.
+22. Koçun Meet ya da Zoom adresi `gorusme_odasi` tablosuna yazılır (yedeğiyle). Yazılmazsa katılma düğmesi "Bağlantı hazır değil" der. Bekleme odası açık olmalı: aynı adresi günün bütün görüşmeleri kullanır.
 
 ## Bilerek bırakılanlar
 
@@ -160,6 +173,8 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 - **Koça güvenilen yer:** Koç artık veli yerine onay veremez, yazışamaz; kurum kodunu bilmediği için öğrencinin adına da giremez. Açık kalanlar: öğrenci kodu kendisi koça söylerse korumaz (ekran söylememesini yazar); velinin bağlantısını açan kişi özeti ve denemeleri görür, onayı geri alabilir. Yönetici koçla aynı kişiyse kurum araması ve kurum kodu korumaz. Var olan bir veliyi kardeşe bağlamayı koç hâlâ kendisi yapar.
 - Randevu tablolarına doğrudan ulaşılmaz: `randevularim()` kişiye görebileceği kadarını verir, `randevu_yap()` yazar. Her hafta aynı saatte olan (`sabit`) görüşmeyi kuracak ekran daha yok; satırlar elle girilir. Hatırlatma ve "yer açıldı" bildirimi de yok, istek `randevu_bekleyen` tablosunda durur.
 - Yoklama ve ekran kilidi açılırken sorulan parmak izi ya da telefon şifresini cihaz denetler, sunucu bakışı kaydeder. Ekran kilidi olmayan cihazda yoklama okunamaz.
+- Paneldeki "Eski programda olup burada görünmeyen konu" sorusu gerçek veride çıkmaz: `konu_esleme` boştur, ünite düzeyinde bağ yoktur. Açık oturumlar tek tek listelenmez, hepsi birden kapatılır. Yöneticinin yedek kodu yoktur; tek yönetici telefonunu kaybederse Supabase panelinden doğrulaması silinir.
+- Sınavın soru sayısı değişirse eski denemenin doğrusu ve neti korunur, boş sayısı yeni sayıya göre yazılır.
 - Mesaja fotoğraf ve PDF eklemek daha bağlı değil: dosyayı denetleyen ve fotoğraftan konumu silen sunucu işlevi gerekir. Ekran "Dosya gitmedi" der. Ekranda bir kutunun son 100 mesajı görünür.
 - Kısıtlı velinin randevusu ve duyuruları da kapalıdır. Tasarımda yazmıyordu; veli adına iş yapıldığı için kapatıldı.
 - Özetteki sayılar açılınca donmaz; koç geçmiş haftayı düzeltirse değişir.

@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Cerceve, Uyari } from '../koc/Cerceve';
 import { Bag, Dugme, kopyala } from '../ortak/parcalar';
+import { DENEME } from '../servis';
 import type { Panel } from './usePanel';
 import type { YonetimVerisi } from './tipler';
 
@@ -15,7 +16,7 @@ export interface PencereProps {
 }
 
 export type Acik =
-  | { tur: 'hesap' | 'arama' | 'kod' | 'giris' | 'baglanti' | 'koc' | 'yenile' | 'kayitYenile' | 'oturum' | 'kapat' | 'silme' | 'kes' | 'ayir' | 'istek' | 'istekSil' | 'teklif' | 'unite' | 'kural' | 'cop'; id: string }
+  | { tur: 'hesap' | 'arama' | 'kod' | 'tel' | 'giris' | 'baglanti' | 'koc' | 'yenile' | 'kayitYenile' | 'oturum' | 'kapat' | 'silme' | 'kes' | 'ayir' | 'istek' | 'istekSil' | 'teklif' | 'unite' | 'kural' | 'cop'; id: string }
   | { tur: 'silindi'; kendi: boolean }
   | { tur: 'hesapEkle'; kim?: 'yonetici'; istek?: string }
   | { tur: 'paket'; id: string }
@@ -66,7 +67,7 @@ export function Yazi({ ad, deger, yaz, rakam, satir, tip, ...o }: { ad: string; 
 /** Uygulamanın kendi adresiyle tam bağlantı. */
 export const adres = (yol: string) => `${location.href.split('#')[0]}#/${yol}`;
 /** Ekranda yalnız ayırt eden kısmı gösterilir. */
-export const kisaAdres = (yol: string) => `…/#/${yol}`;
+export const kisaAdres = (yol: string) => `…/#/${yol.length > 30 ? `${yol.slice(0, 14)}…${yol.slice(-6)}` : yol}`;
 
 export function Kopyala({ metin, ad, tamam, bildir, bos }: { metin: string; ad: string; tamam: string; bildir: (m: string) => void; bos?: boolean }) {
   return <Dugme bos={bos} onClick={() => kopyala(metin).then((oldu) => bildir(oldu ? tamam : 'Kopyalanamadı. Yazıyı basılı tutup kendin seç.'))}>{ad}</Dugme>;
@@ -81,7 +82,7 @@ export function KodPenceresi({ p, bildirim }: { p: Panel; bildirim: ReactNode })
       <Yazi ad="6 haneli kod" deger={kod} rakam={6} yaz={(v) => { setKod(v); p.setUyari(''); }} />
       <Uyari>{p.uyari}</Uyari>
       <Dugme type="submit" kapali={p.mesgul}>{p.mesgul ? 'Kontrol ediliyor…' : 'Devam et'}</Dugme>
-      <p className="pencere-dip">Telefonun yanında değilse yedek kodunu yaz.</p>
+      {DENEME && <p className="pencere-dip">Telefonun yanında değilse yedek kodunu yaz.</p>}
       <div className="alt-sira"><Bag className="kucuk duz" onClick={p.kod!.vazgec}>Vazgeç</Bag></div>
     </Cerceve>
   );

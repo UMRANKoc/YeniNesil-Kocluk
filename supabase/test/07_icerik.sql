@@ -17,7 +17,7 @@ create function test.icerik_yazamaz(p_kisi text) returns setof text language plp
 declare t text; v_ekle text; v_degis text;
 begin
   foreach t in array array['metin', 'ayar', 'ders', 'konu', 'konu_esleme', 'sinav_sablonu', 'sinav_sablonu_ders',
-    'kitap', 'kitap_test', 'kamp', 'kamp_video', 'paket', 'paket_fiyati'] loop
+    'kitap', 'kitap_test', 'kamp', 'kamp_video'] loop
     select string_agg(quote_ident(attname), ', ') filter (where has_column_privilege(attrelid, attnum, 'insert')),
       min(quote_ident(attname)) filter (where has_column_privilege(attrelid, attnum, 'update'))
     into v_ekle, v_degis from pg_attribute where attrelid = ('public.' || t)::regclass and attnum > 0 and not attisdropped;
@@ -58,7 +58,7 @@ from unnest(array['ders', 'konu', 'ayar', 'metin', 'kitap', 'sinav_sablonu', 'si
 
 select test.ol('yonetici');
 select test.olur('yönetici konu ekler', $$insert into public.konu (ders_id, program, sinif, ad) select id, '2018', '8', 'Yeni' from public.ders limit 1$$);
-select test.olur('yönetici fiyat ekler', $$insert into public.paket_fiyati (paket_id, tutar_kurus) select id, 5 from public.paket limit 1$$);
+select test.yetkisiz('yönetici fiyatı panel dışında yazamaz', $$insert into public.paket_fiyati (paket_id, tutar_kurus) select id, 5 from public.paket limit 1$$);
 
 -- Kendiliğinden işleyen kurallar
 select test.sahne();

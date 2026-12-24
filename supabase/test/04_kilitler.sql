@@ -11,7 +11,7 @@ select test.sonuc('ziyaretçinin hiçbir tabloda izni yok', count(*) = 0, string
 from pg_class c where c.relnamespace in ('public'::regnamespace, 'gizli'::regnamespace, 'sunucu'::regnamespace) and c.relkind in ('r', 'v', 'm', 'p')
   and (has_table_privilege('anon', c.oid, 'select,insert,update,delete,truncate,references,trigger') or has_any_column_privilege('anon', c.oid, 'select,insert,update'));
 
-select test.sonuc('ziyaretçi yalnız iki işlemi çağırır', array_agg(p.proname::text order by p.proname::text) = '{acik_paketler,baglantili_paket}', string_agg(p.proname, ', '))
+select test.sonuc('ziyaretçi hiçbir işlemi çağıramaz', count(*) = 0, string_agg(p.proname, ', '))
 from pg_proc p where p.pronamespace in ('public'::regnamespace, 'gizli'::regnamespace, 'sunucu'::regnamespace) and has_function_privilege('anon', p.oid, 'execute');
 
 select test.sonuc('giriş yapan kişi sunucu bölümüne ulaşamaz', not has_schema_privilege('authenticated', 'sunucu', 'usage')

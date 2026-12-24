@@ -71,7 +71,7 @@ async function oku(id: string, hafta = programHaftasi(bugunTarihi())): Promise<O
   const [o] = await al<OgrenciSatiri[]>(vt.from('ogrenci').select(OGRENCI).eq('id', id));
   if (!o) throw new KuralHatasi('Bu öğrenci sana bağlı değil');
   const ilkKez = await ilkMi(id);
-  const [h, onceki, dersler, sinir, baslangic, konular, gecmis, takvim, [deneme], [taslak], kampta] = await Promise.all([
+  const [h, onceki, dersler, sinir, baslangic, konular, gecmis, takvim, [deneme], [taslak], kampta, devir] = await Promise.all([
     haftaOku(id, hafta, tarih, ilkKez),
     haftaOku(id, gunEkle(hafta, -7), tarih, ilkKez),
     dershaneDersleri(id),
@@ -84,6 +84,8 @@ async function oku(id: string, hafta = programHaftasi(bugunTarihi())): Promise<O
     al<{ deneme_eksigi: { programa: boolean; konu: KonuSatiri }[] }[]>(vt.from('deneme').select('deneme_eksigi(programa, konu(ad, ders(ad)))').eq('ogrenci_id', id).is('silindi_at', null).is('itiraz_at', null).order('tarih', { ascending: false }).limit(1)),
     al<{ taslak: ProgramTaslagi }[]>(vt.from('program_taslagi').select('taslak').eq('ogrenci_id', id).eq('hafta_basi', hafta)),
     kampVerisi(id),
+    // Yönetici koçu ayırırken yazar, dört hafta görünür.
+    al<{ govde: string }[]>(vt.from('devir_notu').select('govde').eq('ogrenci_id', id).gte('an', gunEkle(tarih, -28))),
   ]);
   const suren = h.program ? await gorevleriOku(h.program.id) : [];
   const biten = gecmis.filter((g) => g.gun < tarih && !g.sigmadi);
@@ -115,7 +117,7 @@ async function oku(id: string, hafta = programHaftasi(bugunTarihi())): Promise<O
     ilkHafta: ilkKez ? { sinif: sinavYazisi(o), sinifYanlis: baslangic?.sinif_dogru === false, bekliyor: !baslangic?.koc_bakti_at } : undefined,
     son2Hafta: { verilen: son2.length, yapilan: son2.filter(yapildi).length },
     son7GunEksiksiz: son7.length > 0 && son7.every(yapildi),
-    satirlar: ogrencininSozu(h.hafta, onceki.hafta, tarih, Object.keys(dersler).length > 0, ilkKez),
+    satirlar: [...devir.map((d) => `Önceki koçundan devir notu: ${d.govde}`), ...ogrencininSozu(h.hafta, onceki.hafta, tarih, Object.keys(dersler).length > 0, ilkKez)],
     haftaninKonusu: (takvimKonulari[0] ?? calisilan[0])?.konu ?? '',
     adaylar: [...kamptan, ...oneriAdaylari({ gunler, dersler, konular, takvim: takvimKonulari, eksikler: eksikler.flatMap((x) => konuAdi(x.konu)), calisilan }).filter((a) => !kampKonusu(a))],
     konular,

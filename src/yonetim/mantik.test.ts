@@ -36,7 +36,7 @@ it('ana ekranda önem sırası', () => {
 it('öğrencinin kodu ancak bağlantıdan sonra çıkar, yeni bağlantı eskisini düşürür', () => {
   const kod = (v: YonetimVerisi, id: string, nasil: 'yuz' | 'veli' = 'yuz') => yonet(v, { tur: 'ogrenciKodu', id, nasil }, ortam);
   expect(olmaz(V, { tur: 'ogrenciKodu', id: 'elif', nasil: 'yuz' })).toMatch(/^Önce öğrenciye/);
-  expect(olmaz(V, { tur: 'ogrenciKodu', id: 'sevgi', nasil: 'yuz' })).toMatch(/^Önce öğrenciye/);
+  expect(olmaz(V, { tur: 'ogrenciKodu', id: 'sevgi', nasil: 'veli' })).toMatch(/^Önce veliye/);
   const { veri, sonuc } = kod(yap(V, { tur: 'baglanti', id: 'elif' }), 'elif', 'veli');
   expect(sonuc.kod).toMatch(/^\d{6}$/);
   expect(veri.kayit[0].yazi).toBe('giriş kodu verildi, velisinin numarasından');
@@ -44,6 +44,16 @@ it('öğrencinin kodu ancak bağlantıdan sonra çıkar, yeni bağlantı eskisin
   expect(isler(yap(veri, { tur: 'baglanti', id: 'elif' })).find((x) => x.id === 'elif')?.ac).toBe('kod');
   const velisiz = { ...V, hesaplar: V.hesaplar.filter((h) => h.ogr !== 'toprak') };
   expect(olmaz(velisiz, { tur: 'ogrenciKodu', id: 'toprak', nasil: 'veli' })).toMatch(/^Velisinin/);
+});
+
+it('veliye kodu numarası aranarak verilir, değişen numara uyarılır', () => {
+  const v = { ...V, hesaplar: V.hesaplar.map((h) => (h.id === 'derya' ? { ...h, girisKodu: 'bekliyor' as const } : h)) };
+  expect(isler(v).find((x) => x.id === 'derya')).toMatchObject({ ac: 'kod', not: expect.stringContaining('Numarasını arayıp') });
+  expect(yonet(v, { tur: 'ogrenciKodu', id: 'derya', nasil: 'veli' }, ortam).sonuc.kod).toMatch(/^\d{6}$/);
+  const [eski, aylin] = ['derya', 'aylin'].map((id) => V.hesaplar.find((h) => h.id === id)!);
+  expect(yap(V, { tur: 'telYaz', id: 'derya', tel: aylin.tel! }).hesaplar.find((h) => h.id === 'derya')).toMatchObject({ tel: aylin.tel, eskiTel: eski.tel, ayniTel: 'Aylin' });
+  expect(olmaz(V, { tur: 'telYaz', id: 'derya', tel: '0500' })).toMatch(/^Telefonunu/);
+  expect(olmaz(V, { tur: 'telYaz', id: 'derya', tel: eski.tel! })).toMatch(/zaten/);
 });
 
 it('taslak yayındaki fiyatı değiştirmez, tarihli fiyat kayıtlıyı etkilemez', () => {

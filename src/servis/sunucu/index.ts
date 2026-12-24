@@ -11,14 +11,14 @@ import { randevu } from './randevu';
 import { sinav } from './sinav';
 import { veli } from './veli';
 import { yoklama } from './yoklama';
+import { yonetim } from './yonetim';
 
-const bagli = { ...giris, ...bugun, ...hafta, ...program, ...sinav, ...veli, ...randevu, ...yoklama, ...mesaj, ...koc, ...kitap, ...kamp } satisfies Partial<Servis>;
+const bagli = { ...giris, ...bugun, ...hafta, ...program, ...sinav, ...veli, ...randevu, ...yoklama, ...mesaj, ...koc, ...kitap, ...kamp, ...yonetim } satisfies Partial<Servis>;
 
 /** Daha veritabanına bağlanmayan işler. Biri bağlanınca buradan silinir, unutulursa derleme durur. */
 const BAGLANMAYAN: Record<Exclude<keyof Servis, keyof typeof bagli>, true> = {
   karneYukle: true, karneSil: true, kocKarneleri: true, karneleriYukle: true, kocKarneYaz: true,
   mesajEkiYukle: true,
-  yonetimVerisi: true, yonetimIsi: true, paketleriGor: true, bilgiIste: true, bilgiSil: true, onaySayfasi: true, onayGonder: true,
 };
 
 const eksik = Object.fromEntries(
