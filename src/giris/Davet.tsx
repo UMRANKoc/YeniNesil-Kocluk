@@ -6,6 +6,7 @@ import { Bag, Dugme, Ekran, HazirMesaj, kopyala, Kutu, useBildirim, useIslem } f
 import { yerineGit } from '../ortak/yol';
 import { servis, type Cihaz, type DavetDurumu, type DavetTuru } from '../servis';
 import { VeliBaglantisi } from './VeliSifre';
+import { YOKLAMA_IZNI } from './guvenlik';
 import { Alan, cihazEksik, CihazSorusu, KodAlani, SifreAlani } from './alanlar';
 
 const BAGLANTI_MESAJI = 'Hocam, giriş bağlantım çalışmıyor. Yenisini gönderir misiniz?';
@@ -208,6 +209,7 @@ function Dogrula({ davet, tur, tamam, kapandi, degil }: { davet: string; tur: Ex
 
 function VeliOnayi({ davet, kimlik, tamam, ret }: { davet: string; kimlik: Kimlik; tamam: () => void; ret: () => void }) {
   const [onay, setOnay] = useState(false);
+  const [yoklama, setYoklama] = useState(false);
   const is = useIslem(true);
   return (
     <Ekran adim="Adım 4 / 5" baslik={`${kimlik.hitap}, bu adım size ait`} metin={`Onayınız olmadan ${iyelik(kimlik.ogrenciAdi)} hesabı açılmaz.`} uyari={is.uyari}>
@@ -215,8 +217,13 @@ function VeliOnayi({ davet, kimlik, tamam, ret }: { davet: string; kimlik: Kimli
         <input type="checkbox" checked={onay} onChange={(e) => { setOnay(e.target.checked); is.temizle(); }} />
         Velisiyim, {iyelik(kimlik.ogrenciAdi)} hesabının açılmasını onaylıyorum.
       </label>
+      <label className="secim onay">
+        <input type="checkbox" checked={yoklama} onChange={(e) => setYoklama(e.target.checked)} />
+        Haftalık yoklamaya da izin veriyorum. (İsteğe bağlı)
+      </label>
+      <p className="not">{YOKLAMA_IZNI} İşaretlemezseniz hesap yine açılır. Sonra Hesabım bölümünden değiştirirsiniz.</p>
       <div className="dugmeler">
-        <Dugme kapali={is.mesgul} onClick={() => (onay ? is.calistir(() => servis.veliOnayla(davet), tamam) : is.uyar('Onaylıyorsanız önce kutuyu işaretleyin.'))}>
+        <Dugme kapali={is.mesgul} onClick={() => (onay ? is.calistir(() => servis.veliOnayla(davet, yoklama), tamam) : is.uyar('Onaylıyorsanız önce kutuyu işaretleyin.'))}>
           {is.mesgul ? 'Kaydediyoruz…' : is.tekrar ? 'Yeniden dene' : 'Onayla'}
         </Dugme>
         <Bag onClick={ret}>Şimdi değil</Bag>

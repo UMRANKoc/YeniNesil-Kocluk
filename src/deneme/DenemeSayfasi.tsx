@@ -1,5 +1,5 @@
 import { kalici, gecici } from '../ortak/depo';
-import { oturumAc, oturumKapat } from '../ortak/oturum';
+import { cikisHaberi, oturumAc, oturumKapat } from '../ortak/oturum';
 import { Dugme, Ekran, Kutu, useBildirim } from '../ortak/parcalar';
 import type { GunHali, Hesap } from '../servis';
 import { yerineGit } from '../ortak/yol';
@@ -263,6 +263,9 @@ export function DenemeSayfasi() {
           ['Kurum aradı, hesap açıldı', guven('sevgi.v27', 'acildi')],
           ['Şifre başka yerden değişti', guven('sevgi.v27', 'degisti')],
           ['Yedek kod', guven('sevgi.v27', undefined, 'yedek-kod')],
+          ['Velinin izinleri', guven('sevgi.v27', undefined, 'izinler')],
+          ['Kısıtlı velinin izinleri', guven('sevgi.v27', 'kisitli', 'izinler')],
+          ['Öğrencinin şifresi değişti', () => { cikis(undefined, '')(); cikisHaberi({ an: new Date().toISOString(), yol: 'baglanti', islem: 'elif.n27', ogrenci: true }); }],
           ['Veli bağlantısının süresi dolmuş', cikis(undefined, 'davet/veli-dolmus')],
           ['Veli bağlantısı kullanılmış', cikis('kisitli', 'davet/veli-kullanilmis')],
           ['Koç: velinin bağlantı isteği', guven('deniz.koc', 'istek')],
@@ -273,7 +276,7 @@ export function DenemeSayfasi() {
         ]}
       />
       <Kutu baslik="Ne yazmalı?">
-        Öğrenci adı: Elif Naz Nalbant. Kullanıcı adları: elif.n27, kerem.a27, sevgi.v27 ve derya.v27 (veli), deniz.koc (koç). Şifre: 15 karakter ve üstü ne yazarsan olur, kendi şifreni yazma. Kod: 000000 dışında 6 rakam. Velinin yedek kodu: 12 harf ya da rakam. Velinin arama sayısı: 4821. Toprak’ın kodunu yönetim panelinde “Kod ver” ile alırsın.
+        Öğrenci adı: Elif Naz Nalbant. Kullanıcı adları: elif.n27, kerem.a27, sevgi.v27 ve derya.v27 (veli), deniz.koc (koç). Şifre: 15 karakter ve üstü ne yazarsan olur, kendi şifreni yazma. Kod: 000000 dışında 6 rakam. Öğrenci “eski” ile başlayan şifre yazarsa eski şifre uyarısı çıkar. Velinin yedek kodu: 12 harf ya da rakam. Velinin arama sayısı: 4821. Toprak’ın kodunu yönetim panelinde “Kod ver” ile alırsın.
       </Kutu>
       <Liste
         baslik="Bugün ekranının diğer hâlleri"

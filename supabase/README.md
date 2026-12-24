@@ -64,6 +64,7 @@ Ziyaretçi veritabanına hiç ulaşamaz; yayındaki paketleri, bilgi formunu ve 
 | `migrations/…2200_yonetim_paneli` | Yönetim panelinin tek okuması ve tek yazması, kod sorma, geri alma, bilgi isteği, öğretmen onayı, sınav kuralı sürümleri |
 | `migrations/…2300_karne_ekrani` | Karne ekranlarının okuması ve yazması, öğrencinin kendi karnesi, denemelerden koça düşen notlar |
 | `migrations/…2400_mesaj_ekleri` | Mesaja eklenen dosyanın yüklenmesi, gönderilmesi ve silinmesi |
+| `migrations/…2500_veli_izinleri` | Velinin izinlerini görmesi, yoklamaya ayrı izin vermesi, onayını geri alması |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
 | `functions/videolar` | YouTube bağlantısındaki videoları getirir. YouTube anahtarı yalnız burada durur |
 | `functions/dosya` | Mesaja eklenen fotoğraf ve PDF'i depoya koyar, açar, siler |
@@ -71,7 +72,7 @@ Ziyaretçi veritabanına hiç ulaşamaz; yayındaki paketleri, bilgi formunu ve 
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
 | `test/01` | Bütün tablolar x bütün kişiler |
 | `test/sunucu` | Gerçek parçalarla deneme |
-| `test/02` - `23` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu, sonra ekran ekran okuma ve yazma |
+| `test/02` - `24` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu, sonra ekran ekran okuma ve yazma |
 
 Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` listesine satır ekler. Eklemezse test kalır. Yeni tablo ve işlem kendiliğinden kapalı başlar.
 
@@ -171,6 +172,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 
 ## Bilerek bırakılanlar
 
+- Hesap ve yoklama izninin metni `metin` tablosunda yayınlanmadan izin alınmaz; metni hukukçu onaylar. Veli onayını geri alınca hesap hemen kapanır, panelde nedeni yazar ama yöneticiye ayrıca haber gitmez. Veli onayı aranmayan (18 yaşını doldurmuş) öğrencinin yoklama iznini kendisinin vereceği ekran daha yok; o öğrenciye yoklama çıkmaz.
 - Koçun listesindeki satırları site kurar (`src/koc/satirlar.ts`), veritabanı yalnız bekleyen kayıtları verir. Veli başka yolla şifresini yenilerse bağlantı isteği sessizce kalkar, "yenilendi" satırı çıkmaz. Geciken kamp listede yoktur, Kamplar ekranında görünür. İzinliyken haber gidecek kurum sorumlusu daha girilmez, ekran "kimseye haber gitmez" der.
 - Koçun şifre bağlantısında kurum kodu yoktur, kullanıcı adı sorulur. Bağlantıyı yönetici koçun kendisine verir.
 - Şifre değiştiği saniyede açılmış eski oturum kapanmış sayılmaz (an saniyeyle tutulur).

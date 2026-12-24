@@ -25,7 +25,7 @@ import { yonetimOrnegi } from './denemeYonetim';
 import { acikPaketler, donusGunu, formEksigi, geriAl, iletisim, kayitEkle, kodGerekir, KuralHatasi, ogretmenOnayi, yonet } from '../yonetim/mantik';
 import type { YonetimVerisi } from '../yonetim/tipler';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
-import { UlasilamadiHatasi, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type GirisSonucu, type VeliHesapSonucu, type YenilemeYolu, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocIzni, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
+import { UlasilamadiHatasi, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type GirisSonucu, type VeliHesapSonucu, type VeliIzni, type YenilemeYolu, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocIzni, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
 
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
@@ -62,6 +62,8 @@ interface Durum {
   kitap?: KitapKaydi;
   /** Yoksa örnek yazışmalar. */
   mesaj?: MesajKaydi;
+  /** Velinin geri aldığı izinler. Yazmayan açıktır. */
+  izinsiz?: Record<string, { hesap?: boolean; yoklama?: boolean }>;
   /** Öğrencinin bu haftaki yoklaması. */
   yoklama?: Record<string, YoklamaKaydi>;
   /** Deneme sayfası kartı her gün açık tutar. */
@@ -197,6 +199,12 @@ function veliHesabiVer({ kullaniciAdi: id, surum = 0 }: Hesap): VeliHesapSonucu 
   const g = guveni(id);
   if (surum !== g.surum) return { tur: 'cikis', an: g.degisti!.an, yol: g.degisti!.yol, islem: id };
   return { tur: 'tamam', hesap: { hitap: hitapla(id), kisitli: g.kisitli, sayi: g.arama?.neden === 'dogrula' ? g.arama.sayi : undefined, bildirdi: g.arama?.neden === 'bildirim', istek: g.istek, yedek: g.yedek, acildi: g.acildi } };
+}
+function izinleriVer({ kullaniciAdi }: Hesap): VeliIzni[] {
+  return (HESAPLAR[kullaniciAdi].cocuklar ?? []).map((id) => {
+    const y = oku().izinsiz?.[id];
+    return { id, ad: PROGRAMLAR[id].ogrenci.ad, hesap: !y?.hesap, kapali: !!y?.hesap, yoklama: !y?.yoklama, yoklamaHazir: true };
+  });
 }
 /** Kısıtlı veliye yazışma ve randevu hiç gönderilmez. */
 const kisitli = (h: Hesap) => h.rol === 'veli' && !!guveni(h.kullaniciAdi).kisitli;
@@ -699,6 +707,7 @@ function yoklamaKaydi(id: string): YoklamaKaydi | undefined {
   return id === 'elif.n27' ? { hafta, yanit: [7, 5, 6, 6], an: Date.parse(hafta), okundu: true } : undefined;
 }
 function yoklamaDurumu(id: string): BugunVerisi['yoklama'] {
+  if (oku().izinsiz?.[id]?.yoklama) return undefined;
   const tarih = bugunTarihi();
   const dersler = Object.keys(PROGRAMLAR[id]?.dersler ?? {}).map(Number);
   // Örnekte Kerem'in haftalık görüşmesi hep bugündür.
@@ -838,7 +847,7 @@ export const denemeServisi: Servis = {
     const hesap = HESAPLAR[kullaniciAdi];
     const g = guveni(kullaniciAdi);
     return sinirla('sifre', !!hesap && [...sifre].length >= 15 && !g.iptal, (): GirisSonucu => {
-      if (g.degisti && /^eski/i.test(sifre)) return { tur: 'eski', an: g.degisti.an, islem: kullaniciAdi };
+      if (/^eski/i.test(sifre) && (g.degisti || hesap.rol === 'ogrenci')) return { tur: 'eski', an: g.degisti?.an ?? new Date(Date.now() - GUN).toISOString(), islem: kullaniciAdi };
       return hesap.rol === 'koc' || hesap.rol === 'yonetici' ? { tur: 'kod', islem: kullaniciAdi } : { tur: 'tamam', hesap: { kullaniciAdi, rol: hesap.rol, surum: g.surum } };
     });
   },
@@ -898,6 +907,18 @@ export const denemeServisi: Servis = {
     return veliHesabiVer(hesap);
   },
 
+  async veliIzinleri(hesap) {
+    await yol(300);
+    return izinleriVer(hesap);
+  },
+
+  async veliIzniYaz(hesap, cocuk, tur, ver) {
+    await yol(400);
+    if (HESAPLAR[hesap.kullaniciAdi].cocuklar?.includes(cocuk))
+      degistir((d) => (d.izinsiz = { ...d.izinsiz, [cocuk]: { ...d.izinsiz?.[cocuk], [tur]: !ver } }));
+    return izinleriVer(hesap);
+  },
+
   async yedekKodAl({ kullaniciAdi: id }, sifre) {
     await yol(700);
     return sinirla('sifre', [...sifre].length >= 15 && !guveni(id).kisitli, () => {
@@ -942,9 +963,10 @@ export const denemeServisi: Servis = {
     degistir((d) => (d.davetler[davet] = 'kapali'));
   },
 
-  async veliOnayla(davet) {
+  async veliOnayla(davet, yoklama) {
     await yol(400);
-    gecerliDavet(davet);
+    const { kullaniciAdi } = gecerliDavet(davet);
+    degistir((d) => (d.izinsiz = { ...d.izinsiz, ...Object.fromEntries((HESAPLAR[kullaniciAdi].cocuklar ?? []).map((id) => [id, { yoklama: !yoklama }])) }));
   },
 
   async sifreBelirle(davet) {
@@ -1482,6 +1504,7 @@ export const denemeAyari = {
     degistir((d) => {
       d.guven = hal ? { 'sevgi.v27': g[hal] } : undefined;
       delete d.sayaclar.yedek;
+      d.izinsiz = undefined;
       for (const k of ['veli-yenileme', 'veli-kullanilmis']) {
         delete d.davetler[k];
         delete d.davetYanlis[k];

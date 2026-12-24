@@ -53,6 +53,8 @@ export const giris = {
     }
     return veliHesabi();
   },
+  veliIzinleri: () => al(vt.rpc('izinlerim')),
+  veliIzniYaz: (_hesap, p_ogrenci, tur, p_ver) => al(vt.rpc('izin_degistir', { p_ogrenci, p_tur: tur === 'hesap' ? 'hesap_acma' : 'yoklama', p_ver })),
   yedekKodAl: (_hesap, sifre) => kapi('yedekKodAl', { sifre }, true),
   async cikisYap() {
     const j = silineniAl();
@@ -61,7 +63,7 @@ export const giris = {
   davetOku: (davet) => kapi('davetOku', { davet }),
   davetDogrula: (davet, yazilan) => kapi('davetDogrula', { davet, yazilan }),
   davetKapat: (davet) => kapi('davetKapat', { davet }),
-  veliOnayla: (davet) => kapi('veliOnayla', { davet }),
+  veliOnayla: (davet, yoklama) => kapi('veliOnayla', { davet, yoklama }),
   async sifreBelirle(davet, sifre) {
     const h = await kapi<Gelen | null>('sifreBelirle', { davet, sifre });
     return h && hesapAl(h);

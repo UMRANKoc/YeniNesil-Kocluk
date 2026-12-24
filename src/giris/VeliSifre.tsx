@@ -131,19 +131,21 @@ export function VeliBaglantisi({ davet, durum }: { davet: string; durum: DavetDu
 }
 
 /** Eski şifre yazılınca ya da başka yerden değişen şifre oturumu kapatınca. */
-export function SifreDegismis({ an, yol, islem, girisYap, unuttum }: { an: string; yol?: YenilemeYolu; islem: string; girisYap: () => void; unuttum: () => void }) {
+export function SifreDegismis({ siz, an, yol, islem, girisYap, unuttum }: { siz: boolean; an: string; yol?: YenilemeYolu; islem: string; girisYap: () => void; unuttum: () => void }) {
   const [bildirildi, setBildirildi] = useState(false);
-  const is = useIslem(true);
-  if (bildirildi) return <Bildirildi donus={girisYap} />;
+  const is = useIslem(siz);
+  if (bildirildi) return siz ? <Bildirildi donus={girisYap} /> : <OgrenciBildirdi donus={girisYap} />;
   const gun = bugunTarihi(new Date(an));
   const zaman = gun === bugunTarihi() ? `Bugün ${saatte(saatYaz(new Date(an)))}` : bulunma(kisaTarih(gun));
   return (
     <Ekran
-      baslik={yol ? 'Şifreniz değişti' : 'Şifreniz değişmiş'}
-      metin={yol ? `${zaman}, ${YOL_ADI[yol]}. Bu yüzden buradan çıkış yaptık.` : `Bu şifre ${zaman[0].toLocaleLowerCase('tr')}${zaman.slice(1)} değişti. Yeni şifrenizle girin.`}
+      baslik={`${siz ? 'Şifreniz' : 'Şifren'} ${yol ? 'değişti' : 'değişmiş'}`}
+      metin={yol ? `${zaman}, ${YOL_ADI[yol]}. Bu yüzden buradan çıkış yaptık.` : `Bu şifre ${zaman[0].toLocaleLowerCase('tr')}${zaman.slice(1)} değişti. ${siz ? 'Yeni şifrenizle girin.' : 'Yeni şifrenle gir.'}`}
       uyari={is.uyari}
     >
-      <Kutu baslik="Siz değiştirmediyseniz bildirin">Kurumunuz sizi kayıtlı numaranızdan arar. Koçunuza haber gitmez.</Kutu>
+      {siz
+        ? <Kutu baslik="Siz değiştirmediyseniz bildirin">Kurumunuz sizi kayıtlı numaranızdan arar. Koçunuza haber gitmez.</Kutu>
+        : <Kutu baslik="Sen değiştirmediysen bildir">Kurumun seni ya da velini arar. Koçuna haber gitmez.</Kutu>}
       <div className="dugmeler">
         <Dugme onClick={girisYap}>Yeni şifremle gir</Dugme>
         <Dugme bos kapali={is.mesgul} onClick={() => is.calistir(() => servis.sifreBildir({ islem }), () => setBildirildi(true))}>Ben değiştirmedim</Dugme>
@@ -152,6 +154,13 @@ export function SifreDegismis({ an, yol, islem, girisYap, unuttum }: { an: strin
     </Ekran>
   );
 }
+
+const OgrenciBildirdi = ({ donus }: { donus: () => void }) => (
+  <Ekran key="bildirildi" baslik="Kurumuna haber verdik" metin="Hafta içi 24 saat içinde seni ya da velini arayacak.">
+    <Kutu baslik="Aradıklarında">Değişen şifreyi iptal eder, sana yeni bağlantı göndeririz. Şifren sorulmaz.</Kutu>
+    <Dugme bos onClick={donus}>Girişe dön</Dugme>
+  </Ekran>
+);
 
 const Bildirildi = ({ donus }: { donus: () => void }) => (
   <Ekran key="bildirildi" baslik="Hesabı korumaya aldık" metin="Kurumunuz hafta içi 24 saat içinde kayıtlı numaranızdan arayacak.">

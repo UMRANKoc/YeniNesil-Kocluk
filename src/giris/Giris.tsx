@@ -12,21 +12,21 @@ type GirisTuru = Exclude<Rol, 'yonetici'>;
 const BASLIK: Record<GirisTuru, string> = { ogrenci: 'Giriş yap', veli: 'Veli girişi', koc: 'Koç girişi' };
 const ROL_ADI: Record<GirisTuru, string> = { ogrenci: 'Öğrenci girişi', veli: 'Veli girişi', koc: 'Koç girişi' };
 
-type Adim = { ekran: 'sifre' } | { ekran: 'kod'; islem: string; kur?: KodKurulumu } | { ekran: 'yardim' } | { ekran: 'istekAlindi' } | { ekran: 'degismis'; an: string; yol?: YenilemeYolu; islem: string };
+type Adim = { ekran: 'sifre' } | { ekran: 'kod'; islem: string; kur?: KodKurulumu } | { ekran: 'yardim' } | { ekran: 'istekAlindi' } | { ekran: 'degismis'; an: string; yol?: YenilemeYolu; islem: string; ogrenci?: boolean };
 
 export function Giris() {
   const [adim, setAdim] = useState<Adim>(() => {
     const c = cikisOku();
     return c ? { ekran: 'degismis', ...c } : { ekran: 'sifre' };
   });
-  const [rol, setRol] = useState<GirisTuru>(adim.ekran === 'degismis' ? 'veli' : 'ogrenci');
+  const [rol, setRol] = useState<GirisTuru>(adim.ekran === 'degismis' && !adim.ogrenci ? 'veli' : 'ogrenci');
   const [ad, setAd] = useState('');
   const donus = () => setAdim({ ekran: 'sifre' });
 
   if (adim.ekran === 'kod') return <KocKodu islem={adim.islem} kur={adim.kur} yardim={() => setAdim({ ekran: 'yardim' })} />;
   if (adim.ekran === 'degismis') {
     const git = (ekran: 'sifre' | 'yardim') => () => { cikisSil(); setAdim({ ekran }); };
-    return <SifreDegismis an={adim.an} yol={adim.yol} islem={adim.islem} girisYap={git('sifre')} unuttum={git('yardim')} />;
+    return <SifreDegismis siz={rol !== 'ogrenci'} an={adim.an} yol={adim.yol} islem={adim.islem} girisYap={git('sifre')} unuttum={git('yardim')} />;
   }
   if (adim.ekran === 'yardim' && rol === 'veli') return <VeliSifre ad={ad} donus={donus} />;
   if (adim.ekran === 'yardim' && rol === 'koc')
