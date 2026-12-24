@@ -319,6 +319,110 @@ export interface ProgramListesi {
   kisiler: { id: string; ad: string; sinif: string; not: string }[];
 }
 
+/** Kamptaki tek video. Konudaki sırası no. */
+export interface KampVideosu {
+  id: string;
+  konu: string;
+  no: number;
+  /** Videonun süresi, dakika. */
+  dk: number;
+  /** youtube: sitede açılamaz. cocuk: izleme ölçülmez. İkisinde de öğrenci işaretler. */
+  izleme?: 'youtube' | 'cocuk';
+  bitti?: 'olctu' | 'isaret';
+  /** Testi de çözüldü, konu pekişti. */
+  test?: boolean;
+  /** Takıldı, kaç iş günüdür koçu bekliyor. Test ve sıradaki video da bekler. */
+  takildi?: number;
+  /** Koç açıkladı, testi yeniden verilecek. */
+  testAcildi?: boolean;
+  /** YouTube'dan silinmiş ya da gizlenmiş. */
+  acilmiyor?: boolean;
+}
+
+export type KaymaNedeni = 'Koç yanıtı beklendi' | 'Program yenilendi' | 'Okul yoğundu';
+
+export interface Kamp {
+  id: string;
+  ogrenciId: string;
+  ad: string;
+  ders: string;
+  videolar: KampVideosu[];
+  /** Haftada kaç video. */
+  tempo: number;
+  /** 1, 1.25 ya da 1.5 */
+  hiz: number;
+  /** İlk haftanın pazartesisi. */
+  basla: string;
+  /** Kurulduğu gün hesaplanan bitiş. Hiç silinmez. */
+  ilk: string;
+  enGec: string;
+  neden: KaymaNedeni;
+  /** Nedenin yazıldığı bitiş tarihi. Neden yalnız tarih daha ileri giderse değişir. */
+  nedenBitis?: string;
+  /** Daha hiçbir programa girmedi, öğrenci görmüyor. */
+  yeni?: boolean;
+  durdu?: boolean;
+  bitti?: string;
+  /** Takıldığı yerin sorulduğu gün. */
+  soruldu?: string;
+}
+
+export interface KampOgrencisi {
+  id: string;
+  ad: string;
+  sinif: string;
+  dershaneli: boolean;
+  /** Pazartesiden pazara günlük en çok görev, dinlenme günü 0. */
+  sinir: number[];
+  verilen: number;
+  yapilan: number;
+  /** Dershanesizde bitirdiği konular. */
+  bitirdi: string[];
+  /** Dershanelide yalnız eksik konular seçili gelir. */
+  eksik?: string[];
+  /** Programı gönderilmemiş ilk hafta. */
+  ilkHafta: string;
+}
+
+/** Panelden değişen sayılar. */
+export interface KampAyari {
+  sinavAdi: string;
+  sinav: string;
+  tatiller: string[];
+  /** Not alma payı. Bir video, süresinin bu katı kadar iştir. */
+  pay: number;
+  /** Bundan uzun video iki parçaya bölünür. */
+  enUzun: number;
+  /** Haftada kampa verilmeyen görev sayısı. */
+  kampDisi: number;
+  enAzGorev: number;
+  /** Sınavdan önce tekrara kalması istenen gün. */
+  tekrarGunu: number;
+  oneriTempo: number;
+}
+
+export interface VideoListesi {
+  ad: string;
+  kanal: string;
+  ders: string;
+  videolar: KampVideosu[];
+  /** Site konusunu bulamadı, koç karar verir. */
+  konusuz: { id: string; ad: string; dk: number }[];
+}
+
+export interface KampVerisi {
+  /** Alındığı an (ISO). */
+  alindi: string;
+  tarih: string;
+  ayar: KampAyari;
+  ogrenciler: KampOgrencisi[];
+  /** Kurulma sırasıyla: önce kurulan önce yer alır. */
+  kamplar: Kamp[];
+  kayitli: { id: string; ad: string; kanal: string; sayi: number }[];
+}
+
+export type YeniKamp = Pick<Kamp, 'ogrenciId' | 'ad' | 'ders' | 'videolar' | 'tempo' | 'hiz'>;
+
 export interface SinavDersi {
   ad: string;
   soru: number;
@@ -380,6 +484,8 @@ export interface VeliBilgisi {
   /** Gelecek haftanın programı gönderildiyse planı. */
   gelecek?: { hafta: string; plan?: PlanGunu[] };
   /** Koçun son açıklaması. metin yalnız bu özete yazdıysa gelir. */
+  /** Süren kampların bitiş tarihi. Kaydıysa ilk tarihi ve nedeni. Video dökümü gönderilmez. */
+  kamplar: { ad: string; bitis: string; ilk?: string; neden?: string }[];
   aciklama?: { tarih: string; metin?: string };
   aciklamaEnGec: string;
   /** Yalnız veliye açılmış denemeler. Bekleyen deneme velinin cihazına hiç gönderilmez. */
@@ -437,6 +543,16 @@ export interface Servis {
   /** Sunucu sınırları ve karar bekleyen işi yeniden denetler. */
   programGonder(hesap: Hesap, ogrenciId: string, hafta: string, taslak: ProgramTaslagi): Promise<ProgramBilgisi>;
   programGeriCek(hesap: Hesap, ogrenciId: string, hafta: string): Promise<ProgramBilgisi>;
+
+  kampVerisi(hesap: Hesap): Promise<KampVerisi>;
+  /** Bağlantıdaki ya da kayıtlı kamptaki videolar, konularına bağlanmış. null: liste gizli ya da silinmiş. */
+  videolariGetir(hesap: Hesap, nereden: { baglanti: string } | { kayitli: string }): Promise<VideoListesi | null>;
+  /** İlk ve en geç tarihi sunucu yeniden hesaplar. */
+  kampKur(hesap: Hesap, kamp: YeniKamp): Promise<{ id: string; veri: KampVerisi }>;
+  /** Yalnız kurma geri alınırken. */
+  kampSil(hesap: Hesap, id: string): Promise<KampVerisi>;
+  /** mesaj: takıldığı yer sorulurken öğrenciye gider. */
+  kampYaz(hesap: Hesap, kamp: Kamp, mesaj?: string): Promise<KampVerisi>;
 
   /** Parmak izi veya telefon şifresiyle, ekran başındakinin koç olduğunu doğrular. */
   yenidenDogrula(hesap: Hesap): Promise<boolean>;

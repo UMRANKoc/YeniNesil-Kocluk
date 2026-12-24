@@ -182,7 +182,7 @@ function Ozet({ v, denemeAc, planAc }: { v: VeliBilgisi; denemeAc: () => void; p
   const s = haftaSonucu(v);
   const koc = kocYazisi(v);
   const bekleyen = bekleyenOzet(v);
-  const { suren, gelecek } = v;
+  const { suren, gelecek, kamplar } = v;
   const planDugmesi = (ad: string, hafta: string, plan: PlanGunu[]) => <Dugme bos onClick={() => planAc(hafta, plan)}>{ad}</Dugme>;
   return (
     <>
@@ -224,6 +224,12 @@ function Ozet({ v, denemeAc, planAc }: { v: VeliBilgisi; denemeAc: () => void; p
           ? planDugmesi(`${haftaYazisi(gelecek.hafta)} planını aç`, gelecek.hafta, gelecek.plan)
           : <p className="soluk">{haftaYazisi(gelecek.hafta)} programı hazırlanıyor. Gönderilince burada açılır.</p>)}
       </Kart>
+      {kamplar.map((k) => (
+        <Kart key={k.ad} baslik={k.ad}>
+          <p>Tahmini bitiş {kisaTarih(k.bitis)}.{k.ilk && ` İlk tarih ${kisaTarih(k.ilk)} idi.`}</p>
+          {k.neden && <p>Neden: {k.neden}.</p>}
+        </Kart>
+      ))}
     </>
   );
 }

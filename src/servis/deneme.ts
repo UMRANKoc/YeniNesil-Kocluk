@@ -1,14 +1,16 @@
 import { kalici } from '../ortak/depo';
 import { adUyar, kullaniciAdiDuzelt } from '../ortak/metin';
 import { bosYanit, dinlenmeGunu, haftaSayilari, kocIsleri, secilenKitaplar } from '../baslangic/mantik';
+import { baglantiTuru, durum as kampDurumu, haftaSatirlari, hesapla, oburleri, suruyor } from '../kamp/mantik';
 import { gonderEngeli, yeniTaslak } from '../program/mantik';
 import { bugunTarihi, gunEkle, haftaninGunu, programHaftasi, saatYaz } from '../ortak/tarih';
 import { elifOnayi, GORUSMELER, satirlar, TOPLU, YOKLAMA_YANITLARI, YOKLAMALAR } from './denemeKoc';
 import { PROFILLER } from './denemeBaslangic';
 import { gununGorevleri, PROGRAM_KISILERI, PROGRAMLAR, programAnahtari, programTemeli } from './denemeProgram';
 import { veliKur, type VeliHali } from './denemeVeli';
+import { KAMP_AYARI, KAMP_OGRENCILERI, LISTELER, ornekKamplar } from './denemeKamp';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
-import { UlasilamadiHatasi, type BaslangicBilgisi, type BaslangicKarari, type BaslangicYaniti, type Bekleme, type BugunVerisi, type Hesap, type Isaretler, type KocIsareti, type ProgramTaslagi, type Servis } from './tipler';
+import { UlasilamadiHatasi, type BaslangicBilgisi, type BaslangicKarari, type BaslangicYaniti, type Bekleme, type BugunVerisi, type Hesap, type Isaretler, type Kamp, type KampVerisi, type KocIsareti, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type Servis } from './tipler';
 
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
@@ -34,6 +36,8 @@ interface Durum {
   baslangic: Record<string, KayitliBaslangic>;
   /** Öğrencinin velisine hemen açtığı denemeler. */
   paylasilan: string[];
+  /** Yoksa örnek kamplar. */
+  kamplar?: Kamp[];
 }
 
 /** Kayıt varsa öğrenciye başlangıç soruları açılır. */
@@ -112,9 +116,49 @@ async function gunlukOku() {
 
 const yeniBaslangic = (): KayitliBaslangic => ({ yanit: bosYanit(), kararlar: [] });
 
+function kampKurVerisi(): KampVerisi {
+  const d = oku();
+  const tarih = bugunTarihi();
+  const hafta = programHaftasi(tarih);
+  const sayi = (l: (typeof LISTELER)['mat']) => l.videolar.length + l.konusuz.length;
+  return {
+    alindi: new Date().toISOString(),
+    tarih,
+    ayar: KAMP_AYARI,
+    ogrenciler: KAMP_OGRENCILERI.map((o) => ({ ...o, ilkHafta: d.programlar[programAnahtari(o.id, hafta)]?.gonderildi ? gunEkle(hafta, 7) : hafta })),
+    kamplar: d.kamplar ?? ornekKamplar(hafta),
+    kayitli: (['mat', 'fen'] as const).map((id) => ({ id, ad: LISTELER[id].ad, kanal: LISTELER[id].kanal, sayi: sayi(LISTELER[id]) })),
+  };
+}
+
+const kamplariDegistir = (f: (l: Kamp[]) => Kamp[]) => {
+  const l = f(kampKurVerisi().kamplar);
+  degistir((d) => (d.kamplar = l));
+  return kampKurVerisi();
+};
+
+/** Süren kampların o haftaki videoları ve testleri, öneride en önde. */
+function kampAdaylari(id: string, b: ProgramBilgisi) {
+  const v = kampKurVerisi();
+  // Hafta gönderildiyse kampın sırası sonraki haftadan başlar, eski öneri değişmez.
+  if (v.ogrenciler.find((o) => o.id === id)?.ilkHafta !== b.hafta) return;
+  const kamplar = v.kamplar.filter((k) => k.ogrenciId === id && suruyor(k));
+  const kampIsi = (a: ProgramGorevi) => a.is === 'video' || a.neden === 'Videonun testi';
+  const adaylar = kamplar.flatMap((k) =>
+    haftaSatirlari(kampDurumu(v, k).buHafta.filter((p) => p.hafta === b.hafta)).map(({ gun, video: x, test }): ProgramGorevi => {
+      const konu = ((b.konular = { ...b.konular })[k.ders] ??= []).find((y) => y.ad === x.konu);
+      if (!konu) b.konular[k.ders] = [...b.konular[k.ders], { ad: x.konu, kitap: `Örnek ${k.ders} Soru Bankası`, siradakiTest: 1, soru: 12 }];
+      const ortak = { gun, ders: k.ders, konu: x.konu, neden: test ? 'Videonun testi' : 'Takvimde sıradaki konu' };
+      return test ? { ...ortak, id: `kt-${k.id}-${x.id}`, is: 'test', no: x.no, soru: 12, once: x.bitti ? undefined : `kv-${k.id}-${x.id}` } : { ...ortak, id: `kv-${k.id}-${x.id}`, is: 'video', no: x.no };
+    }),
+  );
+  b.adaylar = [...adaylar, ...b.adaylar.filter((a) => !kampIsi(a))];
+}
+
 function programKur(id: string) {
   const b = programTemeli(id, bugunTarihi());
   const d = oku();
+  if (b.durum === 'hazir') kampAdaylari(id, b);
   const bas = d.baslangic[id];
   if (bas) {
     // İlk program: kayıt yok, öneri yanıtlardan kurulur.
@@ -165,6 +209,10 @@ function veliVer({ kullaniciAdi, rol }: Hesap, cocuk?: string) {
     hal,
     paylasilan,
     baslangicta: !!baslangic[id],
+    kamplar: kampKurVerisi().kamplar.filter((k) => k.ogrenciId === id && suruyor(k) && !k.yeni).map((k) => {
+      const { hesap, kayma } = kampDurumu(kampKurVerisi(), k);
+      return { ad: k.ad, bitis: hesap.bitis, ilk: kayma > 0 ? k.ilk : undefined, neden: kayma > 0 ? k.neden : undefined };
+    }),
     program: (hafta) => {
       const k = programlar[programAnahtari(id, hafta)];
       return k?.gonderildi ? k.taslak : undefined;
@@ -389,6 +437,7 @@ export const denemeServisi: Servis = {
     const b = programKur(id);
     if (b.baslangic?.bekliyor || gonderEngeli(b, taslak)) throw new UlasilamadiHatasi('sunucu');
     programYaz(id, hafta, () => ({ taslak, gonderildi: new Date().toISOString() }));
+    if (oku().kamplar) kamplariDegistir((l) => l.map((k) => (k.ogrenciId === id ? { ...k, yeni: undefined } : k)));
     return programKur(id);
   },
 
@@ -396,6 +445,39 @@ export const denemeServisi: Servis = {
     await yol(400);
     if (programKur(id).gonderim?.geriAlinir) programYaz(id, hafta, (k) => ({ taslak: k!.taslak }));
     return programKur(id);
+  },
+
+  async kampVerisi() {
+    await gunlukOku();
+    return kampKurVerisi();
+  },
+
+  async videolariGetir(_, nereden) {
+    await yol(900);
+    if ('kayitli' in nereden) return LISTELER[nereden.kayitli as 'mat'];
+    if (/gizli/i.test(nereden.baglanti)) return null;
+    if (/hata/i.test(nereden.baglanti)) throw new UlasilamadiHatasi('sunucu');
+    return LISTELER[baglantiTuru(nereden.baglanti) === 'liste' ? 'fen' : 'tek'];
+  },
+
+  async kampKur(_, yeni) {
+    await yol(500);
+    const v = kampKurVerisi();
+    const o = v.ogrenciler.find((x) => x.id === yeni.ogrenciId)!;
+    const h = hesapla(v.ayar, o, yeni.videolar, { basla: o.ilkHafta, tempo: yeni.tempo, hiz: yeni.hiz, oburleri: oburleri(v, o.id) });
+    if (!h || h.enGec >= v.ayar.sinav) throw new UlasilamadiHatasi('sunucu');
+    const id = 'k' + Date.now();
+    return { id, veri: kamplariDegistir((l) => [...l, { ...yeni, id, basla: o.ilkHafta, ilk: h.bitis, enGec: h.enGec, neden: 'Program yenilendi', yeni: true }]) };
+  },
+
+  async kampSil(_, id) {
+    await yol(300);
+    return kamplariDegistir((l) => l.filter((k) => k.id !== id || !k.yeni));
+  },
+
+  async kampYaz(_, kamp) {
+    await yol(300);
+    return kamplariDegistir((l) => l.map((k) => (k.id === kamp.id ? { ...kamp, ilk: k.ilk } : k)));
   },
 
   async yenidenDogrula() {
@@ -421,6 +503,8 @@ export const denemeAyari = {
     programYaz(id, b.hafta, () => ({ taslak, gonderildi: new Date().toISOString(), baslayan: taslak.gorevler.filter((x) => x.gun === ilk).map((x) => x.id) }));
   },
   /** Program ve başlangıç yanıtları silinir, öğrenci alışılmış hâline döner. */
+  /** bos: hiç kamp yok. */
+  kampSifirla: (bos = false) => degistir((d) => (d.kamplar = bos ? [] : undefined)),
   paylasimSil: () => degistir((d) => (d.paylasilan = [])),
   programSil: () => degistir((d) => Object.assign(d, { programlar: {}, baslangic: {} })),
   baslangicSil: (id: string) => degistir((d) => delete d.baslangic[id]),

@@ -3,6 +3,7 @@ import { DenemeSayfasi } from './deneme/DenemeSayfasi';
 import { Davet } from './giris/Davet';
 import { Giris } from './giris/Giris';
 import { Koc } from './koc/Koc';
+import { Kamplar } from './kamp/Kamplar';
 import { Program } from './program/Program';
 import { ProgramListesi } from './program/ProgramListesi';
 import { useOturum } from './ortak/oturum';
@@ -25,6 +26,8 @@ export function App() {
   const ogrenci = /^program\/([\w.-]+)$/.exec(yol)?.[1];
   if (oturum.rol === 'koc' && ogrenci) return <Program key={ogrenci} oturum={oturum} ogrenci={ogrenci} />;
   if (oturum.rol === 'koc' && yol === 'program') return <ProgramListesi oturum={oturum} />;
+  const kamplar = /^kamplar(?:\/([\w-]+))?$/.exec(yol);
+  if (oturum.rol === 'koc' && kamplar) return <Kamplar oturum={oturum} sayfa={kamplar[1]} />;
   if (oturum.rol === 'koc') return <Koc key={oturum.kullaniciAdi} oturum={oturum} />;
   return <Veli key={oturum.kullaniciAdi} oturum={oturum} denemeler={yol === 'denemeler'} />;
 }

@@ -43,6 +43,7 @@ export function ProgramListesi({ oturum }: { oturum: Oturum }) {
         <p>{liste ? `${haftaYazisi(liste.hafta)} haftası` : 'Haftalık program'}</p>
         <h1>{liste ? (liste.toplam ? `Programı hazır olmayan: ${liste.toplam}` : 'Bütün programlar gönderildi.') : 'Programlar'}</h1>
       </header>
+      <Dugme bos className="kisa" onClick={() => git('kamplar')}>Kamplar</Dugme>
       {cevrimdisi && liste && <p className="uyari">İnternet yok. Liste eski olabilir.</p>}
       {!liste && hata && (
         <section className="bilgi">

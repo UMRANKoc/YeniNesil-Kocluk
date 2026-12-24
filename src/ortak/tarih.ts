@@ -27,6 +27,7 @@ export const sonrakiGunAdi = (tarih: string) => (Date.parse(isGunuSonra(tarih)) 
 export const saatYaz = (an = new Date()) => new Intl.DateTimeFormat('tr-TR', { timeZone: DILIM, hour: '2-digit', minute: '2-digit' }).format(an).replace(':', '.');
 
 const GUN_MS = 86_400_000;
+export const gunFarki = (once: string, sonra: string) => (Date.parse(sonra) - Date.parse(once)) / GUN_MS;
 export const gunEkle = (tarih: string, n: number) => new Date(Date.parse(tarih) + n * GUN_MS).toISOString().slice(0, 10);
 
 /** Pazartesi 0, pazar 6. */

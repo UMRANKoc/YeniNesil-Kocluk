@@ -69,7 +69,7 @@ const KISILER: Record<string, Kisi> = {
     sonrakiSonlar: { yapildi: 8, mazeret: 1 },
     gorusme: { saat: '19.30', konu: 'Son üç deneme ve Kareköklü İfadeler' },
     aciklama: { gun: 0, metin: 'Perşembe görüşmesinde son üç denemeye birlikte bakacağız. Yükü artırmıyoruz.' },
-    neden: 'Kareköklü İfadeler sürüyor. Pazar dinlenme. Kampın 1. videosu bu haftanın planında. Sırada: Veri Analizi.',
+    neden: 'Kareköklü İfadeler sürüyor. Pazar dinlenme. Kareköklü İfadeler 1. video bu haftanın planında. Sırada: Veri Analizi.',
     plan: [
       gun(0, '', 'Matematik: Üslü İfadeler, 12 soru', 'Fen: DNA ve Genetik Kod, 12 soru'),
       gun(1, '', 'İngilizce: Friendship, 12 soru'),
@@ -110,7 +110,7 @@ export function planKur(b: ProgramBilgisi, t: ProgramTaslagi): PlanGunu[] {
   }));
 }
 
-export function veliKur({ id, kisiler, onizleme, bugun, hal, paylasilan, baslangicta, program }: {
+export function veliKur({ id, kisiler, onizleme, bugun, hal, paylasilan, baslangicta, kamplar, program }: {
   id: string;
   kisiler: string[];
   onizleme: boolean;
@@ -118,6 +118,7 @@ export function veliKur({ id, kisiler, onizleme, bugun, hal, paylasilan, baslang
   hal: string;
   paylasilan: string[];
   baslangicta: boolean;
+  kamplar: VeliBilgisi['kamplar'];
   /** O hafta gönderilen program. */
   program: (hafta: string) => ProgramTaslagi | undefined;
 }): VeliBilgisi {
@@ -169,6 +170,7 @@ export function veliKur({ id, kisiler, onizleme, bugun, hal, paylasilan, baslang
         : { hafta: gunEkle(buHafta, -7), sonlar: k.sonlar },
     suren: baslangicta && !gonderilen ? { hafta } : { hafta, neden: gonderilen?.gerekce || k.neden, plan, gecGun: hal === 'gec' ? 1 : undefined },
     gelecek: sonraki ? undefined : { hafta: gelecek, plan: gelecekTaslak && planKur(programTemeli(id, gelecek), gelecekTaslak) },
+    kamplar: ilk ? [] : kamplar,
     aciklama: ilk ? undefined : { tarih: gunEkle(buHafta, aciklama.gun), metin: aciklama.metin },
     aciklamaEnGec: gunEkle(buHafta, ilk ? 28 : aciklama.gun + 28),
     sinav: sinavlar,
