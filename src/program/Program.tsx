@@ -4,12 +4,12 @@ import { useKilit } from '../koc/Kilit';
 import type { Oturum } from '../ortak/oturum';
 import { Bag, Dugme, useBildirim, useIslem } from '../ortak/parcalar';
 import { sayiIyelik, yonelme } from '../ortak/metin';
-import { bugunTarihi, gunEkle, kisaTarih, saatYaz } from '../ortak/tarih';
+import { bugunTarihi, gunEkle, haftaYazisi, kisaTarih, saatYaz } from '../ortak/tarih';
 import { git, yerineGit } from '../ortak/yol';
 import { BaslangicYanitlari } from './BaslangicYanitlari';
 import { servis, type BaslangicKarari, type ProgramBilgisi, type ProgramTaslagi } from '../servis';
 import {
-  bekleyenVar, dakika, dersVar, gonderEngeli, gundekiler, gune, GUNLER, haftaYazisi, ilkBosGun, kaynakYazisi, kilitli,
+  bekleyenVar, dakika, dersVar, gonderEngeli, gundekiler, gune, GUNLER, ilkBosGun, kaynakYazisi, kilitli,
   nedenYazisi, oneriKur, onerilenSayi, otomatikGerekce, sinir, soruYazisi, tavan,
 } from './mantik';
 import { ProgramPenceresi, type Acik } from './Pencereler';

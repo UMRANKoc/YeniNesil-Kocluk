@@ -6,14 +6,15 @@ import { bugunTarihi, gunEkle, haftaninGunu, programHaftasi, saatYaz } from '../
 import { elifOnayi, GORUSMELER, satirlar, TOPLU, YOKLAMA_YANITLARI, YOKLAMALAR } from './denemeKoc';
 import { PROFILLER } from './denemeBaslangic';
 import { gununGorevleri, PROGRAM_KISILERI, PROGRAMLAR, programAnahtari, programTemeli } from './denemeProgram';
+import { veliKur, type VeliHali } from './denemeVeli';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
-import { UlasilamadiHatasi, type BaslangicBilgisi, type BaslangicKarari, type BaslangicYaniti, type Bekleme, type BugunVerisi, type Isaretler, type KocIsareti, type ProgramTaslagi, type Servis } from './tipler';
+import { UlasilamadiHatasi, type BaslangicBilgisi, type BaslangicKarari, type BaslangicYaniti, type Bekleme, type BugunVerisi, type Hesap, type Isaretler, type KocIsareti, type ProgramTaslagi, type Servis } from './tipler';
 
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
 // Koç kodu ve veli kodunda 000000 uymaz, diğer 6 haneli kodlar uyar.
 
-export type DenemeHali = 'normal' | 'dinlenme' | 'programYok' | 'yukleniyor' | 'hata' | 'bos' | 'mesajsiz';
+export type DenemeHali = 'normal' | 'dinlenme' | 'programYok' | 'yukleniyor' | 'hata' | 'bos' | 'mesajsiz' | VeliHali;
 
 interface Sayac {
   sayi: number;
@@ -31,6 +32,8 @@ interface Durum {
   koc: Record<string, Record<string, KocIsareti>>;
   programlar: Record<string, KayitliProgram>;
   baslangic: Record<string, KayitliBaslangic>;
+  /** Öğrencinin velisine hemen açtığı denemeler. */
+  paylasilan: string[];
 }
 
 /** Kayıt varsa öğrenciye başlangıç soruları açılır. */
@@ -55,7 +58,7 @@ const ANAHTAR = 'deneme-sunucu';
 const GUN = 24 * 60 * 60 * 1000;
 const BEKLEME_DAKIKA = [1, 5, 15, 30];
 
-const bos = (): Durum => ({ hal: 'normal', sayaclar: {}, davetler: {}, davetYanlis: {}, onayBekleyen: [], isaretler: {}, koc: {}, programlar: {}, baslangic: {} });
+const bos = (): Durum => ({ hal: 'normal', sayaclar: {}, davetler: {}, davetYanlis: {}, onayBekleyen: [], isaretler: {}, koc: {}, programlar: {}, baslangic: {}, paylasilan: [] });
 const oku = (): Durum => ({ ...bos(), ...kalici.oku<Partial<Durum>>(ANAHTAR) });
 
 function degistir(f: (d: Durum) => void) {
@@ -149,6 +152,26 @@ function baslangicKur(id: string): BaslangicBilgisi {
   return { profil: PROFILLER[id], yanit, gonderilen, bakildi, kocla: !!kocla, programBaslangici: d.programlar[programAnahtari(id, hafta)]?.gonderildi ? hafta : undefined };
 }
 
+function veliVer({ kullaniciAdi, rol }: Hesap, cocuk?: string) {
+  const h = HESAPLAR[kullaniciAdi];
+  const kisiler = rol === 'veli' ? h.cocuklar! : [kullaniciAdi];
+  const id = kisiler.includes(cocuk ?? '') ? cocuk! : kisiler[0];
+  const { hal, programlar, baslangic, paylasilan } = oku();
+  return veliKur({
+    id,
+    kisiler,
+    onizleme: rol === 'ogrenci',
+    bugun: bugunTarihi(),
+    hal,
+    paylasilan,
+    baslangicta: !!baslangic[id],
+    program: (hafta) => {
+      const k = programlar[programAnahtari(id, hafta)];
+      return k?.gonderildi ? k.taslak : undefined;
+    },
+  });
+}
+
 export const denemeServisi: Servis = {
   async girisYap(ad, sifre) {
     await yol(900);
@@ -230,7 +253,7 @@ export const denemeServisi: Servis = {
     const d = await gunlukOku();
     const h = HESAPLAR[kullaniciAdi];
     const tarih = bugunTarihi();
-    const ortak = { tarih, yeniMesaj: !!h.yeniMesaj, gorusme: h.gorusme, isaretler: d.isaretler[kullaniciAdi + '|' + tarih] ?? {} };
+    const ortak = { tarih, yeniMesaj: !!h.yeniMesaj, gorusme: h.gorusme, isaretler: d.isaretler[kullaniciAdi + '|' + tarih] ?? {}, ozetHazir: d.hal === 'erken' ? '18.00' : undefined };
     if (d.onayBekleyen.includes(kullaniciAdi)) return { ...ortak, durum: 'onayBekliyor' };
     const pazartesi = gunEkle(tarih, -haftaninGunu(tarih));
     if (d.baslangic[kullaniciAdi] && !d.programlar[programAnahtari(kullaniciAdi, pazartesi)]?.gonderildi) return { ...ortak, durum: 'baslangic' };
@@ -299,6 +322,17 @@ export const denemeServisi: Servis = {
       d.koc[tarih] = gun;
       if (satirId === elifOnayi.id) d.onayBekleyen = isaret?.is === 'onayla' ? [] : ['elif.n27'];
     });
+  },
+
+  async veliOku(hesap, cocuk) {
+    await gunlukOku();
+    return veliVer(hesap, cocuk);
+  },
+
+  async denemePaylas(hesap, sinavId) {
+    await yol(400);
+    degistir((d) => (d.paylasilan = [...new Set([...d.paylasilan, sinavId])]));
+    return veliVer(hesap);
   },
 
   async baslangicOku({ kullaniciAdi }) {
@@ -387,6 +421,7 @@ export const denemeAyari = {
     programYaz(id, b.hafta, () => ({ taslak, gonderildi: new Date().toISOString(), baslayan: taslak.gorevler.filter((x) => x.gun === ilk).map((x) => x.id) }));
   },
   /** Program ve başlangıç yanıtları silinir, öğrenci alışılmış hâline döner. */
+  paylasimSil: () => degistir((d) => (d.paylasilan = [])),
   programSil: () => degistir((d) => Object.assign(d, { programlar: {}, baslangic: {} })),
   baslangicSil: (id: string) => degistir((d) => delete d.baslangic[id]),
   /** ornek: karardaki yanıtlar gönderilmiş olsun. */

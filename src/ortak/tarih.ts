@@ -38,5 +38,11 @@ export function programHaftasi(tarih: string) {
   return gunEkle(tarih, (g >= 3 ? 7 : 0) - g);
 }
 
+/** Pazartesisi verilen hafta: "21-27 Aralık" ya da "28 Aralık - 3 Ocak" */
+export function haftaYazisi(hafta: string) {
+  const [bas, son] = [kisaTarih(hafta), kisaTarih(gunEkle(hafta, 6))];
+  return bas.split(' ')[1] === son.split(' ')[1] ? `${bas.split(' ')[0]}-${son}` : `${bas} - ${son}`;
+}
+
 /** "28 Aralık" */
 export const kisaTarih = (tarih: string) => new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(new Date(tarih));

@@ -14,11 +14,12 @@ export function DenemeSayfasi() {
   const gir = (kullaniciAdi: string, hal: DenemeHali = 'normal', yol = '', once?: () => void) => () => {
     once?.();
     denemeAyari.halSec(hal);
-    const rol: Hesap['rol'] = kullaniciAdi === 'deniz.koc' ? 'koc' : 'ogrenci';
+    const rol: Hesap['rol'] = kullaniciAdi === 'deniz.koc' ? 'koc' : /\.v27$/.test(kullaniciAdi) ? 'veli' : 'ogrenci';
     if (rol === 'ogrenci') denemeAyari.kocOnayla(kullaniciAdi);
     oturumAc({ kullaniciAdi, rol }, rol === 'koc' ? 'ortak' : 'ben');
     yerineGit(yol);
   };
+  const veli = (kullaniciAdi: string, hal: DenemeHali = 'normal') => gir(kullaniciAdi, hal, '', denemeAyari.paylasimSil);
   const program = (id: string, once: () => void = () => {}) => () => {
     once();
     gir('deniz.koc', 'normal', id ? 'program/' + id : 'program')();
@@ -51,6 +52,20 @@ export function DenemeSayfasi() {
         ]}
       />
       <Liste
+        baslik="Veli ekranı"
+        liste={[
+          ['Elif Naz’ın velisi', veli('sevgi.v27')],
+          ['Kerem’in velisi, bugün görüşme var', veli('derya.v27')],
+          ['İki çocuklu veli', veli('ikiz.v27')],
+          ['İlk hafta', veli('sevgi.v27', 'ilk')],
+          ['Program geç gönderildi', veli('sevgi.v27', 'gec')],
+          ['Pazartesi, yeni özet açılmadı', veli('sevgi.v27', 'bekliyor')],
+          ['Düzeltilen ve silinen deneme', gir('derya.v27', 'duzeltildi', 'denemeler')],
+          ['Öğrencinin önizlemesi, bekleyen deneme', gir('elif.n27', 'normal', 'velim', () => { denemeAyari.baslangicSil('elif.n27'); denemeAyari.paylasimSil(); })],
+          ['Öğrenci özeti velisinden önce görüyor', gir('elif.n27', 'erken', '', () => denemeAyari.baslangicSil('elif.n27'))],
+        ]}
+      />
+      <Liste
         baslik="Haftalık program (koç)"
         liste={[
           ['Programı hazır olmayanlar', program('')],
@@ -74,7 +89,7 @@ export function DenemeSayfasi() {
         ]}
       />
       <Kutu baslik="Ne yazmalı?">
-        Öğrenci adı: Elif Naz Nalbant. Kullanıcı adları: elif.n27, kerem.a27, sevgi.v27 (veli), deniz.koc (koç). Şifre: 15 karakter ve üstü ne yazarsan olur, kendi şifreni yazma. Kod: 000000 dışında 6 rakam.
+        Öğrenci adı: Elif Naz Nalbant. Kullanıcı adları: elif.n27, kerem.a27, sevgi.v27 ve derya.v27 (veli), deniz.koc (koç). Şifre: 15 karakter ve üstü ne yazarsan olur, kendi şifreni yazma. Kod: 000000 dışında 6 rakam.
       </Kutu>
       <Liste
         baslik="Bugün ekranının diğer hâlleri"

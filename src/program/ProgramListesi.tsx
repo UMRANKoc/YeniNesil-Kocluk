@@ -6,7 +6,7 @@ import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
 import { useCevrimdisi } from '../ortak/useCevrimdisi';
 import { git } from '../ortak/yol';
 import { servis, UlasilamadiHatasi, type ProgramListesi as Liste } from '../servis';
-import { haftaYazisi } from './mantik';
+import { haftaYazisi } from '../ortak/tarih';
 
 /** Bu haftanın programı henüz gönderilmemiş öğrenciler. */
 export function ProgramListesi({ oturum }: { oturum: Oturum }) {

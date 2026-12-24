@@ -85,6 +85,8 @@ export interface BugunVerisi {
   /** baslangic: ilk programı daha gelmedi, başlangıç soruları açık. */
   durum: 'hazir' | 'dinlenme' | 'programYok' | 'onayBekliyor' | 'baslangic';
   program?: Program;
+  /** Pazartesi: haftalık özet öğrenciye açıldı, velisi bu saatte görecek. */
+  ozetHazir?: string;
   isaretler: Isaretler;
 }
 
@@ -317,6 +319,76 @@ export interface ProgramListesi {
   kisiler: { id: string; ad: string; sinif: string; not: string }[];
 }
 
+export interface SinavDersi {
+  ad: string;
+  soru: number;
+  bolum: 'sozel' | 'sayisal';
+}
+
+export interface SinavSonucu {
+  id: string;
+  yayin: string;
+  /** YYYY-AA-GG */
+  tarih: string;
+  kapsam: 'tam' | 'sozel' | 'sayisal' | 'tek';
+  /** Ders başına yanlış ve boş. Çözülmeyen ders yazılmaz. */
+  dersler: Record<string, [yanlis: number, bos: number]>;
+  /** Veliye açıldıktan sonra yapılan düzeltmeler. */
+  izler?: { tarih: string; metin: string }[];
+  /** Açıldıktan sonra silindiği gün. */
+  silindi?: string;
+}
+
+export interface SinavBilgisi {
+  dersler: SinavDersi[];
+  /** Kaç yanlış 1 doğruyu götürür. */
+  goturme: number;
+  /** Bundan küçük net farkı belirgin sayılmaz. Panelden değişir. */
+  esik: number;
+  sinavlar: SinavSonucu[];
+}
+
+/** Haftası biten bir görev ne oldu. yarimDevir: yarım, kalanı devredildi. karar: koç henüz karar vermedi. */
+export type GorevSonu = 'yapildi' | 'sonucsuz' | 'yarim' | 'yarimDevir' | 'devir' | 'cikarildi' | 'karar' | 'mazeret';
+
+/** Yalnız gün, ders ve görev. İşaret, neden ve hangi görevin yarım kaldığı gönderilmez. */
+export interface PlanGunu {
+  /** Pazartesi 0. */
+  gun: number;
+  /** "Dershane: Matematik, Fen", "Resmî tatil" */
+  bilgi?: string;
+  isler: string[];
+}
+
+/** Velinin gördüğü her şey. Öğrenci de aynısını önizler. */
+export interface VeliBilgisi {
+  tarih: string;
+  /** Sunucudan alındığı an (ISO). */
+  alindi: string;
+  cocuk: { id: string; ad: string; sinif: string };
+  koc: string;
+  /** Velinin bütün çocukları. */
+  cocuklar: { id: string; ad: string }[];
+  /** Bugünkü görüşmeler, bütün çocukların. */
+  gorusmeler: { cocuk: string; ad: string; saat: string; konu: string }[];
+  /** Özetin pazartesi veliye açıldığı saat. */
+  ozetSaati: string;
+  /** Son açılan özet. Yoksa ilk hafta sürüyor. hafta: pazartesisi. */
+  biten?: { hafta: string; sonlar: Partial<Record<GorevSonu, number>>; /** Yalnız önizlemede: velisi daha görmedi. */ acilmadi?: boolean };
+  /** plan yoksa başlangıç soruları bitmedi. */
+  suren: { hafta: string; neden?: string; plan?: PlanGunu[]; gecGun?: number };
+  /** Gelecek haftanın programı gönderildiyse planı. */
+  gelecek?: { hafta: string; plan?: PlanGunu[] };
+  /** Koçun son açıklaması. metin yalnız bu özete yazdıysa gelir. */
+  aciklama?: { tarih: string; metin?: string };
+  aciklamaEnGec: string;
+  /** Yalnız veliye açılmış denemeler. Bekleyen deneme velinin cihazına hiç gönderilmez. */
+  sinav: SinavBilgisi;
+  konular?: { tarih: string; adlar: string[] };
+  /** Yalnız öğrenciye gider. acilis: ISO. */
+  bekleyen?: { sinav: SinavSonucu; acilis: string };
+}
+
 /** Sunucuya ulaşılamadı. Yazılanlar silinmeden yeniden denenir. */
 export class UlasilamadiHatasi extends Error {
   constructor(readonly neden: 'internet' | 'sunucu') {
@@ -346,6 +418,12 @@ export interface Servis {
 
   kocVerisi(hesap: Hesap): Promise<KocVerisi>;
   kocIsaretGonder(hesap: Hesap, tarih: string, satirId: string, isaret: KocIsareti | null): Promise<void>;
+
+  /** Veli yalnız kendi çocuğunu, öğrenci yalnız kendini görür. cocuk boşsa ilki. */
+  veliOku(hesap: Hesap, cocuk?: string): Promise<VeliBilgisi>;
+  /** Öğrenci bekleyen denemesini velisine hemen açar. Geri alınamaz. */
+  denemePaylas(hesap: Hesap, sinavId: string): Promise<VeliBilgisi>;
+
   baslangicOku(hesap: Hesap): Promise<BaslangicBilgisi>;
   /** taslak: yalnız saklar. gonder: koça gider. kocla: koça "birlikte dolduralım" işi düşer. */
   baslangicYaz(hesap: Hesap, yanit: BaslangicYaniti, is: 'taslak' | 'gonder' | 'kocla'): Promise<BaslangicBilgisi>;

@@ -35,6 +35,7 @@ function yereliSil() {
   kalici.sil(ANAHTAR);
   kalici.sil('bugun');
   kalici.sil('baslangic');
+  kalici.sil('veli');
   gecici.hepsiniSil();
 }
 
