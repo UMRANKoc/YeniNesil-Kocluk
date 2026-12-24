@@ -105,6 +105,7 @@ export function DenemeSayfasi() {
           ['İlk hafta', veli('sevgi.v27', 'ilk')],
           ['Program geç gönderildi', veli('sevgi.v27', 'gec')],
           ['Pazartesi, yeni özet açılmadı', veli('sevgi.v27', 'bekliyor')],
+          ['Irmak’ın velisi, TYT ve AYT', gir('oya.v27', 'normal', 'denemeler', () => denemeAyari.sinavSifirla())],
           ['Düzeltilen ve silinen deneme', gir('derya.v27', 'duzeltildi', 'denemeler')],
           ['Öğrencinin önizlemesi, bekleyen deneme', gir('elif.n27', 'normal', 'velim', () => { denemeAyari.haftaSil('elif.n27'); denemeAyari.sinavSifirla('yeni'); })],
           ['Öğrenci özeti velisinden önce görüyor', gir('elif.n27', 'erken', '', () => denemeAyari.haftaSil('elif.n27'))],
@@ -211,6 +212,8 @@ export function DenemeSayfasi() {
           ['Karnesini koçu yükledi', sinav('elif.n27', 'denemelerim', 'koctan')],
           ['Yeni deneme, konular seçilmedi', sinav('elif.n27', 'denemelerim', 'yeni')],
           ['Kerem’in denemeleri', sinav('kerem.a27', 'denemelerim')],
+          ['Irmak’ın TYT ve AYT denemeleri', sinav('irmak.y27', 'denemelerim')],
+          ['Toprak, AYT alanını seçiyor', sinav('toprak.s27', 'denemelerim')],
           ['Henüz denemesi yok', sinav('elif.n27', 'denemelerim', 'bos')],
           ['Denemeler açılamadı', sinav('elif.n27', 'denemelerim', undefined, 'hata')],
         ]}

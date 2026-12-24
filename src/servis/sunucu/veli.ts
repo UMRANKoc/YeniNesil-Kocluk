@@ -2,11 +2,11 @@ import { bugunTarihi, gunEkle, haftaninGunu } from '../../ortak/tarih';
 import { bugunkuGorusme } from '../../randevu/mantik';
 import { acilisAni, veliyeAcik, veliyeGiden } from '../../sinav/mantik';
 import { dersDers } from '../../veli/mantik';
-import { KuralHatasi, type Hesap, type PlanDersi, type Servis, type VeliBilgisi } from '../tipler';
+import { KuralHatasi, type Hesap, type PlanDersi, type Servis, type Sinav, type VeliBilgisi } from '../tipler';
 import { al, vt } from './baglanti';
 import { OGRENCI, sinifAdi, type OgrenciSatiri } from './ortak';
 import { kisininRandevulari } from './randevu';
-import { sablonOku, sinavlariOku } from './sinav';
+import { sablonlariOku, sinavlariOku, type Sablon } from './sinav';
 import { kocunIzni } from './yoklama';
 
 /** Özet pazartesi veliye bu saatte açılır; saati veritabanı uygular. */
@@ -58,17 +58,18 @@ async function veliOku(hesap: Hesap, cocuk?: string): Promise<VeliBilgisi> {
   const gelecek = gunEkle(buHafta, 7);
   // Koç araya program göndermediği hafta girebilir, son açılan özet biraz geride kalır.
   const gecen = [1, 2, 3, 4, 5].map((n) => gunEkle(buHafta, -7 * n));
-  const [suren, sonraki, gecmis, [aciklama], r, s, izin, kamplar] = await Promise.all([
+  const [suren, sonraki, gecmis, [aciklama], r, sablonlar, izin, kamplar] = await Promise.all([
     ozetAl(buHafta),
     ozetAl(gelecek),
     Promise.all(gecen.map(ozetAl)),
     al<{ govde: string; yazildi_at: string }[]>(vt.from('koc_aciklamasi').select('govde, yazildi_at').eq('ogrenci_id', o.id).order('yazildi_at', { ascending: false }).limit(1)),
     kisininRandevulari(),
-    sablonOku(o.id),
+    sablonlariOku(o.id),
     kocunIzni(o.koc_id),
     al<{ ad: string; bitis: string; ilk: string; neden: string }[]>(vt.rpc('veli_kamplari', { p_ogrenci: o.id })),
   ]);
-  const [plan, gelecekPlan, sinavlar] = await Promise.all([suren && planAl(buHafta), sonraki && planAl(gelecek), sinavlariOku(o.id, s, !onizleme)]);
+  const [s, ayt] = sablonlar;
+  const [plan, gelecekPlan, sinavlar, aytler] = await Promise.all([suren && planAl(buHafta), sonraki && planAl(gelecek), sinavlariOku(o.id, s, !onizleme), ayt ? sinavlariOku(o.id, ayt, !onizleme) : []]);
 
   const i = gecmis.findIndex((x) => x?.acildi);
   const son = gecmis[i];
@@ -79,7 +80,10 @@ async function veliOku(hesap: Hesap, cocuk?: string): Promise<VeliBilgisi> {
 
   const an = Date.now();
   // Veliye gelen satırlar zaten açılmıştır; telefonun saati geri olsa da görünür.
-  const hepsi = onizleme ? sinavlar : sinavlar.map((x) => ({ ...x, paylasildi: true }));
+  const gorunen = (l: Sinav[]) => (onizleme ? l : l.map((x) => ({ ...x, paylasildi: true })));
+  const [ilkler, sonlar] = [gorunen(sinavlar), gorunen(aytler)];
+  const hepsi = [...ilkler, ...sonlar].sort((x, y) => x.tarih.localeCompare(y.tarih) || x.kayit.localeCompare(y.kayit));
+  const bilgi = (b: Sablon, l: Sinav[]) => ({ dersler: b.dersler.map(({ ad, soru, bolum }) => ({ ad, soru, bolum })), goturme: b.goturme, esik: b.esik, sinavlar: veliyeGiden(b, l, an) });
   const acik = hepsi.filter((x) => !x.silindi && !x.itiraz && veliyeAcik(s, x, an));
   const bekleyen = onizleme ? hepsi.filter((x) => !x.silindi && !x.itiraz && !x.gelen && !veliyeAcik(s, x, an)).at(-1) : undefined;
   const konulu = acik.at(-1);
@@ -107,9 +111,10 @@ async function veliOku(hesap: Hesap, cocuk?: string): Promise<VeliBilgisi> {
     kamplar: kamplar.map((k) => ({ ad: k.ad, bitis: k.bitis, ...(k.bitis > k.ilk && { ilk: k.ilk, neden: k.neden }) })),
     aciklama: aciklama && { tarih: yazildi!, metin: yazildi! >= (son ? ozetGunu : buHafta) ? aciklama.govde : undefined },
     aciklamaEnGec: gunEkle(yazildi ?? ilkHafta, ACIKLAMA_ARASI),
-    sinav: { dersler: s.dersler.map(({ ad, soru, bolum }) => ({ ad, soru, bolum })), goturme: s.goturme, esik: s.esik, sinavlar: veliyeGiden(s, hepsi, an) },
+    sinav: bilgi(s, ilkler),
+    ayt: ayt?.alan && bilgi(ayt, sonlar),
     konular: konulu?.secili?.length ? { tarih: konulu.tarih, adlar: konulu.secili } : undefined,
-    bekleyen: bekleyen && { sinav: veliyeGiden(s, [{ ...bekleyen, paylasildi: true }], an)[0], acilis: new Date(acilisAni(s, bekleyen)).toISOString() },
+    bekleyen: bekleyen && { sinav: veliyeGiden(s, [{ ...bekleyen, paylasildi: true }], an)[0], tur: s.tur && (sonlar.includes(bekleyen) ? 'AYT' : 'TYT'), acilis: new Date(acilisAni(s, bekleyen)).toISOString() },
   };
 }
 

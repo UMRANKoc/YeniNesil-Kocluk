@@ -3,22 +3,29 @@ import { bulunma } from '../ortak/metin';
 import { dersNeti, kapsamYazisi, netYaz, sayimlar, tamMi, toplamNet } from '../ortak/net';
 import { Bag } from '../ortak/parcalar';
 import { kisaTarih } from '../ortak/tarih';
-import type { SinavBilgisi, SinavSonucu, VeliBilgisi } from '../servis';
+import type { SinavBilgisi, SinavSonucu, SinavTuru, VeliBilgisi } from '../servis';
 import { egilimYazisi } from './mantik';
 import { Kart } from './Veli';
 
 /** Önce eğilim, sonra denemeler aynı boyda. Ok, kırmızı ve kıyas yoktur. */
 export function Denemeler({ v }: { v: VeliBilgisi }) {
   const [hepsi, setHepsi] = useState(false);
-  const { sinavlar } = v.sinav;
-  const e = egilimYazisi(v.sinav);
+  const [tur, setTur] = useState<SinavTuru>('TYT');
+  const b = v.ayt && tur === 'AYT' ? v.ayt : v.sinav;
+  const { sinavlar } = b;
+  const e = egilimYazisi(b);
   return (
     <>
+      {v.ayt && (
+        <div role="group" aria-label="Sınavı seçin" className="cocuklar">
+          {(['TYT', 'AYT'] as const).map((t) => <button type="button" key={t} aria-pressed={t === tur} onClick={() => { setTur(t); setHepsi(false); }}>{t}</button>)}
+        </div>
+      )}
       <section>
         <h2 className="ana-cumle">{e.metin}</h2>
         <p className="soluk">{e.not}</p>
-        {(hepsi ? sinavlar : sinavlar.slice(-3)).map((x) => <VeliSinavi key={x.id} b={v.sinav} x={x} />)}
-        {sinavlar.length > 0 && <p className="soluk">Çubuğun tamamı denemenin soru sayısıdır. {v.sinav.goturme} yanlış 1 doğruyu götürür.</p>}
+        {(hepsi ? sinavlar : sinavlar.slice(-3)).map((x) => <VeliSinavi key={x.id} b={b} x={x} />)}
+        {sinavlar.length > 0 && <p className="soluk">Çubuğun tamamı denemenin soru sayısıdır. {b.goturme} yanlış 1 doğruyu götürür.</p>}
         {sinavlar.length > 3 && <Bag className="kucuk" onClick={() => setHepsi(!hepsi)}>{hepsi ? 'Yalnız son 3 deneme' : 'Önceki denemeler'}</Bag>}
       </section>
       {v.konular && <Kart baslik="Sırada çalışılacak konular"><p>{kisaTarih(v.konular.tarih)} denemesinden: {v.konular.adlar.join(', ')}.</p></Kart>}

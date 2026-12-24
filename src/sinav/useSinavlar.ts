@@ -2,10 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { kalici } from '../ortak/depo';
 import type { Oturum } from '../ortak/oturum';
 import { useIsKuyrugu, type IsKaynagi } from '../ortak/useIsKuyrugu';
-import { servis, type DenemelerBilgisi, type Sinav, type SinavIsi } from '../servis';
+import { servis, type DenemelerBilgisi, type Sinav, type SinavIsi, type SinavTuru } from '../servis';
 import { sinavUygula, type Giris, type Kapsam } from './mantik';
 
-const KAYNAK: IsKaynagi<DenemelerBilgisi, SinavIsi> = { ad: 'denemeler', kuyruk: 'deneme-kuyrugu', oku: servis.denemeleriOku, yaz: servis.denemeYaz, uygula: sinavUygula };
+/** TYT ile AYT'nin işleri ve yarım girişleri cihazda ayrı durur. */
+const kaynak = (ek: string, tur: SinavTuru): IsKaynagi<DenemelerBilgisi, SinavIsi> =>
+  ({ ad: 'denemeler' + ek, kuyruk: 'deneme-kuyrugu' + ek, oku: (h) => servis.denemeleriOku(h, tur), yaz: (h, is) => servis.denemeYaz(h, is, tur), uygula: sinavUygula });
+const KAYNAK: Record<SinavTuru, IsKaynagi<DenemelerBilgisi, SinavIsi>> = { TYT: kaynak('', 'TYT'), AYT: kaynak('-ayt', 'AYT') };
 
 /** Yarım kalan giriş. Karneden gelirse karne: true, düzeltmede id eski kaydındır. */
 export interface Taslak {
@@ -25,10 +28,10 @@ export interface Taslak {
 }
 
 /** Öğrencinin denemeleri ve telefonda duran yarım girişi. */
-export function useSinavlar(oturum: Oturum) {
-  const b = useIsKuyrugu(oturum, KAYNAK);
+export function useSinavlar(oturum: Oturum, tur: SinavTuru) {
+  const b = useIsKuyrugu(oturum, KAYNAK[tur]);
   const { yenile } = b;
-  const anahtar = 'deneme-taslagi.' + oturum.kullaniciAdi;
+  const anahtar = `deneme-taslagi${tur === 'AYT' ? '-ayt' : ''}.` + oturum.kullaniciAdi;
   const [taslak, setTaslak] = useState(() => kalici.oku<Taslak>(anahtar));
   const taslakYaz = useCallback((t: Taslak | null) => {
     if (t) kalici.yaz(anahtar, t);
@@ -44,8 +47,8 @@ export function useSinavlar(oturum: Oturum) {
     return () => clearInterval(t);
   }, [okunuyor, yenile]);
 
-  const karneSil = useCallback(() => servis.karneSil(oturum), [oturum]);
-  return { ...b, taslak, taslakYaz, karneSil };
+  const karneSil = useCallback(() => servis.karneSil(oturum, tur), [oturum, tur]);
+  return { ...b, tur, taslak, taslakYaz, karneSil };
 }
 export type Sinavlar = ReturnType<typeof useSinavlar>;
 

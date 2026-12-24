@@ -91,9 +91,12 @@ $$;
 create function public.karnem() returns jsonb
 language sql stable security definer set search_path = ''
 as $$
-  select jsonb_build_object('acik', gizli.ayar_acik('karne_yukleme_acik')) || coalesce((
+  select jsonb_build_object('acik', gizli.ayar_acik('karne_yukleme_acik'),
+    -- Koçun yüklediği, öğrencinin daha bakmadığı karnelerin sınavı: YKS'de öbür sekmede olabilir.
+    'gelen', (select coalesce(jsonb_agg(distinct d.sablon_id), '[]') from public.karne k join public.deneme d on d.id = k.deneme_id and d.silindi_at is null and d.itiraz_at is null
+      where k.ogrenci_id = gizli.ben_ogrenci() and k.yukleyen_id <> k.ogrenci_id and k.durum = 'kaydedildi' and k.ogrenci_bakti_at is null)) || coalesce((
     select jsonb_build_object('durum', f.durum, 'baglar', gizli.karne_baglari(f.id), 'karne', (
-      select jsonb_build_object('yayin', k.yayin, 'ad', k.ad, 'tarih', k.tarih, 'dersler', k.okunan, 'kazanimlar', k.kazanimlar, 'toplam', k.toplam_net)
+      select jsonb_build_object('sablon_id', k.sablon_id, 'yayin', k.yayin, 'ad', k.ad, 'tarih', k.tarih, 'dersler', k.okunan, 'kazanimlar', k.kazanimlar, 'toplam', k.toplam_net)
       from public.karne k where k.dosya_id = f.id and k.durum = 'bekliyor' limit 1))
     from public.karne_dosyasi f
     where f.ogrenci_id = gizli.ben_ogrenci() and f.yuklendi_at > now() - interval '24 hours'

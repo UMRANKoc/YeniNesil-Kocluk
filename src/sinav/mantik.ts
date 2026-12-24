@@ -14,6 +14,10 @@ export const KAPSAMLAR: Record<Kapsam, string> = { tam: 'Tam deneme', sozel: 'Ya
 export const kapsamDersleri = (b: B, kapsam: Kapsam, tek?: string) =>
   kapsam === 'tek' ? [tek!] : b.dersler.filter((d) => kapsam === 'tam' || d.bolum === kapsam).map((d) => d.ad);
 
+/** Bütün dersler aynı bölümdense bölüm sorulmaz: AYT sayısalda "Yalnız sayısal" tam denemenin kendisidir. */
+export const kapsamlari = (b: B) =>
+  (Object.entries(KAPSAMLAR) as [Kapsam, string][]).filter(([k]) => (k !== 'sozel' && k !== 'sayisal') || new Set(b.dersler.map((d) => d.bolum)).size > 1);
+
 export const dersi = (b: B, ad: string): KonuluDers => b.dersler.find((d) => d.ad === ad)!;
 export const kacan = (d: D, ad: string) => (d[ad] ? d[ad][0] + d[ad][1] : 0);
 export const konuDersi = (b: B, konu: string) => b.dersler.find((d) => d.konular.includes(konu))!.ad;

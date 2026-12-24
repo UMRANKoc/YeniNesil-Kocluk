@@ -42,6 +42,7 @@ export const HESAPLAR: Record<string, DenemeHesabi> = {
   'sevgi.v27': { rol: 'veli', ad: 'Sevgi Nalbant', cocuklar: ['elif.n27'] },
   'derya.v27': { rol: 'veli', ad: 'Derya Akın', cocuklar: ['kerem.a27'] },
   'ikiz.v27': { rol: 'veli', ad: 'İpek Örnek', cocuklar: ['elif.n27', 'kerem.a27'] },
+  'oya.v27': { rol: 'veli', ad: 'Oya Sayar', cocuklar: ['irmak.y27'] },
   'deniz.koc': { rol: 'koc', ad: 'Deniz Hoca' },
   'selin.yonetim': { rol: 'yonetici', ad: 'Selin Hoca' },
 };
