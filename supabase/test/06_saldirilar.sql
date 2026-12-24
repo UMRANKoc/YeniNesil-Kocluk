@@ -112,7 +112,7 @@ insert into test.j select jeton from public.davet_uret(test.k('hakan'));
 select test.ol('yonetici');
 select public.veli_bagla(test.k('hakan'), test.k('kerem'));
 select test.ol('mine');
-select test.yetkisiz('ortak velinin telefonunu tek koç yazamaz', $$insert into public.iletisim values (test.k('hakan'), '+905000000000')$$);
+select test.yetkisiz('ortak velinin telefonunu tek koç yazamaz', $$insert into public.iletisim (hesap_id, telefon) values (test.k('hakan'), '+905000000000')$$);
 select test.ret('... değiştiremez', $$update public.iletisim set telefon = '+905000000009' where hesap_id = test.k('hakan')$$);
 select test.sahne();
 select test.deger('veli başka koçun öğrencisine bağlanınca eski bağlantı ölür', $$select durum from sunucu.davet_oku((select jeton from test.j))$$, 'kapali');

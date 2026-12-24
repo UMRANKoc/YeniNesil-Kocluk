@@ -6,7 +6,7 @@ grant select on test.tablo to authenticated, anon;
 insert into test.tablo
 select split_part(s, ' ', 1), substr(h, 1, 1) = '+', substr(h, 2, 1) = '+', substr(h, 3, 1) = '+', substr(h, 4, 1) = '+'
 from (select s, split_part(s, ' ', 2) as h from unnest(array[
-  'hesap ++++', 'giris_bilgisi ++++', 'iletisim --++', 'ogrenci ++++', 'veli_ogrenci ++++',
+  'hesap ++++', 'giris_bilgisi ++++', 'iletisim --++', 'ogrenci ++++', 'veli_ogrenci ++++', 'arama_istegi ---+',
   'metin ++++', 'riza ++++', 'veri_talebi +-++', 'ayar ++++', 'islem_kaydi ---+',
   'ders ++++', 'konu ++++', 'konu_esleme --++', 'sinav_sablonu ++++', 'sinav_sablonu_ders ++++',
   'kitap +-++', 'kitap_test +-++', 'kamp +-++', 'kamp_video +-++',
