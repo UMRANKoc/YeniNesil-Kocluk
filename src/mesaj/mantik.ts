@@ -174,6 +174,8 @@ export const doldur = (metin: string, d: Record<string, string | undefined>) => 
 
 const OGRENCIYE = 'Velinle de paylaşacağım';
 const VELIYE = 'Sizden bir şey beklemiyoruz; isterseniz';
+/** Şablondan yazılan ödev uyarısı mı? Sunucu, velinin uyarısından önce öğrencininkini arar. */
+export const odevUyarisi = (yazi: string, veliye: boolean) => yazi.includes(veliye ? VELIYE : OGRENCIYE);
 /** Velinin ödev uyarısı, öğrencininki gerçekten gidince açılır. Her uyarı bir kez kullanılır. */
 export function veliUyarilir(ogrenci: Yazisma | undefined, veli: Yazisma) {
   const son = (y: Yazisma | undefined, iz: string) => y?.mesajlar.findLast((m) => m.kim === 'koc' && !m.geri && !m.gidiyor && m.yazi.includes(iz))?.an ?? 0;

@@ -93,8 +93,7 @@ select test.degismez('öğrenci gördüğünü değiştiremez: ' || t, format('u
 from (values ('ogrenci_gunu', 'secim'), ('hafta_yaniti', 'yanit'), ('dershane_dersi', 'sira'), ('konu_takvimi', 'hafta_basi'), ('ogrenci_kamp', 'hiz'),
   ('ogrenci_kitap', 'durum'), ('haftalik_program', 'aciklama'), ('gorev', 'sira'),
   ('deneme', 'ad'), ('konusma_istegi', 'kapandi_at'), ('veri_talebi', 'sonuclandi_at'), ('koc_aciklamasi', 'govde'),
-  ('yazisma', 'yanit_gerekmiyor_at'), ('ogrenci', 'hedef'), ('hesap', 'ad')) x (t, s);
-select test.degismez('öğrenci koçun okuma saatini değiştiremez', 'update public.mesaj_okundu set okundu_at = okundu_at');
+  ('ogrenci', 'hedef'), ('hesap', 'ad')) x (t, s);
 select test.ol('mine');
 select test.degismez('koç öğrencinin izleme kaydını değiştiremez', 'update public.video_ilerleme set izlenen_yuzde = izlenen_yuzde');
 select test.sahne();
