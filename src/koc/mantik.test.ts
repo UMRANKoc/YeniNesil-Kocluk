@@ -6,7 +6,7 @@ import { kalanYazisi, listeyiKur } from './mantik';
 
 const veri: KocVerisi = {
   tarih: '2026-12-24', saat: '11.05', satirlar: satirlar('2026-12-24'), gorusmeler: GORUSMELER, yoklamalar: YOKLAMALAR, toplu: TOPLU,
-  topluEnEski: '', uzunKalan: 4, mesajlarEksik: false, ayar: { enCokOgrenci: 5, kilitDakika: 10 }, isaretler: {},
+  topluEnEski: '', uzunKalan: 4, mesajlarEksik: false, ayar: { enCokOgrenci: 5 }, isaretler: {},
 };
 const kur = (i: Record<string, KocIsareti> = {}, bekleyen: string[] = []) => listeyiKur(veri, i, (id) => bekleyen.includes(id), 'Yarın');
 const adlar = (g: { ad: string }[]) => g.map((x) => x.ad);

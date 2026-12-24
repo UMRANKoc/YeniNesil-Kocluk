@@ -9,12 +9,16 @@ import { denemeAyari, type DenemeHali } from '../servis/deneme';
 export function DenemeSayfasi() {
   const [bildirim, bildir] = useBildirim();
   const git = (yol: string) => () => (location.hash = '/' + yol);
-  const gir = (kullaniciAdi: string, hal: DenemeHali = 'normal') => () => {
+  const gir = (kullaniciAdi: string, hal: DenemeHali = 'normal', yol = '') => () => {
     denemeAyari.halSec(hal);
     const rol: Hesap['rol'] = kullaniciAdi === 'deniz.koc' ? 'koc' : 'ogrenci';
     if (rol === 'ogrenci') denemeAyari.kocOnayla(kullaniciAdi);
     oturumAc({ kullaniciAdi, rol }, rol === 'koc' ? 'ortak' : 'ben');
-    yerineGit('');
+    yerineGit(yol);
+  };
+  const program = (id: string, once: () => void = () => {}) => () => {
+    once();
+    gir('deniz.koc', 'normal', id ? 'program/' + id : 'program')();
   };
   const Liste = ({ baslik, liste }: { baslik: string; liste: [string, () => void][] }) => (
     <section className="liste">
@@ -31,6 +35,17 @@ export function DenemeSayfasi() {
           ['Bugün kime bakmalıyım', gir('deniz.koc')],
           ['Bekleyen öğrenci yok', gir('deniz.koc', 'bos')],
           ['Mesajlar alınamadı', gir('deniz.koc', 'mesajsiz')],
+        ]}
+      />
+      <Liste
+        baslik="Haftalık program (koç)"
+        liste={[
+          ['Programı hazır olmayanlar', program('')],
+          ['Elif Naz, dershaneye gidiyor', program('elif.n27', denemeAyari.programSil)],
+          ['Kerem, dershaneye gitmiyor', program('kerem.a27', denemeAyari.programSil)],
+          ['Hafta başladı', program('elif.n27', () => denemeAyari.haftaBasladi('elif.n27'))],
+          ['Başlangıç soruları eksik', program('yagmur')],
+          ['Dershane programı eksik', program('ege')],
         ]}
       />
       <Liste

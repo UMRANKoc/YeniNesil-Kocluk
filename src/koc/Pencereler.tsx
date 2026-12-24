@@ -1,30 +1,8 @@
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Pencere } from '../ortak/Pencere';
+import { useState, type ReactNode } from 'react';
 import { Bag, Dugme, useIslem } from '../ortak/parcalar';
 import { saatYaz } from '../ortak/tarih';
 import { DENEME, servis, type Hesap, type KocIsareti, type KocSatiri, type KocVerisi, type Secenek, type YoklamaYaniti } from '../servis';
-
-const GENIS = matchMedia('(min-width: 960px)');
-export const useGenis = () => useSyncExternalStore((f) => { GENIS.addEventListener('change', f); return () => GENIS.removeEventListener('change', f); }, () => GENIS.matches);
-
-interface CerceveProps { ust: string; baslik: string; kapat: () => void; gonder?: () => void; bildirim: ReactNode; children: ReactNode }
-
-/** Telefonda alttan açılır, bilgisayarda listenin sağında durur. */
-function Cerceve({ bildirim, ...p }: CerceveProps) {
-  const genis = useGenis();
-  if (!genis) return <Pencere {...p}>{p.children}{bildirim}</Pencere>;
-  return (
-    <section className="pencere yanda" aria-labelledby="pencere-baslik">
-      <form noValidate onSubmit={(e) => { e.preventDefault(); p.gonder?.(); }}>
-        <p className="soluk">{p.ust}</p>
-        <h2 id="pencere-baslik">{p.baslik}</h2>
-        {p.children}
-      </form>
-    </section>
-  );
-}
-
-const Uyari = ({ children }: { children: string }) => <p role="status" className="dikkat" hidden={!children}>{children}</p>;
+import { Cerceve, Uyari } from './Cerceve';
 
 export interface IsPenceresiProps {
   satir: KocSatiri;
@@ -170,7 +148,7 @@ export function IsPenceresi(p: IsPenceresiProps) {
       <Uyari>{uyari}</Uyari>
       <Dugme type="submit">{incele ? 'Görüşme koy' : secenekler.find((o) => o.ad === secim)?.ozel ? 'Devam et' : 'Kaydet'}</Dugme>
       {incele && <Dugme className="secenek" onClick={() => p.bildir('Denemeler ekranı henüz hazır değil.')}>Denemeleri aç</Dugme>}
-      {yerine && <Dugme className="secenek" onClick={() => p.bildir('Program ekranı henüz hazır değil.')}>Programdan seç</Dugme>}
+      {yerine && <Dugme className="secenek" onClick={() => p.bildir('Programdan seçme henüz hazır değil.')}>Programdan seç</Dugme>}
       {alt(!yerine)}
     </Cerceve>
   );

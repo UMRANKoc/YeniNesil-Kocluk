@@ -25,3 +25,18 @@ export const sonrakiGunAdi = (tarih: string) => (Date.parse(isGunuSonra(tarih)) 
 
 /** "11.05" */
 export const saatYaz = (an = new Date()) => new Intl.DateTimeFormat('tr-TR', { timeZone: DILIM, hour: '2-digit', minute: '2-digit' }).format(an).replace(':', '.');
+
+const GUN_MS = 86_400_000;
+export const gunEkle = (tarih: string, n: number) => new Date(Date.parse(tarih) + n * GUN_MS).toISOString().slice(0, 10);
+
+/** Pazartesi 0, pazar 6. */
+export const haftaninGunu = (tarih: string) => (new Date(tarih).getUTCDay() + 6) % 7;
+
+/** Programı yazılacak haftanın pazartesisi. Perşembeden itibaren gelecek haftadır. */
+export function programHaftasi(tarih: string) {
+  const g = haftaninGunu(tarih);
+  return gunEkle(tarih, (g >= 3 ? 7 : 0) - g);
+}
+
+/** "28 Aralık" */
+export const kisaTarih = (tarih: string) => new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(new Date(tarih));

@@ -9,17 +9,23 @@ export function Bag({ className = '', ...p }: ComponentProps<'button'>) {
   return <button type="button" {...p} className={'bag ' + className} />;
 }
 
-/** Birkaç saniye görünüp kaybolan kısa bilgi. */
+/** Birkaç saniye görünüp kaybolan kısa bilgi. Geri alınabilen işte "Geri al" da çıkar. */
 export function useBildirim() {
-  const [metin, setMetin] = useState('');
+  const [{ metin, geriAl }, setBilgi] = useState<{ metin: string; geriAl?: () => void }>({ metin: '' });
   const zaman = useRef(0);
   useEffect(() => () => clearTimeout(zaman.current), []);
-  const bildir = useCallback((m: string) => {
+  const bildir = useCallback((m: string, geri?: () => void) => {
     clearTimeout(zaman.current);
-    setMetin(m);
-    zaman.current = window.setTimeout(() => setMetin(''), 5000);
+    setBilgi({ metin: m, geriAl: geri });
+    zaman.current = window.setTimeout(() => setBilgi({ metin: '' }), geri ? 7000 : 5000);
   }, []);
-  return [<p role="status" className="bildirim" key="bildirim">{metin}</p>, bildir] as const;
+  const kutu = (
+    <p role="status" className="bildirim" key="bildirim">
+      {metin}
+      {geriAl && <Bag className="kucuk" onClick={() => { bildir(''); geriAl(); }}>Geri al</Bag>}
+    </p>
+  );
+  return [kutu, bildir] as const;
 }
 
 export interface Uyari {

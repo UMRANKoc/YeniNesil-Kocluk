@@ -142,7 +142,7 @@ export interface KocVerisi {
   uzunKalan: number;
   /** Mesajlar alınamadı, liste eksik olabilir. */
   mesajlarEksik: boolean;
-  ayar: { enCokOgrenci: number; kilitDakika: number };
+  ayar: { enCokOgrenci: number };
   isaretler: Record<string, KocIsareti>;
 }
 
@@ -150,6 +150,93 @@ export interface KocVerisi {
 export interface YoklamaYaniti {
   id: string;
   yanitlar: { ad: string; once: number; simdi: number }[];
+}
+
+/** Haftalık programdaki tek görev. */
+export interface ProgramGorevi {
+  id: string;
+  /** Pazartesi 0, pazar 6. */
+  gun: number;
+  ders: string;
+  konu: string;
+  is: 'test' | 'video' | 'not' | 'ogren';
+  /** Testin veya kamptaki videonun sırası. */
+  no?: number;
+  soru?: number;
+  /** Koç azaltmadan önceki soru sayısı. */
+  tamSoru?: number;
+  /** "1-5. sorular" */
+  aralik?: string;
+  neden?: string;
+  /** Hangi günkü dershane dersinin tekrarı. Neden bundan yazılır. */
+  dersGunu?: number;
+  /** Önce bitmesi gereken görev: videonun testi videodan önce gelmez. */
+  once?: string;
+  /** Geçen haftadan yarım kalan iş. */
+  kalan?: boolean;
+  /** Koç elle koydu ya da değiştirdi, öneri yenilenince kalır. */
+  elle?: boolean;
+}
+
+export interface ProgramTaslagi {
+  gorevler: ProgramGorevi[];
+  dinlenme: number;
+  /** Bu hafta dershane olmayan ders günleri. */
+  derssiz: number[];
+  /** yogun: en çok 1 görev. yok: çalışamayacak. */
+  ozel: Record<number, 'yogun' | 'yok'>;
+  silinen: string[];
+  /** Yarım kalan işe ne olacağına karar verildi. */
+  kararVerildi: boolean;
+  /** Boşsa site kendisi yazar. */
+  gerekce: string;
+  gerekceEski: boolean;
+}
+
+export interface KonuBilgisi {
+  ad: string;
+  kitap: string;
+  siradakiTest: number;
+  soru: number;
+  siradakiVideo?: number;
+  /** Paragraf gibi, ders notu olmayan konu. */
+  notsuz?: boolean;
+}
+
+export interface ProgramBilgisi {
+  ogrenci: { id: string; ad: string; sinif: string };
+  /** Haftanın pazartesisi. */
+  hafta: string;
+  /** Bu günden öncesi geçti, görev konmaz. */
+  ilkGun: number;
+  durum: 'hazir' | 'sorularYanitsiz' | 'dersProgramiYok';
+  tatiller: number[];
+  dersler: Record<number, string[]>;
+  /** Günlük en çok görev. Panelden değişir, koç da aşamaz. */
+  sinir: { ders: number; okul: number; haftasonu: number };
+  /** Öğrencinin söylediği günlük blok sayısı. Sınırdan küçükse o geçerlidir. */
+  blok?: number;
+  son2Hafta: { verilen: number; yapilan: number };
+  son7GunEksiksiz: boolean;
+  /** Öğrenciye özel bilgi satırları. */
+  satirlar: string[];
+  haftaninKonusu: string;
+  /** Öneri sırasıyla. */
+  adaylar: ProgramGorevi[];
+  konular: Record<string, KonuBilgisi[]>;
+  bekleyen?: { gorev: ProgramGorevi; baslik: string; aciklama: string; bilgi: string };
+  taslak?: ProgramTaslagi;
+  /** Öğrencinin başladığı görevler kilitlidir. */
+  baslayan: string[];
+  /** zaman: ISO. Öğrenci bir göreve başlayınca gönderme geri alınamaz. */
+  gonderim?: { zaman: string; geriAlinir: boolean };
+  ayar: { enAzGorev: number; enAzKayit: number; baslangicOrani: number; notDakika: number; ogrenDakika: number; videoDakika: number };
+}
+
+export interface ProgramListesi {
+  hafta: string;
+  toplam: number;
+  kisiler: { id: string; ad: string; sinif: string; not: string }[];
 }
 
 /** Sunucuya ulaşılamadı. Yazılanlar silinmeden yeniden denenir. */
@@ -181,6 +268,14 @@ export interface Servis {
 
   kocVerisi(hesap: Hesap): Promise<KocVerisi>;
   kocIsaretGonder(hesap: Hesap, tarih: string, satirId: string, isaret: KocIsareti | null): Promise<void>;
+  programListesi(hesap: Hesap): Promise<ProgramListesi>;
+  programOku(hesap: Hesap, ogrenciId: string): Promise<ProgramBilgisi>;
+  /** Taslağı saklar. Gönderilmiş programda değişiklik öğrenciye hemen geçer. */
+  programKaydet(hesap: Hesap, ogrenciId: string, hafta: string, taslak: ProgramTaslagi): Promise<void>;
+  /** Sunucu sınırları ve karar bekleyen işi yeniden denetler. */
+  programGonder(hesap: Hesap, ogrenciId: string, hafta: string, taslak: ProgramTaslagi): Promise<ProgramBilgisi>;
+  programGeriCek(hesap: Hesap, ogrenciId: string, hafta: string): Promise<ProgramBilgisi>;
+
   /** Parmak izi veya telefon şifresiyle, ekran başındakinin koç olduğunu doğrular. */
   yenidenDogrula(hesap: Hesap): Promise<boolean>;
   /** Sunucu yeni doğrulama arar ve kimin baktığını kaydeder. Yanıtlar cihaza yazılmaz. */
