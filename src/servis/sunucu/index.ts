@@ -14,15 +14,4 @@ import { veli } from './veli';
 import { yoklama } from './yoklama';
 import { yonetim } from './yonetim';
 
-const bagli = { ...giris, ...bugun, ...hafta, ...program, ...sinav, ...karne, ...veli, ...randevu, ...yoklama, ...mesaj, ...koc, ...kitap, ...kamp, ...yonetim } satisfies Partial<Servis>;
-
-/** Daha veritabanına bağlanmayan işler. Biri bağlanınca buradan silinir, unutulursa derleme durur. */
-const BAGLANMAYAN: Record<Exclude<keyof Servis, keyof typeof bagli>, true> = {
-  mesajEkiYukle: true,
-};
-
-const eksik = Object.fromEntries(
-  Object.keys(BAGLANMAYAN).map((ad) => [ad, async () => { throw new Error(`${ad} henüz sunucuya bağlı değil`); }]),
-) as unknown as Omit<Servis, keyof typeof bagli>;
-
-export const sunucuServisi: Servis = { ...eksik, ...bagli };
+export const sunucuServisi: Servis = { ...giris, ...bugun, ...hafta, ...program, ...sinav, ...karne, ...veli, ...randevu, ...yoklama, ...mesaj, ...koc, ...kitap, ...kamp, ...yonetim };

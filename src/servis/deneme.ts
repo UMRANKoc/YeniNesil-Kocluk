@@ -1138,6 +1138,8 @@ export const denemeServisi: Servis = {
     return { id: 'ek-' + Date.now().toString(36), ad: dosya.name, boyut: dosya.size, foto: !/\.pdf$/i.test(dosya.name) };
   },
 
+  mesajEkiAc: async () => null,
+
   async haftamOku({ kullaniciAdi }) {
     await gunlukOku();
     return haftamKur(kullaniciAdi);

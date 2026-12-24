@@ -62,16 +62,12 @@ select test.deger('veli öğrenci yazışmasının ilk hâlini göremez', $$sele
 select test.ol('mine');
 select test.yetkisiz('öbür koç geri çekemez', $$select public.mesaj_geri_cek(test.n('m2'))$$);
 select test.ol('deniz');
-select test.olur('koç dosya ekler', $$insert into public.mesaj_eki (mesaj_id, sira, tur, boyut) values (test.n('m2'), 1, 'pdf', 5000)$$);
+select test.yetkisiz('ek satırı doğrudan yazılamaz', $$insert into public.mesaj_eki (mesaj_id, sira, tur, boyut) values (test.n('m2'), 1, 'pdf', 5000)$$);
 select test.olur('koç geri çeker', $$select public.mesaj_geri_cek(test.n('m2'))$$);
 select test.ret('geri çekilen düzeltilemez', $$update public.mesaj set govde = 'x' where id = test.n('m2')$$);
-select test.yetkisiz('geri çekilene dosya eklenemez', $$insert into public.mesaj_eki (mesaj_id, sira, tur, boyut) values (test.n('m2'), 2, 'pdf', 5000)$$);
 select test.ol('elif');
 select test.deger('yerinde yalnız geri çekildiği yazar', $$select govde from public.mesaj where id = test.n('m2')$$, 'Bu mesaj geri çekildi.');
 select test.deger('ilk hâli de kapanır', $$select public.mesaj_ilk_hali(test.n('m2'))$$, null);
-select test.satir('eki de kapanır', $$select 1 from public.mesaj_eki where mesaj_id = test.n('m2')$$, 0);
-select test.yetkisiz('koçun mesajına dosya ekleyemez', $$insert into public.mesaj_eki (mesaj_id, sira, tur, boyut) select id, 2, 'pdf', 10 from public.mesaj where gonderen_id = test.k('deniz') and geri_cekildi_at is null limit 1$$);
-select test.olur('kendi mesajına ekler', $$insert into public.mesaj_eki (mesaj_id, sira, tur, boyut) values (test.n('m1'), 1, 'jpg', 5000)$$);
 select test.sahne();
 select test.satir('yazılan her hâl kayıtta', $$select 1 from gizli.mesaj_gecmisi where mesaj_id = test.n('m2')$$, 3);
 update public.mesaj set gonderildi_at = now() - interval '16 minutes' where id = test.n('m1');

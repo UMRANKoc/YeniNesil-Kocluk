@@ -699,8 +699,10 @@ details.yanitlari { display: block; padding: 0 16px; }
 .benim .balon .saat { text-align: right; color: var(--ana-ustu); }
 .balon.geri-cekildi { border: 1px dashed var(--kenar-koyu); background: none; color: var(--soluk-koyu); }
 .balon.geri-cekildi .saat { color: var(--soluk); }
-.mesaj-eki svg { display: block; width: 190px; max-width: 100%; border-radius: 10px; }
-.mesaj-eki p { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.mesaj-eki svg, .mesaj-eki img { display: block; width: 190px; max-width: 100%; border-radius: 10px; }
+.mesaj-eki img { min-height: 80px; background: #fff; }
+.mesaj-eki a { color: inherit; }
+.mesaj-eki p, .mesaj-eki a { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .mesaj-isleri { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .benim .mesaj-isleri { justify-content: flex-end; }
 .mesaj-isleri .bag { font-size: 15px; font-weight: 700; }

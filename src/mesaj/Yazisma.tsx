@@ -3,7 +3,7 @@ import { kalici } from '../ortak/depo';
 import { kucuk, saate, yonelme } from '../ortak/metin';
 import { git } from '../ortak/yol';
 import { Bag, Dugme } from '../ortak/parcalar';
-import type { MesajEki, Yazisma as Kayit } from '../servis';
+import { DENEME, servis, type MesajEki, type Yazisma as Kayit } from '../servis';
 import {
   anYazisi, aramaSozu, ayniGun, bekleyenler, durumYazisi, duzeltilir, gorusmeIster, gorusmeYazisi, gunBasligi, gunYazisi,
   kalanYazisi, kisi, kisiye, okunmamisVar, saatYazisi, sonAn, sorumHali,
@@ -332,18 +332,36 @@ function MesajSatiri({ rol, y, sira, gun, ac, oncekiler, setOncekiler, randevu, 
   );
 }
 
-/** Deneme sürümünde dosyanın içi yoktur, yerine örnek resim çizilir. */
 function Ek({ ek: e }: { ek: MesajEki }) {
+  const { hesap } = useMesajlar();
+  const [adres, setAdres] = useState<string | null>();
+  const [deneme, setDeneme] = useState(0);
+  const { id } = e;
+  useEffect(() => {
+    let acik = true;
+    servis.mesajEkiAc(hesap, id).then((a) => acik && setAdres(a), () => acik && setAdres(undefined));
+    return () => { acik = false; };
+  }, [hesap, id, deneme]);
+  const yazi = `${e.ad} · ${boyut(e.boyut)}`;
+  if (DENEME) return <div className="mesaj-eki">{e.foto && <OrnekFoto />}<p>{yazi}</p></div>;
+  if (adres === null) return <div className="mesaj-eki"><p>{e.ad} · Dosya artık yok</p></div>;
   return (
     <div className="mesaj-eki">
-      {e.foto && (
-        <svg role="img" aria-label="Fotoğraf" viewBox="0 0 190 112">
-          <rect width="190" height="112" fill="#b9a78c" /><path d="M14 10L178 4 184 112H10z" fill="#fff" />
-          <path d="M28 24L166 19M28 35L168 30M28 46L120 43" stroke="#7b8d93" strokeWidth="4" strokeLinecap="round" />
-          <path d="M44 64L128 61M44 78L140 75M44 92L112 90" stroke="#a9b7bb" strokeWidth="4" strokeLinecap="round" />
-        </svg>
-      )}
-      <p>{e.ad} · {boyut(e.boyut)}</p>
+      {adres ? (
+        <a href={adres} target="_blank" rel="noreferrer">
+          {e.foto && <img src={adres} alt="Fotoğraf" loading="lazy" onError={() => setAdres(undefined)} />}
+          {yazi}
+        </a>
+      ) : <Bag className="kucuk" onClick={() => setDeneme(deneme + 1)}>{yazi} · Aç</Bag>}
     </div>
   );
 }
+
+/** Deneme sürümünde dosyanın içi yoktur, yerine örnek resim çizilir. */
+const OrnekFoto = () => (
+  <svg role="img" aria-label="Fotoğraf" viewBox="0 0 190 112">
+    <rect width="190" height="112" fill="#b9a78c" /><path d="M14 10L178 4 184 112H10z" fill="#fff" />
+    <path d="M28 24L166 19M28 35L168 30M28 46L120 43" stroke="#7b8d93" strokeWidth="4" strokeLinecap="round" />
+    <path d="M44 64L128 61M44 78L140 75M44 92L112 90" stroke="#a9b7bb" strokeWidth="4" strokeLinecap="round" />
+  </svg>
+);

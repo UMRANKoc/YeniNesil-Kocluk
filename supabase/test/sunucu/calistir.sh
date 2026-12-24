@@ -7,7 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 yer=supabase/test/sunucu
 gecici=/tmp/kocluk-deneme
-mkdir -p "$gecici/giris" "$gecici/videolar"; chmod 755 "$gecici" "$gecici/giris" "$gecici/videolar"
+ISLEVLER="giris videolar dosya"
+chmod 755 "$gecici" 2>/dev/null || mkdir -p "$gecici"; for ad in $ISLEVLER; do mkdir -p "$gecici/$ad"; chmod 755 "$gecici/$ad"; done
 
 export GIZLI=yalniz-yerel-deneme-icin-uydurma-anahtar ISLEV="$gecici"
 jeton() { node -e '
@@ -27,14 +28,15 @@ kapat() {
 kapat
 
 # İşlevler tek dosyaya çevrilir ki deneme sırasında internetten paket inmesin.
-for ad in giris videolar; do ISLEV_ADI=$ad npx vite build --config "$yer/islev.config.ts" --logLevel warn; done
+for ad in $ISLEVLER; do ISLEV_ADI=$ad npx vite build --config "$yer/islev.config.ts" --logLevel warn; done
 
 sql() { dc exec -T -e PGPASSWORD=postgres vt psql -q -h localhost -d postgres -v ON_ERROR_STOP=1 -U "$1" >/dev/null; }
 dc up -d --wait vt
 until echo "select 1" | sql supabase_admin 2>/dev/null; do sleep 1; done
-echo "alter role authenticator password 'postgres'; alter role supabase_auth_admin password 'postgres';" | sql supabase_admin
+echo "alter role authenticator password 'postgres'; alter role supabase_auth_admin password 'postgres'; alter role supabase_storage_admin password 'postgres';" | sql supabase_admin
 dc up -d
 for _ in $(seq 60); do curl -sf --noproxy '*' http://127.0.0.1:55499/health >/dev/null && break; sleep 1; done
+for _ in $(seq 60); do curl -sf --noproxy '*' http://127.0.0.1:55450/status >/dev/null && break; sleep 1; done
 for f in supabase/migrations/*.sql supabase/test/uydurma_veri.sql "$yer/hazirla.sql"; do sql postgres < "$f"; done
 node "$yer/kapi.mjs" > "$gecici/kapi.log" 2>&1 & echo $! > "$gecici/kapi.pid"
 sleep 2

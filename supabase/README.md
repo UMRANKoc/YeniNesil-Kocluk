@@ -63,13 +63,15 @@ Ziyaretçi veritabanına hiç ulaşamaz; yayındaki paketleri, bilgi formunu ve 
 | `migrations/…2100_kamp_ekrani` | Kampı kurma ve değiştirme, videonun programdaki göreve bağlanması, YouTube listesinin saklanması ve yenilenmesi |
 | `migrations/…2200_yonetim_paneli` | Yönetim panelinin tek okuması ve tek yazması, kod sorma, geri alma, bilgi isteği, öğretmen onayı, sınav kuralı sürümleri |
 | `migrations/…2300_karne_ekrani` | Karne ekranlarının okuması ve yazması, öğrencinin kendi karnesi, denemelerden koça düşen notlar |
+| `migrations/…2400_mesaj_ekleri` | Mesaja eklenen dosyanın yüklenmesi, gönderilmesi ve silinmesi |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
 | `functions/videolar` | YouTube bağlantısındaki videoları getirir. YouTube anahtarı yalnız burada durur |
+| `functions/dosya` | Mesaja eklenen fotoğraf ve PDF'i depoya koyar, açar, siler |
 | `functions/_shared/sifre.ts` | Şifre kuralı, site de bunu kullanır |
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
 | `test/01` | Bütün tablolar x bütün kişiler |
 | `test/sunucu` | Gerçek parçalarla deneme |
-| `test/02` - `22` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu, sonra ekran ekran okuma ve yazma |
+| `test/02` - `23` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu, sonra ekran ekran okuma ve yazma |
 
 Yeni tablo ekleyen, kendi dosyasının sonuna izin ve kural yazar, `test/01` listesine satır ekler. Eklemezse test kalır. Yeni tablo ve işlem kendiliğinden kapalı başlar.
 
@@ -152,7 +154,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 7. "Tüm cihazlardan çıkış"ta ve hesap kapatmada Supabase oturumları da sonlandırılır.
 8. Koçun ikinci adımı ilk girişte, koçun yanında kurulur. İkinci adımı kurulmamış bir koç hesabının şifresini bilen kişi, adımı kendi telefonuna kurabilir.
 9. İlk yönetici hesabı elle eklenir.
-10. Mesaj ekleri için kapalı depo açılır. Dosyalar yalnız sunucunun verdiği kısa süreli adresle açılır; sunucu önce isteyenin ilgili satırı gördüğünü denetler ve dosya türünü, boyutunu kendisi ölçer. Fotoğraftan konum bilgisini siler.
+10. `dosya` işlevi yüklenir (`supabase functions deploy dosya --no-verify-jwt`). Kapalı `ekler` deposunu taşıma kendisi açar; depoya satır kuralı yazılmaz, tarayıcı doğrudan ulaşamaz. İşlev dosyanın türünü içine bakarak, boyutunu ölçerek denetler, fotoğraftan konumu ve cihaz bilgisini siler. Açmak isteyene, mesajı görebiliyorsa bir saatlik adres verir. Günde bir `{"is": "temizle"}` gizli anahtarla çağrılır: silinen mesajın ve bir gün içinde gönderilmeyen dosyanın kendisi depodan kalkar.
 11. Karne okumaları ve silinmiş denemeler günlük işle silinir (21).
 12. `tatil` tablosuna resmî tatiller girilir. Boşsa yanıt sözü tatilde de işler.
 13. Yedek kod sırası: `giris_dene` → `yedek_kod_dogrula` → `davet_tut` → şifreyi yaz → `davet_bitir`. `yedek_kod_uret` öncesi şifre yeniden sorulur. `cihazdan_yenile` öncesi oturum doğrulanır; cihaz "Yalnız ben" değilse çağrılmaz.
@@ -177,7 +179,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 - Yoklama ve ekran kilidi açılırken sorulan parmak izi ya da telefon şifresini cihaz denetler, sunucu bakışı kaydeder. Ekran kilidi olmayan cihazda yoklama okunamaz.
 - Paneldeki "Eski programda olup burada görünmeyen konu" sorusu gerçek veride çıkmaz: `konu_esleme` boştur, ünite düzeyinde bağ yoktur. Açık oturumlar tek tek listelenmez, hepsi birden kapatılır. Yöneticinin yedek kodu yoktur; tek yönetici telefonunu kaybederse Supabase panelinden doğrulaması silinir.
 - Sınavın soru sayısı değişirse eski denemenin doğrusu ve neti korunur, boş sayısı yeni sayıya göre yazılır.
-- Mesaja fotoğraf ve PDF eklemek daha bağlı değil: dosyayı denetleyen ve fotoğraftan konumu silen sunucu işlevi gerekir. Ekran "Dosya gitmedi" der. Ekranda bir kutunun son 100 mesajı görünür.
+- PDF'in içindeki yazar adı gibi bilgiler silinmez, virüs taraması yoktur. Telefonun açamadığı HEIC fotoğraf eklenemez, ekran JPG ister. Dosyanın verilmiş adresi, mesaj geri çekilse de en çok bir saat daha açılır. Ekranda bir kutunun son 100 mesajı görünür.
 - Kısıtlı velinin randevusu ve duyuruları da kapalıdır. Tasarımda yazmıyordu; veli adına iş yapıldığı için kapatıldı.
 - Özetteki sayılar açılınca donmaz; koç geçmiş haftayı düzeltirse değişir.
 - Karnenin PDF'ini okuyan program sitededir; taranmış (resim) PDF okunmaz. Yayınların düzeni farklı olabilir: okuyucu gerçek karneyle hiç denenmedi, tanımadığı düzende elle girişe yönlendirir. 3 konu önerisi ve gecikme uyarıları burada yok; burada yalnız kayıtları ve kuralları var. `program_yaz` günlük sınırı aşan programı reddeder; koçun tek tek eklediği görevde sınır aranmaz.
