@@ -16,6 +16,9 @@ from (select s, split_part(s, ' ', 2) as h from unnest(array[
   'deneme ++++', 'deneme_ders ++++', 'deneme_eksigi ++++', 'deneme_yanlis_nedeni +-++', 'deneme_neti ++++',
   'yazisma +++-', 'mesaj +++-', 'mesaj_okundu +-+-', 'konusma_istegi +-+-',
   'uygun_saat +++-', 'randevu +++-', 'gorusme_notu --+-',
+  'deneme_duzeltmesi ++++', 'deneme_kazanimi +-++', 'kazanim +-++', 'deneme_itirazi +-++', 'karne_dosyasi +-++', 'karne +-++', 'karne_kaydi --++',
+  'tatil ++++', 'mesaj_eki +-+-', 'duyuru +++-', 'duyuru_alici +++-',
+  'ana_kitap +-++', 'test_plani +-++', 'ogrenci_testi +-++', 'bekleyen_test +-++',
   'yoklama +---', 'yoklama_karari ----', 'yoklama_goruntuleme ---+', 'koc_notu --+-', 'takip --+-'
 ]) s) x;
 
@@ -32,7 +35,8 @@ begin
 end $$;
 select test.sonuc('örnek veri dolu: ' || ad, test.sahip_sayisi(ad) = 4, test.sahip_sayisi(ad)::text)
 from test.tablo where ad not in ('metin', 'ayar', 'islem_kaydi', 'ders', 'konu', 'konu_esleme', 'sinav_sablonu',
-  'sinav_sablonu_ders', 'kitap', 'kitap_test', 'kamp', 'kamp_video', 'paket', 'paket_fiyati', 'uygun_saat') order by 1;
+  'sinav_sablonu_ders', 'kitap', 'kitap_test', 'kamp', 'kamp_video', 'paket', 'paket_fiyati', 'uygun_saat',
+  'kazanim', 'karne_kaydi', 'tatil', 'duyuru') order by 1;
 
 -- Bir kişi, bir tablo: gördüğü, değiştirebildiği ve silebildiği satırlar yalnız kendi öğrencisinin mi?
 create function test.tara(p_kisi text, p_rol text) returns setof text language plpgsql as $$

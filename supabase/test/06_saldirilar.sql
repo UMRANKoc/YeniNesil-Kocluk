@@ -60,7 +60,7 @@ select test.ret('mazeretli işaret silinemez', $$delete from public.gorev_isaret
 select test.ret('öğrenci deneme dersini silemez', $$delete from public.deneme_ders where deneme_id = test.n('yeni_deneme')$$);
 select test.yetkisiz('öğrenci derssiz deneme ekleyemez', $$insert into public.deneme (ogrenci_id, sablon_id, ad, tarih) select ogrenci_id, sablon_id, 'x', tarih from public.deneme limit 1$$);
 select test.ret('açılmış denemenin dersi silinemez', $$delete from public.deneme_ders where deneme_id = test.n('eski_deneme')$$);
-select test.yetkisiz('açılmış denemeye eksik eklenemez', $$insert into public.deneme_eksigi select deneme_id, ogrenci_id, (select id from public.konu k where k.id <> konu_id limit 1) from public.deneme_eksigi where deneme_id = test.n('eski_deneme')$$);
+select test.olur('konu seçimi sonraya kalabilir', $$insert into public.deneme_eksigi (deneme_id, ogrenci_id, konu_id) select deneme_id, ogrenci_id, (select id from public.konu k where k.id <> konu_id limit 1) from public.deneme_eksigi where deneme_id = test.n('eski_deneme')$$);
 select test.ret('ileri tarihli deneme girilemez', $$select public.deneme_kaydet(test.k('elif'), (select sablon_id from public.deneme limit 1), 'x', gizli.bugun() + 5, '[]')$$);
 select test.ol('sevgi');
 select test.yetkisiz('veli, var olan bekleyen denemede de genel hata alır', $$insert into public.deneme_ders values (test.n('yeni_deneme'), test.k('elif'), (select id from public.ders where sinav = 'LGS' limit 1), 99, 0, 0)$$);

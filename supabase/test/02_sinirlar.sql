@@ -92,7 +92,8 @@ select test.ret('öğrenci bağlantı üretemez', $$select * from public.davet_u
 select test.ret('öğrenci deneme saatini erteleyemez', $$update public.deneme set veliye_acik_at = now() + interval '1 year'$$);
 select test.ret('öğrenci denemeyi saklı ekleyemez', $$insert into public.deneme (ogrenci_id, sablon_id, ad, tarih, veliye_acik_at) values (test.k('elif'), test.n('sablon'), 'x', gizli.bugun(), now() + interval '1 year')$$);
 select test.ret('öğrenci denemeyi silemez', $$update public.deneme set silindi_at = now()$$);
-select test.ret('öğrenci veliye açılmış neti değiştiremez', $$update public.deneme_ders set dogru = 20, yanlis = 0, bos = 0 where deneme_id = test.n('eski_deneme')$$);
+select test.olur('öğrenci veliye açılmış neti düzeltir', $$update public.deneme_ders set dogru = 15, bos = 2 where deneme_id = test.n('eski_deneme')$$);
+select test.satir('... izi kalır', $$select 1 from public.deneme_duzeltmesi where deneme_id = test.n('eski_deneme') and eski = '13.00' and yeni = '14.00' and veli_gorur$$, 1);
 select test.olur('öğrenci yeni denemesini düzeltir', $$update public.deneme_ders set dogru = 15, bos = 2 where deneme_id = test.n('yeni_deneme')$$);
 select test.olur('öğrenci deneme girer', $$select public.deneme_kaydet(test.k('elif'), test.n('sablon'), 'Üçüncü deneme', gizli.bugun(), jsonb_build_array(jsonb_build_object('ders_id', test.n('ders'), 'dogru', 10, 'yanlis', 5, 'bos', 5)))$$);
 select test.ret('öğrenci başkasına deneme giremez', $$select public.deneme_kaydet(test.k('kerem'), test.n('sablon'), 'x', gizli.bugun(), jsonb_build_array(jsonb_build_object('ders_id', test.n('ders'), 'dogru', 10, 'yanlis', 5, 'bos', 5)))$$);
