@@ -180,7 +180,7 @@ export function YoklamaEkrani({ defter: d, bildir, bildirim }: { defter: Yoklama
           </>
         )}
       </main>
-      <OgrenciMenusu bolum="Bugün" bildir={bildir} />
+      <OgrenciMenusu bolum="Bugün" />
       {bildirim}
     </div>
   );

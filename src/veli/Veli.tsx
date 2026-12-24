@@ -150,7 +150,7 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
       )}
       {acik?.tur === 'plan' && (
         <Pencere baslik={`${haftaYazisi(acik.hafta)} planı`} kapat={kapat}>
-          <p>Planlanan görevler. Günlük işaretler burada görünmez.</p>
+          <p>Planlanan görevler. Günlük işaretler burada görünmez. Dershane devamsızlığını buradan izlemiyoruz, kurumdan öğrenebilirsiniz.</p>
           {acik.plan.map((g) => (
             <div className="plan-gunu" key={g.gun}>
               <strong>{GUNLER[g.gun]}</strong> <span className="soluk">{g.bilgi}</span>
@@ -199,6 +199,7 @@ function Ozet({ v, denemeAc, planAc }: { v: VeliBilgisi; denemeAc: () => void; p
             <h2>{s.baslik}</h2>
             <div aria-hidden="true" className="kutular">{s.kutular.map((k, i) => <Sekil key={i} son={k} />)}</div>
             <ul>{s.durumlar.map((d) => <li key={d.son}><Sekil son={d.son} /><span>{d.yazi}</span></li>)}</ul>
+            {s.onceki && <p>{s.onceki}</p>}
             {s.sonucNotu && <p>Sonucu girilmedi, yapılmadı demek değildir.</p>}
           </>
         ) : (
@@ -220,7 +221,7 @@ function Ozet({ v, denemeAc, planAc }: { v: VeliBilgisi; denemeAc: () => void; p
             {planDugmesi('Haftanın planını aç', suren.hafta, suren.plan)}
           </>
         ) : (
-          <p>Program, başlangıç soruları tamamlanınca hazırlanacak.</p>
+          <p>İlk program hazırlanıyor. Gönderilince burada açılır.</p>
         )}
         {gelecek && suren.plan && (gelecek.plan
           ? planDugmesi(`${haftaYazisi(gelecek.hafta)} planını aç`, gelecek.hafta, gelecek.plan)

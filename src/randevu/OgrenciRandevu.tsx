@@ -273,7 +273,7 @@ export function OgrenciRandevu({ oturum }: { oturum: Oturum }) {
         {d.cevrimdisi && v && <p className="uyari">İnternet yok.{yakin && ` Randevun duruyor: ${anYazisi(yakin, simdi).replace('Bugün', 'bugün')}.`}</p>}
         {icerik()}
       </main>
-      <OgrenciMenusu bolum="Bugün" bildir={bildir} />
+      <OgrenciMenusu bolum="Bugün" />
       {pencere()}
       {bildirim}
     </div>

@@ -10,7 +10,7 @@ const AN = Date.parse('2026-12-24T18:00:00Z');
 const yeni = yeniSinav('2026-12-24', '2026-12-24T17:15:00.000Z');
 const dort = [...ornekSinavlar('elif.n27', '2026-12-21'), yeni];
 const kur = (id: string, hal = 'normal', ek: Partial<Parameters<typeof veliKur>[0]> = {}) =>
-  veliKur({ id, kisiler: [id], onizleme: false, bugun: '2026-12-24', hal, sinavlar: ornekSinavlar(id, '2026-12-21'), an: AN, baslangicta: false, kamplar: [], gorusmeler: [], program: () => undefined, ...ek });
+  veliKur({ id, kisiler: [id], onizleme: false, bugun: '2026-12-24', hal, sinavlar: ornekSinavlar(id, '2026-12-21'), an: AN, ilkHaftada: false, kamplar: [], gorusmeler: [], program: () => undefined, ...ek });
 const elif = kur('elif.n27');
 const kerem = kur('kerem.a27');
 const sonuc = (v: VeliBilgisi) => {

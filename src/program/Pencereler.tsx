@@ -2,10 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { Cerceve, Uyari } from '../koc/Cerceve';
 import { Bag, Dugme } from '../ortak/parcalar';
 import { gunEkle, haftaYazisi, kisaTarih } from '../ortak/tarih';
-import type { ProgramBilgisi, ProgramGorevi, ProgramTaslagi } from '../servis';
+import type { GunHali, ProgramBilgisi, ProgramGorevi, ProgramTaslagi } from '../servis';
+import { BIR_GUN_BOS_KOC, KOC_HAL_ADI, SECENEKLER, tasimaYazisi } from '../hafta/mantik';
 import {
-  asanGun, dakika, dersVar, farkliUygula, gorevSil, gunAdi, gundekiler, gune, GUNLER, ilkBosGun, kaynakYazisi,
-  kilitli, nedenYazisi, otomatikGerekce, sinir, siradaki, siraHatasi, soruYazisi, yerVar, type Farkli,
+  dakika, farkliUygula, gorevSil, gunAdi, gune, GUNLER, ilkBosGun, kaynakYazisi,
+  kilitli, nedenYazisi, otomatikGerekce, sinir, siradaki, siraHatasi, soruYazisi, yerVar,
 } from './mantik';
 
 export type Acik = { tur: 'ekle'; gun: number; yerine?: string } | { tur: 'gorev'; id: string } | { tur: 'farkli' } | { tur: 'karar' } | { tur: 'gerekce' };
@@ -39,7 +40,7 @@ function Grup<D extends string | number>({ ad, secenekler, secili, sec, tam }: {
 function gunler(b: ProgramBilgisi, t: ProgramTaslagi, haric?: string): Secenek<number>[] {
   return GUNLER.map((ad, g) => {
     const kapali = !yerVar(b, t, g, haric);
-    const alt = g < b.ilkGun ? 'Geçti' : g === t.dinlenme ? 'Dinlenme' : t.ozel[g] === 'yok' ? 'Çalışamayacak' : kapali ? 'Dolu' : b.tatiller.includes(g) ? 'Tatil' : '';
+    const alt = g < b.ilkGun ? 'Geçti' : t.gunler[g] === 'dinlenme' ? 'Dinlenme' : t.gunler[g] === 'calisamaz' ? 'Çalışamaz' : kapali ? 'Dolu' : b.tatiller.includes(g) ? 'Tatil' : '';
     return { deger: g, ad, alt, kapali };
   });
 }
@@ -190,28 +191,26 @@ function Karar({ b, t, uygula, ac, kapat, bildirim }: Ortak) {
   );
 }
 
+/** Öğrencinin haftasıyla aynı kaydı değiştirir. */
 function FarkliHafta({ b, t, uygula, kapat, bildirim }: Ortak) {
   const [gun, setGun] = useState<number>();
-  const [ne, setNe] = useState<Farkli>();
+  const [hal, setHal] = useState<GunHali>();
   const [uyari, setUyari] = useState('');
 
-  const secenekler: Secenek<Farkli>[] = [];
-  if (gun !== undefined) {
-    secenekler.push({ deger: 'yogun', ad: 'Yoğun gün', alt: 'En çok 1 görev' }, { deger: 'yok', ad: 'Çalışamayacak', alt: 'O güne görev konmaz' });
-    if (dersVar(b, t, gun)) secenekler.push({ deger: 'derssiz', ad: 'Dershane yok', alt: `Sınır ${sinir(b, farkliUygula(b, t, gun, 'derssiz'), gun)} göreve çıkar` });
-    secenekler.push({ deger: 'dinlenme', ad: 'Dinlenme günü olsun', alt: `${GUNLER[t.dinlenme]} yerine` });
-    if (t.ozel[gun] || t.derssiz.includes(gun)) secenekler.push({ deger: 'normal', ad: 'Eski hâline dönsün' });
-  }
+  const secenekler: Secenek<GunHali>[] = [...SECENEKLER, 'dinlenme' as const].map((h) => {
+    const n = gun === undefined ? 0 : sinir(b, { ...t, gunler: t.gunler.map((x, g) => (g === gun ? h : x)) }, gun);
+    return { deger: h, ad: h === 'dinlenme' ? 'Dinlenme günü olsun' : KOC_HAL_ADI[h], alt: n ? `En çok ${n} görev` : 'O güne görev konmaz' };
+  });
 
   function kaydet() {
-    if (gun === undefined || !ne) return setUyari(gun === undefined ? 'Önce günü seç.' : 'O günün nasıl olduğunu seç.');
-    const yeni = farkliUygula(b, t, gun, ne);
-    const asan = asanGun(b, yeni);
-    // Gönderilmiş program sınırı aşan hâle gelemez.
-    if (b.gonderim && asan !== undefined)
-      return setUyari(`${GUNLER[asan]} günü elle koyduğun görev var: ${gundekiler(yeni, asan).filter((x) => !kilitli(b, x)).map((x) => x.konu).join(', ')}. Önce taşı ya da sil.`);
+    if (gun === undefined || !hal) return setUyari(gun === undefined ? 'Önce günü seç.' : 'O günün nasıl olduğunu seç.');
+    if (t.gunler[gun] === hal) return kapat();
+    const s = farkliUygula(b, t, gun, hal);
+    if (!s) return setUyari(BIR_GUN_BOS_KOC);
+    const yeni = s.taslak;
     const fark = yeni.gorevler.length - t.gorevler.length;
-    uygula(yeni, `${GUNLER[gun]} güncellendi, ${fark ? `hafta ${Math.abs(fark)} görev ${fark < 0 ? 'azaldı' : 'arttı'}` : 'görevler yeniden dağıldı'}`);
+    const sonuc = s.tasima ? tasimaYazisi(s.tasima, true) : fark ? `Hafta ${Math.abs(fark)} görev ${fark < 0 ? 'azaldı' : 'arttı'}.` : 'Görevler yeniden dağıldı.';
+    uygula(yeni, `${GUNLER[gun]} güncellendi. ${sonuc}`.trim().replace(/\.$/, ''));
   }
 
   return (
@@ -219,13 +218,14 @@ function FarkliHafta({ b, t, uygula, kapat, bildirim }: Ortak) {
       <Grup
         ad="Hangi gün?"
         secenekler={GUNLER.map((ad, g) => {
-          const alt = g < b.ilkGun ? 'Geçti' : b.tatiller.includes(g) ? 'Tatil' : g === t.dinlenme ? 'Dinlenme' : '';
-          return { deger: g, ad, alt, kapali: !!alt };
+          const kapali = g < b.ilkGun || b.tatiller.includes(g);
+          return { deger: g, ad, alt: g < b.ilkGun ? 'Geçti' : b.tatiller.includes(g) ? 'Tatil' : KOC_HAL_ADI[t.gunler[g]], kapali };
         })}
         secili={gun}
-        sec={(g) => { setGun(g); setNe(undefined); setUyari(''); }}
+        sec={(g) => { setGun(g); setHal(t.gunler[g]); setUyari(''); }}
       />
-      {gun !== undefined && <Grup ad="O gün nasıl?" tam secenekler={secenekler} secili={ne} sec={(d) => { setNe(d); setUyari(''); }} />}
+      {gun !== undefined && <Grup ad="O gün nasıl?" tam secenekler={secenekler} secili={hal} sec={(d) => { setHal(d); setUyari(''); }} />}
+      {gun !== undefined && <p className="soluk">{b.ogrenci.ad} günün değiştiğini Haftam’da görür.</p>}
       <Uyari>{uyari}</Uyari>
       <Dugme type="submit">Uygula</Dugme>
       <Alt kapat={kapat} />
@@ -234,7 +234,7 @@ function FarkliHafta({ b, t, uygula, kapat, bildirim }: Ortak) {
 }
 
 function Gerekce({ b, t, uygula, kapat, bildirim }: Ortak) {
-  const otomatik = otomatikGerekce(b, t);
+  const otomatik = otomatikGerekce(b);
   const [yazi, setYazi] = useState(t.gerekce || otomatik);
   const kaydet = () => {
     const y = yazi.trim();
@@ -242,7 +242,7 @@ function Gerekce({ b, t, uygula, kapat, bildirim }: Ortak) {
   };
   return (
     <Cerceve ust={b.ogrenci.ad} baslik="Bu hafta neden böyle?" kapat={kapat} gonder={kaydet} bildirim={bildirim}>
-      <p>Bir iki kısa cümle yeter. Sağlık ya da aile bilgisi yazma.</p>
+      <p>Bir iki kısa cümle yeter. Sağlık, aile ya da öğrencinin günlerini yazma, velisi de okur.</p>
       <label className="yazi">
         Öğrenci ve velisi görecek
         <textarea rows={4} maxLength={400} value={yazi} onChange={(e) => setYazi(e.target.value)} />

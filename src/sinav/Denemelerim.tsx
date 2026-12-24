@@ -92,7 +92,7 @@ export function Denemelerim({ oturum, sayfa, alt }: { oturum: Oturum; sayfa?: st
           {p && !x && <Liste {...p} ac={setAcik} />}
         </Govde>
       )}
-      {!adim && <OgrenciMenusu bolum="Denemelerim" bildir={bildir} />}
+      {!adim && <OgrenciMenusu bolum="Denemelerim" />}
       {p && acik && <DenemePenceresi {...p} oturum={oturum} acik={acik} ac={setAcik} />}
       {bildirim}
     </div>

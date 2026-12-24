@@ -1,7 +1,7 @@
 import { kalici, gecici } from '../ortak/depo';
 import { oturumAc, oturumKapat } from '../ortak/oturum';
 import { Dugme, Ekran, Kutu, useBildirim } from '../ortak/parcalar';
-import type { Hesap } from '../servis';
+import type { GunHali, Hesap } from '../servis';
 import { yerineGit } from '../ortak/yol';
 import type { MesajHali } from '../servis/denemeMesaj';
 import type { RandevuHali } from '../servis/denemeRandevu';
@@ -14,8 +14,12 @@ export function DenemeSayfasi() {
   let randevuHali: RandevuHali | undefined;
   let yoklamaHali: 'gonderildi' | KocIzni | null | undefined;
   const git = (yol: string) => () => (location.hash = '/' + yol);
-  const ogrenci = (id: string) => gir(id, 'normal', '', () => denemeAyari.baslangicSil(id));
-  const basla = (id: string) => gir(id, 'normal', '', () => denemeAyari.baslangicAc(id));
+  const ogrenci = (id: string) => gir(id, 'normal', '', () => denemeAyari.haftaSil(id));
+  const ilkHafta = (id: string) => gir(id, 'normal', '', () => denemeAyari.ilkHaftaAc(id));
+  const haftaKarti = (id: string, gunler?: GunHali[]) => gir(id, 'normal', '', () => denemeAyari.haftaKartiAc(id, gunler));
+  const MEZUN: GunHali[] = ['calisir', 'calisir', 'az', 'calisir', 'calisir', 'calisir', 'dinlenme'];
+  const DERSSIZ: GunHali[] = ['calisir', 'calisir', 'calisir', 'calisir', 'calisir', 'calisir', 'dinlenme'];
+  const ZOR: GunHali[] = ['calisamaz', 'calisamaz', 'calisir', 'calisamaz', 'calisamaz', 'calisir', 'dinlenme'];
   const gir = (kullaniciAdi: string, hal: DenemeHali = 'normal', yol = '', once?: () => void, mesajHali?: MesajHali) => () => {
     once?.();
     denemeAyari.halSec(hal);
@@ -31,15 +35,15 @@ export function DenemeSayfasi() {
     yerineGit(yol);
   };
   const randevu = (kullaniciAdi: string, hal?: RandevuHali, ekran: DenemeHali = 'normal') =>
-    gir(kullaniciAdi, ekran, kullaniciAdi === 'deniz.koc' ? 'randevular' : /v27$/.test(kullaniciAdi) ? 'randevu' : 'gorusme', () => { denemeAyari.baslangicSil(kullaniciAdi); randevuHali = hal; });
+    gir(kullaniciAdi, ekran, kullaniciAdi === 'deniz.koc' ? 'randevular' : /v27$/.test(kullaniciAdi) ? 'randevu' : 'gorusme', () => { denemeAyari.haftaSil(kullaniciAdi); randevuHali = hal; });
   /** null: Kerem daha yanıtlamadı. */
   const yoklama = (kullaniciAdi: string, hal: 'gonderildi' | KocIzni | null, ekran: DenemeHali = 'normal') =>
-    gir(kullaniciAdi, ekran, '', () => { denemeAyari.baslangicSil(kullaniciAdi); yoklamaHali = hal; });
+    gir(kullaniciAdi, ekran, '', () => { denemeAyari.haftaSil(kullaniciAdi); yoklamaHali = hal; });
   const yonetim = (yol = '', hal: DenemeHali = 'normal') => gir('selin.yonetim', hal, yol, denemeAyari.yonetimSifirla);
   const veli = (kullaniciAdi: string, hal: DenemeHali = 'normal') => gir(kullaniciAdi, hal, '', () => denemeAyari.sinavSifirla());
   const sinav = (kullaniciAdi: string, yol: string, hal?: 'yeni' | 'bos' | 'koctan', ekran: DenemeHali = 'normal') =>
-    gir(kullaniciAdi, ekran, yol, () => { denemeAyari.baslangicSil('elif.n27'); denemeAyari.sinavSifirla(hal); denemeAyari.programSil(); });
-  const mesaj = (kullaniciAdi: string, hal?: MesajHali, ekran: DenemeHali = 'normal', yol = 'mesajlar') => gir(kullaniciAdi, ekran, yol, () => denemeAyari.baslangicSil(kullaniciAdi), hal);
+    gir(kullaniciAdi, ekran, yol, () => { denemeAyari.haftaSil('elif.n27'); denemeAyari.sinavSifirla(hal); denemeAyari.programSil(); });
+  const mesaj = (kullaniciAdi: string, hal?: MesajHali, ekran: DenemeHali = 'normal', yol = 'mesajlar') => gir(kullaniciAdi, ekran, yol, () => denemeAyari.haftaSil(kullaniciAdi), hal);
   const kamp = (yol: string, bos = false) => gir('deniz.koc', 'normal', yol, () => { denemeAyari.kampSifirla(bos); denemeAyari.programSil(); });
   const kitap = (kullaniciAdi: string, yol: string, hal: DenemeHali = 'normal', bos = false) => gir(kullaniciAdi, hal, yol, () => { denemeAyari.kitapSifirla(bos); denemeAyari.programSil(); });
   const program = (id: string, once: () => void = () => {}) => () => {
@@ -56,13 +60,19 @@ export function DenemeSayfasi() {
     <Ekran baslik="Örnek hesaplar" metin="Kişiler uydurma. Yazdıkların bu telefonda kalır, kimseye gitmez." bildirim={bildirim}>
       <Liste baslik="Bugün ekranı" liste={[['Elif Naz, dershaneye gidiyor', ogrenci('elif.n27')], ['Kerem, dershaneye gitmiyor', ogrenci('kerem.a27')]]} />
       <Liste
-        baslik="Başlangıç soruları"
+        baslik="Bu haftan nasıl?"
         liste={[
-          ['Elif Naz, 8. sınıf, dershaneli', basla('elif.n27')],
-          ['Kerem, 8. sınıf', basla('kerem.a27')],
-          ['Ada, 7. sınıf, eski kitap', basla('ada.m28')],
-          ['Toprak, 12. sınıf', basla('toprak.s27')],
-          ['Irmak, mezun', basla('irmak.y27')],
+          ['İlk kez: Elif Naz, dershaneli', ilkHafta('elif.n27')],
+          ['İlk kez: Kerem', ilkHafta('kerem.a27')],
+          ['İlk kez: Irmak, mezun', ilkHafta('irmak.y27')],
+          ['İlk kez: Toprak, 12. sınıf', ilkHafta('toprak.s27')],
+          ['Gelecek haftan aynı mı?', haftaKarti('elif.n27')],
+          ['Irmak’ın haftalık kartı', haftaKarti('irmak.y27', MEZUN)],
+          ['Haftam', gir('elif.n27', 'normal', 'haftam', denemeAyari.programSil)],
+          ['Gelecek haftanın programı geldi', gir('elif.n27', 'normal', 'haftam/gelecek', () => { denemeAyari.programSil(); denemeAyari.haftaBasladi('elif.n27', false); })],
+          ['Günlerim açılamadı', gir('elif.n27', 'hata', 'haftam')],
+          ['Koç: iki haftadır dershane yok', gir('deniz.koc', 'normal', '', () => denemeAyari.ikiHafta('elif.n27', DERSSIZ))],
+          ['Koç: çok günde çalışamıyor', gir('deniz.koc', 'normal', '', () => denemeAyari.ikiHafta('kerem.a27', ZOR))],
         ]}
       />
       <Liste
@@ -83,8 +93,8 @@ export function DenemeSayfasi() {
           ['Program geç gönderildi', veli('sevgi.v27', 'gec')],
           ['Pazartesi, yeni özet açılmadı', veli('sevgi.v27', 'bekliyor')],
           ['Düzeltilen ve silinen deneme', gir('derya.v27', 'duzeltildi', 'denemeler')],
-          ['Öğrencinin önizlemesi, bekleyen deneme', gir('elif.n27', 'normal', 'velim', () => { denemeAyari.baslangicSil('elif.n27'); denemeAyari.sinavSifirla('yeni'); })],
-          ['Öğrenci özeti velisinden önce görüyor', gir('elif.n27', 'erken', '', () => denemeAyari.baslangicSil('elif.n27'))],
+          ['Öğrencinin önizlemesi, bekleyen deneme', gir('elif.n27', 'normal', 'velim', () => { denemeAyari.haftaSil('elif.n27'); denemeAyari.sinavSifirla('yeni'); })],
+          ['Öğrenci özeti velisinden önce görüyor', gir('elif.n27', 'erken', '', () => denemeAyari.haftaSil('elif.n27'))],
         ]}
       />
       <Liste
@@ -165,10 +175,10 @@ export function DenemeSayfasi() {
           ['Elif Naz, dershaneye gidiyor', program('elif.n27', denemeAyari.programSil)],
           ['Kerem, dershaneye gitmiyor', program('kerem.a27', denemeAyari.programSil)],
           ['Hafta başladı', program('elif.n27', () => denemeAyari.haftaBasladi('elif.n27'))],
-          ['Elif Naz başlangıç yanıtlarını gönderdi', program('elif.n27', () => denemeAyari.baslangicAc('elif.n27', true))],
-          ['Kerem bazı soruları boş bıraktı', program('kerem.a27', () => denemeAyari.baslangicAc('kerem.a27', true))],
-          ['Başlangıç soruları eksik', program('yagmur')],
-          ['Dershane programı eksik', program('ege')],
+          ['Elif Naz ilk günlerini gönderdi', program('elif.n27', () => denemeAyari.ilkHaftaAc('elif.n27', {}))],
+          ['Kerem sınıfım yanlış dedi', program('kerem.a27', () => denemeAyari.ilkHaftaAc('kerem.a27', { sinifYanlis: true, gunler: ['calisir', 'dershane', 'calisir', 'az', 'calisir', 'calisir', 'dinlenme'] }))],
+          ['Yağmur günlerini göndermedi', program('yagmur')],
+          ['Ege, ders programı girilmemiş', program('ege', denemeAyari.programSil)],
         ]}
       />
       <Liste

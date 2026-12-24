@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Baslangic } from '../baslangic/Baslangic';
+import { HaftaKarti, IlkHafta } from '../hafta/Haftam';
+import { useHafta } from '../hafta/useHafta';
 import { Cikis } from '../ortak/Cikis';
 import { useMesajlar } from '../mesaj/MesajSaglayici';
 import { YoklamaEkrani, YoklamaKarti } from '../yoklama/Yoklama';
@@ -43,9 +44,10 @@ export function Bugun({ oturum, yoklamada }: { oturum: Oturum; yoklamada?: boole
   const [bildirim, bildir] = useBildirim();
   const { veri } = b;
   const mesajlar = useMesajlar();
+  const hafta = useHafta(oturum);
   const yoklama = useYoklama(oturum, veri, b.yenile);
 
-  if (b.hal === 'hazir' && veri?.durum === 'baslangic') return <Baslangic oturum={oturum} />;
+  if (b.hal === 'hazir' && veri?.durum === 'ilkHafta') return <IlkHafta oturum={oturum} />;
   if (b.hal === 'hazir' && veri?.durum === 'onayBekliyor') return <OnayBekliyor oturum={oturum} yenile={b.yenile} />;
 
   if (yoklamada && veri && yoklama.durum && yoklama.durum !== 'okundu' && !veri.kocIzinli) return <YoklamaEkrani defter={yoklama} bildir={bildir} bildirim={bildirim} />;
@@ -96,6 +98,8 @@ export function Bugun({ oturum, yoklamada }: { oturum: Oturum; yoklamada?: boole
           </section>
         )}
 
+        {b.hal === 'hazir' && <HaftaKarti d={hafta} />}
+
         {bilgi && (
           <section className="bilgi">
             <h2>{BILGI[bilgi][0]}</h2>
@@ -113,7 +117,7 @@ export function Bugun({ oturum, yoklamada }: { oturum: Oturum; yoklamada?: boole
           </>
         )}
 
-        {program && <Gorevler yoklama={!veri!.kocIzinli && yoklama.durum === 'acik' && !yoklama.sonra} veri={veri!} program={program} isaretler={b.isaretler} gonderilmedi={b.gonderilmedi} cevrimdisi={b.cevrimdisi} isaretle={b.isaretle} bildir={bildir} />}
+        {program && <Gorevler yoklama={!veri!.kocIzinli && yoklama.durum === 'acik' && !yoklama.sonra} veri={veri!} program={program} isaretler={b.isaretler} gonderilmedi={b.gonderilmedi} cevrimdisi={b.cevrimdisi} isaretle={b.isaretle} bildir={bildir} kitapSor={(g) => !!g.kitapSor && !hafta.veri?.kitapYok.includes(g.ders)} kitapYok={(ders) => { hafta.yaz({ tur: 'kitapYok', ders }); bildir('Tamam. Şimdi kitap alma, koçun bakacak.'); }} />}
 
         {b.hal === 'hazir' && veri && <YoklamaKarti defter={yoklama} veri={veri} bildir={bildir} />}
 
@@ -124,7 +128,7 @@ export function Bugun({ oturum, yoklamada }: { oturum: Oturum; yoklamada?: boole
         </div>
       </main>
 
-      <OgrenciMenusu bolum="Bugün" bildir={bildir} />
+      <OgrenciMenusu bolum="Bugün" />
       {bildirim}
     </div>
   );
@@ -132,7 +136,7 @@ export function Bugun({ oturum, yoklamada }: { oturum: Oturum; yoklamada?: boole
 
 type Acik = { tur: 'sonuc' | 'video' | 'olmadi'; gorev: Gorev; sonradan: boolean };
 
-function Gorevler({ yoklama, veri, program, isaretler, gonderilmedi, cevrimdisi, isaretle, bildir }: {
+function Gorevler({ yoklama, veri, program, isaretler, gonderilmedi, cevrimdisi, isaretle, bildir, kitapSor, kitapYok }: {
   /** Yanıtlanmamış yoklama kartı aşağıda. */
   yoklama: boolean;
   veri: BugunVerisi;
@@ -142,6 +146,8 @@ function Gorevler({ yoklama, veri, program, isaretler, gonderilmedi, cevrimdisi,
   cevrimdisi: boolean;
   isaretle: (id: string, i: Isaret | null) => void;
   bildir: (m: string) => void;
+  kitapSor: (g: Gorev) => boolean;
+  kitapYok: (ders: string) => void;
 }) {
   const [one, setOne] = useState<string | null>(null);
   const [acik, setAcik] = useState<Acik | null>(null);
@@ -194,6 +200,13 @@ function Gorevler({ yoklama, veri, program, isaretler, gonderilmedi, cevrimdisi,
             <Dugme bos={!video} onClick={() => bitirdim(g)}>Bitirdim</Dugme>
             <Dugme className="sessiz" onClick={() => setAcik({ tur: 'olmadi', gorev: g, sonradan: false })}>Olmadı</Dugme>
           </div>
+          {kitapSor(g) && (
+            <div className="kitap-sor">
+              <span>Bu dersten kitabın var mı?</span>
+              <Bag onClick={() => git('kitaplarim')}>Kitabımı seç</Bag>
+              <Bag onClick={() => kitapYok(g.ders)}>Yok</Bag>
+            </div>
+          )}
           {program.dershane && <Bag onClick={() => isaretle(g.id, { durum: 'yapildi', dershane: true })}>Dershanede yaptım</Bag>}
         </section>
       ) : (
