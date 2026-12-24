@@ -54,7 +54,9 @@ from public.veli_ogrenci vo, public.metin m where m.yayin_at is not null group b
 update public.hesap set durum = 'acik';
 update public.ogrenci set koc_onayi_at = now();
 
-insert into public.iletisim select id, '+90500000000' || (row_number() over ()) % 10 from test.kisi;
+insert into public.iletisim (hesap_id, telefon) select id, '+90500000000' || (row_number() over ()) % 10 from test.kisi;
+update public.iletisim set dogrulandi_at = now() where hesap_id = test.k('sevgi');
+insert into public.arama_istegi (hesap_id, tur) select id, 'istemedi' from test.kisi where rol = 'ogrenci';
 insert into public.ders (sinav, ad, sira) values ('LGS', 'Matematik', 1), ('LGS', 'Türkçe', 2), ('YKS', 'Matematik', 1);
 insert into public.konu (ders_id, program, sinif, ad, onaylayan, onay_at)
 select id, '2018', case sinav when 'LGS' then '8' else '12' end, 'Onaylı konu', 'Örnek Öğretmen', now() from public.ders;
@@ -269,7 +271,7 @@ create function test.sahibi(p_tablo text, r jsonb) returns uuid language sql sta
     when p_tablo = 'mesaj_eki' then (select y.ogrenci_id from public.mesaj m join public.yazisma y on y.id = m.yazisma_id where m.id = (r ->> 'mesaj_id')::uuid)
     when p_tablo = 'gorusme_notu' then (select x.ogrenci_id from public.randevu x where x.id = (r ->> 'randevu_id')::uuid)
     when p_tablo in ('yoklama_karari', 'yoklama_goruntuleme') then (select y.ogrenci_id from public.yoklama y where y.id = (r ->> 'yoklama_id')::uuid)
-    when p_tablo in ('hesap', 'giris_bilgisi', 'iletisim') then (select o.id from public.ogrenci o where o.id = coalesce(r ->> 'hesap_id', r ->> 'id')::uuid)
+    when p_tablo in ('hesap', 'giris_bilgisi', 'iletisim', 'arama_istegi') then (select o.id from public.ogrenci o where o.id = coalesce(r ->> 'hesap_id', r ->> 'id')::uuid)
   end $$;
 create function test.erisir(p_kisi text, p_ogrenci uuid) returns boolean language sql stable security definer as $$
   select exists (select 1 from test.erisim e where e.kisi = p_kisi and test.k(e.ogrenci) = p_ogrenci) $$;

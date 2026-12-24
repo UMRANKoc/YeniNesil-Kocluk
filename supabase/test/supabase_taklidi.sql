@@ -17,7 +17,7 @@ alter default privileges for role postgres in schema public grant all on functio
 alter default privileges for role postgres in schema public grant all on sequences to anon, authenticated, service_role;
 
 create schema auth authorization supabase_auth_admin;
-create table auth.users (id uuid primary key default gen_random_uuid(), email varchar(255) unique);
+create table auth.users (id uuid primary key default gen_random_uuid(), email varchar(255) unique, encrypted_password varchar(255));
 alter table auth.users owner to supabase_auth_admin;
 grant usage on schema auth to anon, authenticated, service_role, postgres;
 grant all on auth.users to postgres;
