@@ -25,11 +25,19 @@ export interface Bekleme {
 
 export type GirisSonucu =
   | { tur: 'tamam'; hesap: Hesap }
-  | { tur: 'kod'; islem: string }
+  /** kur: ilk giriş, doğrulama uygulaması daha kurulmadı. */
+  | { tur: 'kod'; islem: string; kur?: KodKurulumu }
   /** Eski şifresini yazdı. Yalnız onu bilene söylenir. */
   | { tur: 'eski'; an: string; islem: string }
   | { tur: 'uymadi' }
   | { tur: 'bekle'; bekleme: Bekleme };
+
+/** Doğrulama uygulamasına eklenecek anahtar. Yalnız ilk girişte, bir kez gelir. */
+export interface KodKurulumu {
+  resim: string;
+  anahtar: string;
+  adres: string;
+}
 
 export type KodSonucu = Exclude<GirisSonucu, { tur: 'kod' | 'eski' }>;
 
@@ -54,7 +62,8 @@ export interface VeliHesabi {
 /** cikis: şifre başka yerden değişti, bu oturum kapanır. */
 export type VeliHesapSonucu = { tur: 'tamam'; hesap: VeliHesabi } | { tur: 'cikis'; an: string; yol: YenilemeYolu; islem: string };
 
-export type DavetTuru = 'ogrenci' | 'veli' | 'yenileme' | 'veliYenileme';
+/** koc: koçun ya da yöneticinin şifresi. Girişi ikinci adımla yapılır. */
+export type DavetTuru = 'ogrenci' | 'veli' | 'yenileme' | 'veliYenileme' | 'koc';
 
 /** Bağlantıyı açan kişi doğrulanana dek ad veya kullanıcı adı dönmez. */
 export type DavetDurumu =
@@ -1170,8 +1179,8 @@ export interface Servis {
   davetDogrula(davet: string, yazilan: string): Promise<DogrulamaSonucu>;
   davetKapat(davet: string): Promise<void>;
   veliOnayla(davet: string): Promise<void>;
-  /** Bağlantı burada kullanılmış sayılır. */
-  sifreBelirle(davet: string, sifre: string): Promise<Hesap>;
+  /** Bağlantı burada kullanılmış sayılır. null: koç hesabı, girişi ikinci adımla yapar. */
+  sifreBelirle(davet: string, sifre: string): Promise<Hesap | null>;
 
   bugunuGetir(hesap: Hesap): Promise<BugunVerisi>;
   /** isaret null ise işaret geri alınır. */

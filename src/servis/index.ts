@@ -1,7 +1,8 @@
 import { denemeServisi } from './deneme';
+import { sunucuServisi } from './sunucu';
 import type { Servis } from './tipler';
 
-/** Gerçek sunucu bağlanınca false olur, örnek hesaplar ve deneme sayfası kaybolur. */
-export const DENEME = true;
-export const servis: Servis = denemeServisi;
+/** Sunucu adresi verilmeden derlenirse uydurma verilerle çalışır, örnek hesaplar ve deneme sayfası görünür. */
+export const DENEME = !import.meta.env.VITE_SUPABASE_URL;
+export const servis: Servis = import.meta.env.VITE_SUPABASE_URL ? sunucuServisi : denemeServisi;
 export * from './tipler';

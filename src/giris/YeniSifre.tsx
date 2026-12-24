@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { EN_AZ_SIFRE, kolayTahmin, ORNEK_SIFRE, uzunluk } from '../ortak/metin';
+import { EN_AZ_SIFRE, kolayTahmin, ORNEK_SIFRE, sifreUzun, uzunluk } from '../ortak/metin';
 import { oturumAc } from '../ortak/oturum';
 import { Dugme, Ekran, useIslem } from '../ortak/parcalar';
 import { yerineGit } from '../ortak/yol';
@@ -29,6 +29,7 @@ export function YeniSifre({ adim, kullaniciAdi, cihaz: hazirCihaz, kaydet, bildi
   function gonder() {
     if (!kullaniciAdi && !ad.trim()) return is.uyar('Kullanıcı adınızı yazın.');
     if (eksik > 0) return is.uyar(`${eksik} karakter daha gerekiyor. Bir kelime daha ekleyebilirsiniz.`);
+    if (sifreUzun(sifre)) return is.uyar('Şifre çok uzun. Bir kelime çıkarın.');
     if (kolayTahmin(sifre)) return is.uyar('Bu şifre kolay tahmin edilir. İçinde kullanıcı adı ya da tanıdık adlar olmasın. Başka 3-4 kelime deneyin.');
     if (!cihaz) return is.uyar(cihazEksik(true));
     is.calistir(() => kaydet(sifre, ad), (s) => {
