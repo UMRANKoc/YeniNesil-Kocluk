@@ -14,6 +14,7 @@ import { anYazisi, bekleyenOzet, egilimYazisi, haftaSonucu, kocYazisi, ozetAcili
 import { useVeli } from './useVeli';
 import { SORULAR } from '../yoklama/mantik';
 import { VeliMenusu } from './VeliMenusu';
+import { KisitKarti } from './VeliHesap';
 
 type Acik = { tur: 'plan'; hafta: string; plan: PlanGunu[] } | { tur: 'paylas' } | { tur: 'sorular' };
 
@@ -87,6 +88,7 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
             {v && <p>{denemeler ? 'Denemeler' : v.biten ? `Biten hafta: ${haftaYazisi(v.biten.hafta)}` : 'Haftalık özet'}</p>}
           </header>
 
+          <KisitKarti />
           {b.cevrimdisi && v && <p className="uyari">İnternet yok. En son {kisaTarih(bugunTarihi(new Date(v.alindi)))} {saatte(saatYaz(new Date(v.alindi)))} açılan bilgileri {oniz ? 'görüyorsun' : 'görüyorsunuz'}.</p>}
 
           {!v && hal === 'yukleniyor' && (
@@ -116,7 +118,7 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
                 <Dugme bos kapali={oniz} onClick={() => !oniz && git('randevu')}>Randevu alın</Dugme>
                 <p className="not">{oniz ? 'Bu iki düğme yalnız velinde çalışır.' : `${v.koc} hafta içi 24 saat içinde yanıtlar.`}</p>
               </div>
-              {!denemeler && <p className="not">Bu özeti site hazırladı. Günlük işaretleri, başlangıç yanıtlarını ve görevlerin neden yapılmadığını göstermiyoruz; çocuğunuz koçuna rahatça anlatabilsin.</p>}
+              {!denemeler && <p className="not">Bu özeti site hazırladı. Günlük işaretleri, hangi gün çalışamadığını ve görevlerin neden yapılmadığını göstermiyoruz; çocuğunuz koçuna rahatça anlatabilsin.</p>}
               {!denemeler && (
                 <section className="yoklama-aciklama">
                   <strong>{v.kocIzinli ? `${v.koc} ${v.kocIzinli === 'bugun' ? 'bugün' : 'bu hafta'} izinli` : 'Haftalık yoklama'}</strong>
@@ -135,7 +137,7 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
               <Dugme bos onClick={mesajAc}>Koçuma yaz</Dugme>
             </section>
           )}
-          {!oniz && <div className="dip-baglar"><Cikis oturum={oturum} siz /></div>}
+          {!oniz && <div className="dip-baglar"><Bag className="kucuk duz" onClick={() => git('hesabim')}>Hesabım</Bag><Cikis oturum={oturum} siz /></div>}
         </div>
       </main>
 

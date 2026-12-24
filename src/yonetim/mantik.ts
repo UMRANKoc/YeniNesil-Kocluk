@@ -167,10 +167,15 @@ export interface Ortam {
   saat: string;
   /** Tahmin edilemeyen bağlantı parçası. */
   rastgele: () => string;
+  /** 6 haneli veli kodu. */
+  kod: () => string;
 }
 
+/** Hesapla ilgili bir satırı işlem kaydına ekler. */
+export const kayitEkle = (v: YonetimVerisi, saat: string, hesap: string, yazi: string): YonetimVerisi => ({ ...v, kayit: [{ gun: v.tarih, saat, kim: `${bul(v, v.ben)!.ad}, yönetici`, tur: 'Hesap', yazi, hesap }, ...v.kayit] });
+
 /** İşi uygular. Uymayan iş KuralHatasi verir, veri değişmez. */
-export function yonet(v: YonetimVerisi, is: YonetimIsi, { saat, rastgele }: Ortam): { veri: YonetimVerisi; sonuc: YonetimSonucu } {
+export function yonet(v: YonetimVerisi, is: YonetimIsi, { saat, rastgele, kod }: Ortam): { veri: YonetimVerisi; sonuc: YonetimSonucu } {
   const bugun = v.tarih;
   const gun = (t: string) => gunYaz(t, bugun);
   const giris = () => `davet/${rastgele()}`;
@@ -189,6 +194,7 @@ export function yonet(v: YonetimVerisi, is: YonetimIsi, { saat, rastgele }: Orta
   const uniteYaz = (id: string, f: Partial<Unite>) => ({ uniteler: v.uniteler.map((u) => (u.id === id ? { ...u, ...f } : u)) });
 
   switch (is.tur) {
+    case 'veliArama': return red('Bu iş sunucuda yapılır.');
     case 'dosyaAc':
       return bitir({}, { mesaj: '' }, 'Hesap', 'dosyası açıldı', hesap().id);
     case 'baglanti': {
@@ -436,7 +442,7 @@ export function yonet(v: YonetimVerisi, is: YonetimIsi, { saat, rastgele }: Orta
           : [{ id, tur: f.tur, ad, tel, brans: f.brans!.trim(), koc: f.tur === 'koc', davet: true }];
     return bitir(
       { hesaplar: [...v.hesaplar, ...yeni], ...(i ? istekYaz(i.id, { durum: 'Kapandı' }) : {}) },
-      { mesaj: 'Hesap açıldı.', id, kul: yeni[0].kul, link: giris(), veliLink: yeni.length > 1 ? giris() : undefined }, 'Hesap', `${TUR_ADI[f.tur].toLocaleLowerCase('tr')} hesabı açıldı`, id,
+      { mesaj: 'Hesap açıldı.', id, kul: yeni[0].kul, link: giris(), ...(yeni.length > 1 && { veliLink: giris() }), ...(yeni.some((x) => x.tur === 'veli') && { veliKod: kod() }) }, 'Hesap', `${TUR_ADI[f.tur].toLocaleLowerCase('tr')} hesabı açıldı`, id,
     );
   }
 }
@@ -453,7 +459,7 @@ export function geriAl(simdiki: YonetimVerisi, once: YonetimVerisi, saat: string
   return { ...once, kayit: [{ ...son, saat, yazi: `${son.yazi}, geri alındı` }, ...simdiki.kayit] };
 }
 
-export type YonetimSatiri = { id: string; ad: string; not: string; dugme: string; ac: 'giris' | 'baglanti' | 'koc' | 'yenile' | 'unite' | 'istekler' };
+export type YonetimSatiri = { id: string; ad: string; not: string; dugme: string; ac: 'giris' | 'baglanti' | 'koc' | 'yenile' | 'unite' | 'istekler' | 'arama' };
 
 /** Bugün seni bekleyenler, önem sırasıyla. */
 export function isler(v: YonetimVerisi): YonetimSatiri[] {
@@ -463,6 +469,10 @@ export function isler(v: YonetimVerisi): YonetimSatiri[] {
   const dolan = yeni.filter((i) => donusGunu(v, i) <= bugun).length;
   return [
     ...acik.filter((h) => h.girisBekler).map((h) => ({ id: h.id, ad: `${h.ad} giriş yapamıyor`, not: 'Doğrulama telefonu yanında değil.', dugme: 'Girişini yenile', ac: 'giris' as const })),
+    ...acik.flatMap((h) => {
+      const x = h.arama && { dogrula: ['aranmayı bekliyor', 'Şifresini yeniledi, doğrulanacak.', 'Ara ve doğrula'], bildirim: ['şifremi ben değiştirmedim dedi', 'Yazışması kapalı. Bugün ara.', 'Ara'], istemedim: ['şifre isteği kendisinin değilmiş', 'İstek ve bağlantı kapandı.', 'Bak'] }[h.arama];
+      return x ? [{ id: h.id, ad: `${h.ad}: ${x[0]}`, not: x[1], dugme: x[2], ac: 'arama' as const }] : [];
+    }),
     ...acik.filter((h) => h.girisIstegi).map((h) => ({ id: h.id, ad: `${h.ad}: giriş isteği bekliyor`, not: `${h.girisIstegi} saat oldu, koçu dönmedi.`, dugme: 'Yeni giriş bağlantısı', ac: 'baglanti' as const })),
     ...(yeni.length ? [{ id: 'istekler', ad: `${yeni.length} kişi bilgi bekliyor`, not: dolan ? `${dolan} tanesinin süresi doluyor.` : 'Süresi dolan yok.', dugme: 'Listeyi aç', ac: 'istekler' as const }] : []),
     ...acik.filter((h) => h.gecici).map((h) => ({ id: h.id, ad: `${h.ad}: koçu geçici olarak sensin`, not: 'Önceki koçu ayrıldı.', dugme: 'Koç seç', ac: 'koc' as const })),

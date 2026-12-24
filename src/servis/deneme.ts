@@ -19,14 +19,16 @@ import { bugunkuGorusme, guncelle, ornekRandevular, RANDEVU_AYARI, randevuHaberi
 import { baslangic, katilim } from '../randevu/mantik';
 import { kartAcik, okumaSirasi, tercihGunu } from '../yoklama/mantik';
 import { bekleyenler, kalanYazisi, mesajUygula, sonAn, aramaYazisi } from '../mesaj/mantik';
+import { aramaIsle, aramaIste, baglantiIste, degistirmedim, istemedim, sifreYenilendi, YEDEK_BOY, YEDEK_HARF, yedekYaz, yeniGuven, type Guven } from '../giris/guvenlik';
 import { yonetimOrnegi } from './denemeYonetim';
-import { acikPaketler, donusGunu, formEksigi, geriAl, iletisim, kodGerekir, KuralHatasi, ogretmenOnayi, yonet } from '../yonetim/mantik';
+import { acikPaketler, donusGunu, formEksigi, geriAl, iletisim, kayitEkle, kodGerekir, KuralHatasi, ogretmenOnayi, yonet } from '../yonetim/mantik';
 import type { YonetimVerisi } from '../yonetim/tipler';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
-import { UlasilamadiHatasi, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocIzni, type KocVerisi, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
+import { UlasilamadiHatasi, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type GirisSonucu, type VeliHesapSonucu, type YenilemeYolu, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocIzni, type KocVerisi, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type Yazisma } from './tipler';
 
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
+// "eski" ile başlayan uzun şifre, şifresi yenilenmiş velide eski şifre sayılır. Velinin 12 karakterli her yedek kodu uyar.
 // Koç kodu ve veli kodunda 000000 uymaz, diğer 6 haneli kodlar uyar.
 
 export type DenemeHali = 'normal' | 'dinlenme' | 'programYok' | 'yukleniyor' | 'hata' | 'bos' | 'mesajsiz' | 'kilithata' | 'yoklamahata' | VeliHali;
@@ -68,6 +70,8 @@ interface Durum {
   yonetim?: { veri: YonetimVerisi; once?: YonetimVerisi };
   /** Yoksa ya da günü geçtiyse örnek randevular. */
   randevu?: RandevuKaydi;
+  /** Velilerin şifre yenileme durumu. */
+  guven?: Record<string, Guven>;
   /** Koçun son kitap işinden önceki hâl. */
   kitapGeri?: { id: string; onceki?: KitapKaydi; sonraki: string };
 }
@@ -142,7 +146,7 @@ export function yanlisSay(eski: Sayac | undefined, simdi: number): Sayac {
   return { sayi, son: simdi, bekleme: { dakika, bitis: simdi + dakika * 60_000 } };
 }
 
-function sinirla<T>(hangi: 'sifre' | 'kod', dogru: boolean, tamam: () => T) {
+function sinirla<T>(hangi: 'sifre' | 'kod' | 'yedek', dogru: boolean, tamam: () => T) {
   const s = oku().sayaclar[hangi];
   if (s?.bekleme && s.bekleme.bitis > Date.now()) return { tur: 'bekle' as const, bekleme: s.bekleme };
   if (dogru) {
@@ -170,6 +174,44 @@ async function gunlukOku() {
     throw new UlasilamadiHatasi('sunucu');
   }
   return d;
+}
+
+const guveni = (id: string) => oku().guven?.[id] ?? yeniGuven();
+const guvenYaz = (id: string, g: Guven) => degistir((d) => (d.guven = { ...d.guven, [id]: g }));
+const simdiki = () => new Date().toISOString();
+const saati = (an: string) => saatYaz(new Date(an));
+/** Yedek kod ve yeni şifre, koçun gönderdiği bağlantıyı da kapatır. */
+function guvenleYenile(id: string, yol: YenilemeYolu): Hesap {
+  guvenYaz(id, sifreYenilendi(guveni(id), yol, simdiki()));
+  degistir((d) => {
+    for (const [k, x] of Object.entries(DAVETLER)) if (x.tur === 'veliYenileme' && x.kullaniciAdi === id && !d.davetler[k]) d.davetler[k] = yol === 'baglanti' ? 'kullanilmis' : 'kapali';
+  });
+  return { kullaniciAdi: id, rol: HESAPLAR[id].rol, surum: guveni(id).surum };
+}
+const HITAP: Record<string, string> = { 'sevgi.v27': 'Sevgi Hanım' };
+const hitapla = (id: string) => HITAP[id] ?? HESAPLAR[id].ad.split(' ')[0];
+function veliHesabiVer({ kullaniciAdi: id, surum = 0 }: Hesap): VeliHesapSonucu {
+  const g = guveni(id);
+  if (surum !== g.surum) return { tur: 'cikis', an: g.degisti!.an, yol: g.degisti!.yol, islem: id };
+  return { tur: 'tamam', hesap: { hitap: hitapla(id), kisitli: g.kisitli, sayi: g.arama?.neden === 'dogrula' ? g.arama.sayi : undefined, bildirdi: g.arama?.neden === 'bildirim', istek: g.istek, yedek: g.yedek, acildi: g.acildi } };
+}
+/** Kısıtlı veliye yazışma ve randevu hiç gönderilmez. */
+const kisitli = (h: Hesap) => h.rol === 'veli' && !!guveni(h.kullaniciAdi).kisitli;
+
+/** Velinin bağlantı isteği koçun listesinde. Başka yolla yenilediyse de bir kez haber verilir. */
+function baglantiIstekleri(): KocSatiri[] {
+  return Object.entries(oku().guven ?? {}).flatMap(([id, g]): KocSatiri[] => {
+    const istek = g.gecmis[0];
+    const yenilendi = g.degisti && istek && g.degisti.an > istek.an && g.degisti.yol !== 'baglanti' ? saati(g.degisti.an) : undefined;
+    if (!istek || (!g.istek && !yenilendi)) return [];
+    const ogrenci = HESAPLAR[id].cocuklar![0];
+    const o = PROGRAMLAR[ogrenci].ogrenci;
+    return [{
+      id: 'baglanti-' + id + '-' + istek.an, ogrenciId: ogrenci, ad: o.ad, sinif: o.sinif.split(' · ')[0], grup: 'sira', sure: 'Bugün', gun: 0,
+      neden: yenilendi ? 'Velisi şifresini yeniledi, bağlantı gerekmiyor' : 'Velisi yeni giriş bağlantısı istedi',
+      is: { tur: 'baglanti', hitap: hitapla(id), saat: saati(istek.an), yenilendi, gecmis: g.gecmis.filter((x) => !x.kurum).map((x) => `${saati(x.an)} ${x.yazi}`) },
+    }];
+  });
 }
 
 const yeniDefter = (): HaftaDefteri => ({ haftalar: {} });
@@ -692,10 +734,16 @@ function gelenYoklamalar() {
 }
 
 function yonetimKaydi(): YonetimVerisi {
-  const { yonetim, hal } = oku();
-  return yonetim?.veri.tarih === bugunTarihi() ? yonetim.veri : yonetimOrnegi(bugunTarihi(), hal === 'bos');
+  const { yonetim, hal, guven } = oku();
+  const v = yonetim?.veri.tarih === bugunTarihi() ? yonetim.veri : yonetimOrnegi(bugunTarihi(), hal === 'bos');
+  // Velinin şifre durumu kendi kaydından gelir. Okuyacağı sayı yöneticiye gönderilmez.
+  return { ...v, hesaplar: v.hesaplar.map((h) => {
+    const g = h.tur === 'veli' && h.kul ? guven?.[h.kul] : undefined;
+    return h.tur === 'veli' ? { ...h, arama: g?.arama?.neden ?? (g?.istenmedi ? 'istemedim' : undefined), korundu: g?.iptal } : h;
+  }) };
 }
 const yonetimYaz = (veri: YonetimVerisi, once?: YonetimVerisi) => degistir((d) => (d.yonetim = { veri, once }));
+const altiHane = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
 const rastgele = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (x) => 'abcdefghjkmnpqrstuvwxyz23456789abc'[x % 31]).join('');
 /** Kod en son ne zaman girildi. Sayfa yenilenince yeniden sorulur. */
 let kodAni = 0;
@@ -812,11 +860,11 @@ export const denemeServisi: Servis = {
     await yol(900);
     const kullaniciAdi = kullaniciAdiDuzelt(ad);
     const hesap = HESAPLAR[kullaniciAdi];
-    return sinirla('sifre', !!hesap && [...sifre].length >= 15, () =>
-      hesap.rol === 'koc' || hesap.rol === 'yonetici'
-        ? { tur: 'kod' as const, islem: kullaniciAdi }
-        : { tur: 'tamam' as const, hesap: { kullaniciAdi, rol: hesap.rol } },
-    );
+    const g = guveni(kullaniciAdi);
+    return sinirla('sifre', !!hesap && [...sifre].length >= 15 && !g.iptal, (): GirisSonucu => {
+      if (g.degisti && /^eski/i.test(sifre)) return { tur: 'eski', an: g.degisti.an, islem: kullaniciAdi };
+      return hesap.rol === 'koc' || hesap.rol === 'yonetici' ? { tur: 'kod', islem: kullaniciAdi } : { tur: 'tamam', hesap: { kullaniciAdi, rol: hesap.rol, surum: g.surum } };
+    });
   },
 
   async kodDogrula(islem, kod) {
@@ -827,8 +875,60 @@ export const denemeServisi: Servis = {
     }));
   },
 
-  async yeniBaglantiIste() {
+  async yeniBaglantiIste(ad) {
     await yol(900);
+    const id = kullaniciAdiDuzelt(ad);
+    if (HESAPLAR[id]?.rol !== 'veli') return;
+    guvenYaz(id, baglantiIste(guveni(id), simdiki()));
+    degistir((d) => {
+      delete d.davetler['veli-yenileme'];
+      delete d.davetYanlis['veli-yenileme'];
+    });
+  },
+
+  async yedekKodGir(ad, kod) {
+    await yol(900);
+    const islem = kullaniciAdiDuzelt(ad);
+    return sinirla('yedek', HESAPLAR[islem]?.rol === 'veli' && kod.length === YEDEK_BOY, () => ({ tur: 'tamam' as const, islem }));
+  },
+
+  async sifreYenile(kimden) {
+    await yol(900);
+    return 'islem' in kimden ? guvenleYenile(kimden.islem, 'kod') : guvenleYenile(kimden.hesap.kullaniciAdi, 'cihaz');
+  },
+
+  async sifreBildir(kimden) {
+    await yol(600);
+    const id = 'islem' in kimden ? kimden.islem : DAVETLER[kimden.davet].kullaniciAdi;
+    guvenYaz(id, degistirmedim(guveni(id), simdiki()));
+  },
+
+  async veliHesabi(hesap) {
+    await yol(300);
+    return veliHesabiVer(hesap);
+  },
+
+  async veliHesapYaz(hesap, is) {
+    await yol(400);
+    const id = hesap.kullaniciAdi;
+    const g = guveni(id);
+    if ((hesap.surum ?? 0) !== g.surum) return veliHesabiVer(hesap);
+    if (is === 'aramaIste') guvenYaz(id, aramaIste(g, String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000))));
+    else if (is === 'acildiGordum') guvenYaz(id, { ...g, acildi: undefined });
+    else {
+      guvenYaz(id, istemedim(g, simdiki()));
+      degistir((d) => (d.davetler['veli-yenileme'] = 'kapali'));
+    }
+    return veliHesabiVer(hesap);
+  },
+
+  async yedekKodAl({ kullaniciAdi: id }, sifre) {
+    await yol(700);
+    return sinirla('sifre', [...sifre].length >= 15 && !guveni(id).kisitli, () => {
+      guvenYaz(id, { ...guveni(id), yedek: true });
+      const kod = Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => YEDEK_HARF[x % YEDEK_HARF.length]).join('');
+      return { tur: 'tamam' as const, kod: yedekYaz(kod) };
+    });
   },
 
   async cikisYap() {},
@@ -847,20 +947,21 @@ export const denemeServisi: Servis = {
     const uydu =
       d.tur === 'veli'
         ? /^\d{6}$/.test(yazilan) && yazilan !== '000000'
-        : d.tur === 'yenileme'
+        : d.tur === 'yenileme' || d.tur === 'veliYenileme'
           ? kullaniciAdiDuzelt(yazilan) === d.kullaniciAdi
           : adUyar(yazilan, HESAPLAR[d.kullaniciAdi].ad);
     if (uydu) {
       degistir((s) => delete s.davetYanlis[davet]);
-      return { tur: 'tamam', kullaniciAdi: d.kullaniciAdi, ogrenciAdi: 'Elif Naz', hitap: d.tur === 'veli' ? 'Sevgi Hanım' : '' };
+      return { tur: 'tamam', kullaniciAdi: d.kullaniciAdi, ogrenciAdi: 'Elif Naz', hitap: d.tur !== 'ogrenci' && d.tur !== 'yenileme' ? 'Sevgi Hanım' : '' };
     }
     const yanlis = (oku().davetYanlis[davet] ?? 0) + 1;
-    const kapandi = yanlis >= (d.tur === 'veli' ? 5 : 3);
+    const enCok = d.tur === 'veli' || d.tur === 'veliYenileme' ? 5 : 3;
+    const kapandi = yanlis >= enCok;
     degistir((s) => {
       s.davetYanlis[davet] = yanlis;
       if (kapandi) s.davetler[davet] = 'kapali';
     });
-    return { tur: kapandi ? 'kapandi' : 'uymadi' };
+    return kapandi ? { tur: 'kapandi' } : { tur: 'uymadi', kalan: enCok - yanlis };
   },
 
   async davetKapat(davet) {
@@ -876,12 +977,13 @@ export const denemeServisi: Servis = {
   async sifreBelirle(davet) {
     await yol(900);
     const { tur, kullaniciAdi } = gecerliDavet(davet);
+    if (tur === 'veliYenileme') return guvenleYenile(kullaniciAdi, 'baglanti');
     degistir((d) => {
       d.davetler[davet] = 'kullanilmis';
       if (tur === 'ogrenci') d.hafta[kullaniciAdi] = { ...yeniDefter(), ilkKez: true };
       if (tur === 'ogrenci') d.onayBekleyen = [...new Set([...d.onayBekleyen, kullaniciAdi])];
     });
-    return { kullaniciAdi, rol: HESAPLAR[kullaniciAdi].rol };
+    return { kullaniciAdi, rol: HESAPLAR[kullaniciAdi].rol, surum: guveni(kullaniciAdi).surum };
   },
 
   async bugunuGetir({ kullaniciAdi }) {
@@ -910,7 +1012,7 @@ export const denemeServisi: Servis = {
     if (d.onayBekleyen.includes('elif.n27') || isaretler[elifOnayi.id]) liste.splice(liste.findIndex((s) => s.id === 'mert'), 0, elifOnayi);
     // İlk programını bekleyen öğrencinin daha ödevi yoktur.
     liste = liste.filter((s) => s.is.tur !== 'plan' || !d.hafta[s.ogrenciId]?.ilkKez);
-    liste.splice(liste.findIndex((s) => s.id === 'mert'), 0, ...haftaIsleri(isaretler));
+    liste.splice(liste.findIndex((s) => s.id === 'mert'), 0, ...baglantiIstekleri(), ...haftaIsleri(isaretler));
     // İtiraz edilen karne öğrencide de velide de bekler.
     for (const n of denemeNotlari())
       if (n.itiraz)
@@ -951,6 +1053,11 @@ export const denemeServisi: Servis = {
       k.bakilan = [...(k.bakilan ?? []).filter((x) => x !== satirId), ...(isaret && isaret.is !== 'yarin' ? [satirId] : [])];
       if (gunIsi[2] === 'dershane') k.takvim = isaret?.is === 'secim' && isaret.secim === 'Takvimden devam et';
     });
+    const istek = /^baglanti-([\w.]+)-/.exec(satirId)?.[1];
+    if (istek && isaret?.is === 'secim' && isaret.secim === 'gonder') {
+      const g = guveni(istek);
+      guvenYaz(istek, { ...g, gecmis: [...g.gecmis, { an: simdiki(), yazi: 'Bağlantıyı koç hazırladı.' }] });
+    }
     const id = `b-${tarih}-${satirId}`;
     const satir = satirlar(tarih, kocYerleri()).find((s) => s.id === satirId);
     const yoklama = /^yoklama-(.+)-(\d+)$/.exec(satirId);
@@ -1026,22 +1133,25 @@ export const denemeServisi: Servis = {
 
   async randevulariOku(hesap) {
     await gunlukOku();
+    if (kisitli(hesap)) throw new UlasilamadiHatasi('sunucu');
     return kisininRandevulari(hesap);
   },
 
   async randevuYap(hesap, is) {
     await yol(400);
+    if (kisitli(hesap)) throw new UlasilamadiHatasi('sunucu');
     const oldu = randevuYaz(hesap, is);
     return { ...kisininRandevulari(hesap), ...(!oldu && { kapildi: true }) };
   },
 
   async mesajlariOku(hesap) {
     await gunlukOku();
-    return mesajVer(hesap);
+    return kisitli(hesap) ? { ...mesajVer(hesap), yazismalar: [] } : mesajVer(hesap);
   },
 
   async mesajYaz(hesap, is) {
     await yol(250);
+    if (kisitli(hesap)) return { ...mesajVer(hesap), yazismalar: [] };
     mesajIsle(hesap, is);
     return mesajVer(hesap);
   },
@@ -1266,10 +1376,22 @@ export const denemeServisi: Servis = {
         yonetimYaz(geri);
         return { hal: 'tamam', sonuc: { mesaj: 'Geri alındı.' }, veri: geri };
       }
+      if (is.tur === 'veliArama') {
+        const id = veri.hesaplar.find((h) => h.id === is.id)!.kul!;
+        const s = aramaIsle(guveni(id), is.ne, simdiki(), is.sayi);
+        guvenYaz(id, s.guven);
+        if (s.kayit) yonetimYaz(kayitEkle(veri, saatYaz(), is.id, s.kayit));
+        return { hal: 'tamam', sonuc: { mesaj: s.mesaj, arama: s.hal }, veri: yonetimKaydi() };
+      }
       // Eksik iş için kod sorulmaz.
-      const s = yonet(veri, is, { saat: saatYaz(), rastgele });
+      const s = yonet(veri, is, { saat: saatYaz(), rastgele, kod: altiHane });
       if (kod === undefined && (gerek === 'her' || (gerek === 'on' && Date.now() - kodAni > 600_000))) return { hal: 'kod', her: gerek === 'her' };
       yonetimYaz(s.veri, s.sonuc.geriAlinir ? veri : undefined);
+      const kul = is.tur === 'baglanti' && veri.hesaplar.find((h) => h.id === is.id && h.tur === 'veli')?.kul;
+      if (kul === DAVETLER['veli-yenileme'].kullaniciAdi) {
+        degistir((d) => delete d.davetler['veli-yenileme']);
+        s.sonuc.link = 'davet/veli-yenileme';
+      }
       return { hal: 'tamam', ...s };
     } catch (e) {
       if (e instanceof KuralHatasi) return { hal: 'red', neden: e.message };
@@ -1366,9 +1488,26 @@ export const denemeAyari = {
     d.izin = undefined;
   }),
   yonetimSifirla: () => degistir((d) => (d.yonetim = undefined)),
+  /** Sevgi Hanım'ın şifre yenilemesinin hâlleri. */
+  guvenKur(hal?: 'istek' | 'kisitli' | 'aranacak' | 'acildi' | 'bildirdi' | 'degisti' | 'istemedi' | 'cihaz') {
+    const once = (dk: number) => new Date(Date.now() - dk * 60_000).toISOString();
+    const istekli = baglantiIste(yeniGuven(), once(90));
+    const yeni = sifreYenilendi(istekli, hal === 'degisti' || hal === 'cihaz' ? 'cihaz' : 'baglanti', once(40));
+    const g = { istek: istekli, kisitli: yeni, degisti: yeni, cihaz: yeni, aranacak: aramaIste(yeni, '4821'), acildi: aramaIsle(aramaIste(yeni, '4821'), 'dogrula', once(5), '4821').guven, bildirdi: degistirmedim(yeni, once(20)), istemedi: istemedim(istekli, once(20)) };
+    degistir((d) => {
+      d.guven = hal ? { 'sevgi.v27': g[hal] } : undefined;
+      delete d.sayaclar.yedek;
+      for (const k of ['veli-yenileme', 'veli-kullanilmis']) {
+        delete d.davetler[k];
+        delete d.davetYanlis[k];
+      }
+      d.koc = {};
+    });
+    return hal && hal !== 'degisti' ? g[hal].surum : 0;
+  },
   /** Öğretmenin onay bağlantısı hazır. */
   ogretmenBaglantisi() {
-    const { veri } = yonet(yonetimOrnegi(bugunTarihi()), { tur: 'uniteGonder', id: 'fen7', kim: 'Ayla Öğretmen' }, { saat: saatYaz(), rastgele });
+    const { veri } = yonet(yonetimOrnegi(bugunTarihi()), { tur: 'uniteGonder', id: 'fen7', kim: 'Ayla Öğretmen' }, { saat: saatYaz(), rastgele, kod: altiHane });
     yonetimYaz(veri);
     return veri.uniteler[0].gonder!.link;
   },

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { oturumAc } from '../ortak/oturum';
+import { cikisOku, cikisSil, oturumAc } from '../ortak/oturum';
 import { Bag, Dugme, Ekran, HazirMesaj, Kutu, useBildirim, useIslem } from '../ortak/parcalar';
-import { DENEME, servis, type Cihaz, type Rol } from '../servis';
+import { DENEME, servis, type Cihaz, type Rol, type YenilemeYolu } from '../servis';
 import { Alan, cihazEksik, CihazSorusu, KodAlani, SifreAlani } from './alanlar';
 import { useBekleme } from './bekleme';
+import { SifreDegismis, VeliSifre } from './VeliSifre';
 
 const YARDIM_MESAJI = 'Hocam, giriş yapamıyorum. Yardım eder misiniz?';
 /** Yönetici de koç girişini kullanır, hesabın türünü sunucu bilir. */
@@ -11,23 +12,31 @@ type GirisTuru = Exclude<Rol, 'yonetici'>;
 const BASLIK: Record<GirisTuru, string> = { ogrenci: 'Giriş yap', veli: 'Veli girişi', koc: 'Koç girişi' };
 const ROL_ADI: Record<GirisTuru, string> = { ogrenci: 'Öğrenci girişi', veli: 'Veli girişi', koc: 'Koç girişi' };
 
-type Adim = { ekran: 'sifre' } | { ekran: 'kod'; islem: string } | { ekran: 'yardim' } | { ekran: 'istekAlindi' };
+type Adim = { ekran: 'sifre' } | { ekran: 'kod'; islem: string } | { ekran: 'yardim' } | { ekran: 'istekAlindi' } | { ekran: 'degismis'; an: string; yol?: YenilemeYolu; islem: string };
 
 export function Giris() {
-  const [adim, setAdim] = useState<Adim>({ ekran: 'sifre' });
-  const [rol, setRol] = useState<GirisTuru>('ogrenci');
+  const [adim, setAdim] = useState<Adim>(() => {
+    const c = cikisOku();
+    return c ? { ekran: 'degismis', ...c } : { ekran: 'sifre' };
+  });
+  const [rol, setRol] = useState<GirisTuru>(adim.ekran === 'degismis' ? 'veli' : 'ogrenci');
   const [ad, setAd] = useState('');
   const donus = () => setAdim({ ekran: 'sifre' });
 
   if (adim.ekran === 'kod') return <KocKodu islem={adim.islem} yardim={() => setAdim({ ekran: 'yardim' })} />;
+  if (adim.ekran === 'degismis') {
+    const git = (ekran: 'sifre' | 'yardim') => () => { cikisSil(); setAdim({ ekran }); };
+    return <SifreDegismis an={adim.an} yol={adim.yol} islem={adim.islem} girisYap={git('sifre')} unuttum={git('yardim')} />;
+  }
+  if (adim.ekran === 'yardim' && rol === 'veli') return <VeliSifre ad={ad} donus={donus} />;
   if (adim.ekran === 'yardim' && rol === 'koc')
     return (
       <Ekran baslik="Yöneticinize ulaşın" metin="Koç hesabının girişini yalnız yönetici yeniler.">
         <Dugme bos onClick={donus}>Girişe dön</Dugme>
       </Ekran>
     );
-  if (adim.ekran === 'yardim') return <Yardim siz={rol === 'veli'} ad={ad} setAd={setAd} donus={donus} tamam={() => setAdim({ ekran: 'istekAlindi' })} />;
-  if (adim.ekran === 'istekAlindi') return <IstekAlindi siz={rol === 'veli'} donus={donus} />;
+  if (adim.ekran === 'yardim') return <Yardim ad={ad} setAd={setAd} donus={donus} tamam={() => setAdim({ ekran: 'istekAlindi' })} />;
+  if (adim.ekran === 'istekAlindi') return <IstekAlindi donus={donus} />;
   return (
     <SifreAdimi
       // Giriş türü değişince yazılanlar ve süren deneme silinir.
@@ -37,17 +46,19 @@ export function Giris() {
       ad={ad}
       setAd={setAd}
       yardim={() => setAdim({ ekran: 'yardim' })}
+      eski={(an, islem) => setAdim({ ekran: 'degismis', an, islem })}
       kodaGec={(islem) => { setRol('koc'); setAdim({ ekran: 'kod', islem }); }}
     />
   );
 }
 
-function SifreAdimi({ rol, setRol, ad, setAd, yardim, kodaGec }: {
+function SifreAdimi({ rol, setRol, ad, setAd, yardim, eski, kodaGec }: {
   rol: GirisTuru;
   setRol: (r: GirisTuru) => void;
   ad: string;
   setAd: (v: string) => void;
   yardim: () => void;
+  eski: (an: string, islem: string) => void;
   kodaGec: (islem: string) => void;
 }) {
   const siz = rol !== 'ogrenci';
@@ -66,6 +77,7 @@ function SifreAdimi({ rol, setRol, ad, setAd, yardim, kodaGec }: {
       (s) => {
         // İkinci adımı seçilen giriş türü değil, hesabın kendisi belirler.
         if (s.tur === 'kod') kodaGec(s.islem);
+        else if (s.tur === 'eski') eski(s.an, s.islem);
         else if (s.tur === 'bekle') ara.basla(s.bekleme);
         else if (s.tur === 'uymadi') is.uyar(`Kullanıcı adı veya şifre uymadı. Şifreyi göster'e dokunup bir daha ${siz ? 'bakın' : 'bak'}.`);
         else oturumAc(s.hesap, cihaz || 'ortak');
@@ -137,17 +149,17 @@ function KocKodu({ islem, yardim }: { islem: string; yardim: () => void }) {
   );
 }
 
-function Yardim({ siz, ad, setAd, donus, tamam }: { siz: boolean; ad: string; setAd: (v: string) => void; donus: () => void; tamam: () => void }) {
-  const is = useIslem(siz);
+function Yardim({ ad, setAd, donus, tamam }: { ad: string; setAd: (v: string) => void; donus: () => void; tamam: () => void }) {
+  const is = useIslem();
   const [bildirim, bildir] = useBildirim();
   function gonder() {
-    if (!ad.trim()) return is.uyar(siz ? 'Kullanıcı adınızı yazın.' : 'Kullanıcı adını yaz.');
+    if (!ad.trim()) return is.uyar('Kullanıcı adını yaz.');
     is.calistir(() => servis.yeniBaglantiIste(ad), tamam);
   }
   return (
     <Ekran
-      baslik={siz ? 'Koçtan yeni bağlantı isteyin' : 'Koçundan yeni bağlantı iste'}
-      metin={siz ? 'Yeni bağlantıyla şifrenizi yeniden belirlersiniz.' : 'Yeni bağlantıyla şifreni yeniden belirlersin.'}
+      baslik="Koçundan yeni bağlantı iste"
+      metin="Yeni bağlantıyla şifreni yeniden belirlersin."
       uyari={is.uyari}
       bildirim={bildirim}
     >
@@ -159,27 +171,26 @@ function Yardim({ siz, ad, setAd, donus, tamam }: { siz: boolean; ad: string; se
         </div>
       </form>
       <HazirMesaj
-        siz={siz}
         bildir={bildir}
         mesaj={YARDIM_MESAJI}
-        ust={siz ? 'Kullanıcı adınızı unuttuysanız ya da aceleniz varsa koça yazın:' : 'Kullanıcı adını unuttuysan ya da acelen varsa koçuna yaz:'}
+        ust="Kullanıcı adını unuttuysan ya da acelen varsa koçuna yaz:"
       />
     </Ekran>
   );
 }
 
-function IstekAlindi({ siz, donus }: { siz: boolean; donus: () => void }) {
+function IstekAlindi({ donus }: { donus: () => void }) {
   const [bildirim, bildir] = useBildirim();
   return (
     <Ekran
       baslik="İstek alındı"
-      metin={siz ? 'Kullanıcı adı doğruysa isteğiniz koça iletildi.' : 'Kullanıcı adı doğruysa isteğin koçuna iletildi.'}
+      metin="Kullanıcı adı doğruysa isteğin koçuna iletildi."
       bildirim={bildirim}
     >
-      <Kutu baslik="Ne zaman yanıt gelir?">Hafta içi 24 saat içinde. Yeniden {siz ? 'istemenize' : 'istemene'} gerek yok.</Kutu>
-      <Kutu baslik="Bağlantı nereye gelir?">{siz ? 'Koçta kayıtlı numaranıza.' : 'Koçunda kayıtlı numarana.'}</Kutu>
+      <Kutu baslik="Ne zaman yanıt gelir?">Hafta içi 24 saat içinde. Yeniden istemene gerek yok.</Kutu>
+      <Kutu baslik="Bağlantı nereye gelir?">Koçunda kayıtlı numarana.</Kutu>
       <Dugme bos onClick={donus}>Girişe dön</Dugme>
-      <HazirMesaj siz={siz} bildir={bildir} mesaj={YARDIM_MESAJI} ust={siz ? 'Aceleniz varsa koça yazın:' : 'Acelen varsa koçuna yaz:'} />
+      <HazirMesaj bildir={bildir} mesaj={YARDIM_MESAJI} ust="Acelen varsa koçuna yaz:" />
     </Ekran>
   );
 }

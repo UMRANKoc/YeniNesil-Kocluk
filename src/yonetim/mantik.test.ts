@@ -5,7 +5,7 @@ import type { YonetimIsi, YonetimVerisi } from './tipler';
 
 const V = yonetimOrnegi('2026-12-24');
 let n = 0;
-const ortam = { saat: '09.30', rastgele: () => `r${++n}` };
+const ortam = { saat: '09.30', rastgele: () => `r${++n}`, kod: () => '482913' };
 const yap = (v: YonetimVerisi, ...isl: YonetimIsi[]) => isl.reduce((x, is) => yonet(x, is, ortam).veri, v);
 const olmaz = (v: YonetimVerisi, is: YonetimIsi) => {
   try {

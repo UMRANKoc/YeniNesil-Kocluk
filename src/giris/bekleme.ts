@@ -3,7 +3,7 @@ import { kalici } from '../ortak/depo';
 import type { Bekleme } from '../servis';
 
 /** 5 yanlıştan sonraki ara. Sayfa yenilense de geri sayım sürer. */
-export function useBekleme(hangi: 'sifre' | 'kod', siz: boolean) {
+export function useBekleme(hangi: 'sifre' | 'kod' | 'yedek', siz: boolean) {
   const anahtar = 'bekleme.' + hangi;
   const [bekleme, setBekleme] = useState(() => kalici.oku<Bekleme>(anahtar));
   const [simdi, setSimdi] = useState(Date.now);

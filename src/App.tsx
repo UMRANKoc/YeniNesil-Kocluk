@@ -15,11 +15,13 @@ import { KocRandevu } from './randevu/KocRandevu';
 import { OgrenciRandevu } from './randevu/OgrenciRandevu';
 import { VeliRandevu } from './randevu/VeliRandevu';
 import { useOturum, type Oturum } from './ortak/oturum';
-import { useYol } from './ortak/yol';
+import { useYol, yerineGit } from './ortak/yol';
 import { DENEME } from './servis';
 import { Denemelerim } from './sinav/Denemelerim';
 import { Karneler } from './sinav/Karneler';
 import { Veli } from './veli/Veli';
+import { VeliKapisi } from './veli/VeliHesap';
+import { VeliSifre } from './giris/VeliSifre';
 import { Ogretmen } from './yonetim/Ogretmen';
 import { Yonetim } from './yonetim/Yonetim';
 import { BilgiSil, Ziyaretci } from './yonetim/Ziyaretci';
@@ -36,9 +38,11 @@ export function App() {
   if (acikSayfa?.[1] === 'ogretmen') return <Ogretmen key={yol} link={acikSayfa[2]} />;
   if (acikSayfa?.[1] === 'bilgi-sil') return <BilgiSil key={yol} kod={acikSayfa[2]} />;
   if (acikSayfa || yol === 'tanitim') return <Ziyaretci key={yol} link={acikSayfa?.[2]} />;
+  if (yol === 'sifre-yenile') return <VeliSifre donus={() => yerineGit('')} />;
   if (!oturum) return <Giris />;
   if (oturum.rol === 'yonetici') return <Yonetim key={oturum.kullaniciAdi} oturum={oturum} yol={yol} />;
-  return <MesajSaglayici key={oturum.kullaniciAdi} oturum={oturum}><Ekranlar yol={yol} oturum={oturum} /></MesajSaglayici>;
+  const ekranlar = <Ekranlar yol={yol} oturum={oturum} />;
+  return <MesajSaglayici key={oturum.kullaniciAdi} oturum={oturum}>{oturum.rol === 'veli' ? <VeliKapisi key={oturum.bitis} oturum={oturum} yol={yol}>{ekranlar}</VeliKapisi> : ekranlar}</MesajSaglayici>;
 }
 
 function Ekranlar({ yol, oturum }: { yol: string; oturum: Oturum }) {

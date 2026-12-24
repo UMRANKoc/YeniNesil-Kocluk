@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { servis, type Cihaz, type Hesap } from '../servis';
+import { servis, type Cihaz, type Hesap, type YenilemeYolu } from '../servis';
 import { gecici, kalici, type Depo } from './depo';
 
 export interface Oturum extends Hesap {
@@ -37,6 +37,8 @@ function yereliSil() {
   kalici.sil('hafta');
   kalici.sil('hafta-secimi');
   kalici.sil('veli');
+  kalici.sil('veli-hesap');
+  kalici.sil('gorulen-istek');
   kalici.sil('kitaplar');
   kalici.sil('denemeler');
   kalici.sil('deneme-secimi');
@@ -48,11 +50,19 @@ function yereliSil() {
 }
 
 /** Öğrencinin gönderilmemiş işaretleri kalır, aynı hesap yeniden girince gönderilir. */
-export function oturumKapat() {
+export const oturumKapat = () => kapat();
+function kapat(haber?: CikisHaberi) {
   yereliSil();
+  if (haber) gecici.yaz('cikis', haber);
   kur(null);
   servis.cikisYap().catch(() => {});
 }
+
+export interface CikisHaberi { an: string; yol: YenilemeYolu; islem: string }
+/** Şifre başka yerden değişti: oturum kapanır, giriş ekranı nedenini söyler. */
+export const cikisHaberi = (h: CikisHaberi) => kapat(h);
+export const cikisOku = () => gecici.oku<CikisHaberi>('cikis');
+export const cikisSil = () => gecici.sil('cikis');
 
 export function useOturum() {
   return useSyncExternalStore(

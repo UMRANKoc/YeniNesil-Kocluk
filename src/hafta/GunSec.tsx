@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Cikis } from '../ortak/Cikis';
 import { Pencere } from '../ortak/Pencere';
 import { oturumDeposu, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme } from '../ortak/parcalar';
@@ -70,6 +71,7 @@ export function GunSec({ oturum, v, hafta, cevrimdisi, yaz, bildir, bitti }: {
           <Bag className="kucuk sola" onClick={() => { bildir(''); sec({ gunler: gunler.map((x, g) => (x === 'calisir' && saklanan.includes(g) ? 'dershane' : x)), tasinan }); }}>Dershane günlerimi geri getir</Bag>
         )}
         <p className="soluk">Günlerini koçun görür, site yöneticisi de açabilir. Velin yalnız haftalık görev sayılarını görür.</p>
+        {v.ilkKez && <div className="dip-baglar"><Cikis oturum={oturum} /></div>}
       </main>
       <footer className="hafta-dibi">
         <p aria-live="polite">{enCok ? `${bu} hafta en çok ${enCok} görev. Koçun daha azıyla başlayabilir.` : `${bu} hafta görev yok.`}</p>

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Bag, Dugme, useIslem } from '../ortak/parcalar';
-import { saatte } from '../ortak/metin';
+import { iyelik, saatte } from '../ortak/metin';
 import { saatYaz } from '../ortak/tarih';
 import { SORULAR } from '../yoklama/mantik';
 import { DENEME, servis, type Hesap, type KocIsareti, type KocIzni, type KocSatiri, type KocVerisi, type Secenek, type YoklamaYaniti } from '../servis';
@@ -139,6 +139,7 @@ export function IsPenceresi(p: IsPenceresiProps) {
       </Cerceve>
     );
 
+  if (is.tur === 'baglanti') return <BaglantiIsi {...p} is={is} cerceve={cerceve} alt={alt(!is.yenilendi)} />;
   if (is.tur === 'ilkHafta' || is.tur === 'karne' || is.tur === 'yanit') return null;
 
   const incele = is.tur === 'incele';
@@ -298,6 +299,37 @@ export function IzinPenceresi({ gorusmeler, okunmamis, bekleyen, sorumlu, bak, b
       {kalan.length > 0 && <Dugme onClick={bak}>Önce bunlara bak</Dugme>}
       <Dugme type="submit" bos={kalan.length > 0} kapali={islem.mesgul}>{islem.mesgul ? 'Kaydediliyor…' : 'İzni başlat'}</Dugme>
       <div className="alt-sira"><Bag className="kucuk duz" onClick={kapat}>Vazgeç</Bag></div>
+    </Cerceve>
+  );
+}
+
+/** Koç bağlantıyı yalnız iletir. Doğrulamayı kurum yapar, numarayı koç değiştiremez. */
+function BaglantiIsi({ satir: s, is, cerceve, alt, karar, bildir }: IsPenceresiProps & { is: Extract<KocSatiri['is'], { tur: 'baglanti' }>; cerceve: { ust: string; kapat: () => void; bildirim: ReactNode }; alt: ReactNode }) {
+  const kayit = <div className="hazir-mesaj"><strong>Kaydında görünen</strong>{is.gecmis.map((x) => <p key={x}>{x}</p>)}</div>;
+  if (is.yenilendi)
+    return (
+      <Cerceve {...cerceve} baslik="Bağlantı göndermen gerekmiyor">
+        <p>{iyelik(is.hitap)} şifresi {saatte(is.yenilendi)} yenilendi.</p>
+        {kayit}
+        <Dugme onClick={() => karar({ is: 'secim', secim: 'tamam', sonuc: 'Şifre yenilendi, bağlantı gerekmedi' })}>Tamam</Dugme>
+        {alt}
+      </Cerceve>
+    );
+  return (
+    <Cerceve {...cerceve} baslik={`${iyelik(is.hitap)} hesabı için bağlantı istendi`}>
+      <p>{iyelik(s.ad)} velisi. İstek {saatte(is.saat)} giriş ekranından geldi.</p>
+      <p>Mesaj kayıtlı numarasına gider. Numarayı kurum doğruladı, değiştirmek için yöneticiye yaz. Doğrulamayı da kurum yapar, ek işin yok.</p>
+      <p className="hazir-mesaj">Şifre yenileme bağlantınız hazır. 72 saat geçerlidir. Siz istemediyseniz açmayın.</p>
+      {kayit}
+      <Dugme
+        onClick={() => {
+          karar({ is: 'secim', secim: 'gonder', sonuc: `Bağlantı ${saatte(saatYaz())} WhatsApp'ta hazırlandı` });
+          bildir(DENEME ? "Deneme sürümünde WhatsApp açılmaz. Bağlantı gönderilmiş sayıldı." : "Mesaj WhatsApp'ta hazır. Orada Gönder'e dokun.");
+        }}
+      >
+        WhatsApp'ta aç
+      </Dugme>
+      {alt}
     </Cerceve>
   );
 }

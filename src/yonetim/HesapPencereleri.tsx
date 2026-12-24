@@ -12,7 +12,7 @@ export function HesapPenceresi(x: HesapProps) {
   const { h, v, p, ac } = x;
   const g = (t: string) => gunYaz(t, v.tarih);
   const veli = velisi(v, h.id);
-  const git = (tur: 'giris' | 'baglanti' | 'koc' | 'kayitYenile' | 'oturum' | 'kapat' | 'silme' | 'kes' | 'ayir') => () => ac({ tur, id: h.id });
+  const git = (tur: 'giris' | 'arama' | 'baglanti' | 'koc' | 'kayitYenile' | 'oturum' | 'kapat' | 'silme' | 'kes' | 'ayir') => () => ac({ tur, id: h.id });
   const yap = (tur: 'kapatmaIptal' | 'yenidenAc' | 'davetIptal') => () => p.islet({ tur, id: h.id }, x.kapat);
   const ortak = { ...x, ust: ogrenciUstu(h), baslik: h.ad, kapatAdi: 'Kapat' };
 
@@ -55,7 +55,9 @@ export function HesapPenceresi(x: HesapProps) {
     return (
       <PanelPenceresi {...ortak} dip="Veli hesabı, öğrencinin hesabıyla birlikte kapanır.">
         {h.kapali && <p className="uyari">Öğrencisinin hesabı kapalı olduğu için bu hesap da kapalı.</p>}
-        <Bilgiler satirlar={[['Öğrencisi', bul(v, h.ogr)?.ad], ['Numarası', telYaz(h.tel)]]} />
+        <Bilgiler satirlar={[['Öğrencisi', bul(v, h.ogr)?.ad], ['Numarası', h.tel && `${telYaz(h.tel)}, kurumda kayıtlı`]]} />
+        {h.korundu && <p className="uyari">Korumada. Şifresi iptal, yeni bağlantıyı sen gönder.</p>}
+        {h.arama && <Dugme onClick={git('arama')}>{h.arama === 'istemedim' ? 'Şifre isteğine bak' : 'Ara ve doğrula'}</Dugme>}
         {!h.kapali && <div className="islem-baglari"><Bag onClick={git('baglanti')}>Yeni giriş bağlantısı</Bag></div>}
       </PanelPenceresi>
     );
@@ -291,7 +293,8 @@ export function HesapEkle({ kim, istek, ...x }: PencereProps & { kim?: 'yonetici
   if (s)
     return (
       <PanelPenceresi {...x} baslik={`${f.ad}: hesabı hazır`} kapatAdi="Kapat">
-        <Bilgiler satirlar={[['Kullanıcı adı', s.kul], [s.kul ? 'Öğrencinin bağlantısı' : 'Bağlantı', kisaAdres(s.link!)], !!s.veliLink && ['Velinin bağlantısı', kisaAdres(s.veliLink)]]} />
+        <Bilgiler satirlar={[['Kullanıcı adı', s.kul], [s.kul ? 'Öğrencinin bağlantısı' : 'Bağlantı', kisaAdres(s.link!)], !!s.veliLink && ['Velinin bağlantısı', kisaAdres(s.veliLink)], ['Velinin kodu', s.veliKod]]} />
+        {s.veliKod && <p>Kodu veliye telefonda sen söyle. Koç bu kodu görmez, bağlantıyla birlikte gönderme.</p>}
         <p>{og ? 'Bağlantı 72 saat geçerli. Şifresini kendisi belirler.' : 'Bağlantı 1 saat geçerli. Şifresini ve doğrulamasını kendisi kurar.'}</p>
         <Kopyala metin={adres(s.link!)} ad={s.veliLink ? 'Öğrencininkini kopyala' : 'Bağlantıyı kopyala'} tamam="Kopyalandı." bildir={x.bildir} />
         {s.veliLink && <Kopyala bos metin={adres(s.veliLink)} ad="Velininkini kopyala" tamam="Kopyalandı." bildir={x.bildir} />}

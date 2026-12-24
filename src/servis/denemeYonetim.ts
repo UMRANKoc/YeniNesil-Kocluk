@@ -36,7 +36,7 @@ const ORNEK: YonetimVerisi = {
     { id: 'ada', tur: 'ogrenci', ad: 'Ada', sinif: '7. sınıf', kocu: 'selin', gecici: true, kul: 'ada.m28', kayit: donem(13500, '2026-11-09', '2027-04-09') },
     { id: 'toprak', tur: 'ogrenci', ad: 'Toprak', sinif: '12. sınıf', kocu: 'deniz', kul: 'toprak.s27', kayit: donem(12000, '2026-08-22', '2027-01-22') },
     { id: 'yagiz', tur: 'ogrenci', ad: 'Yağız', sinif: '8/B', kocu: 'mert', kul: 'yagiz.d27', kayit: { paket: 'aylik', ad: 'Aylık Koçluk', ucret: 3000, bas: '2026-12-01', bit: '2026-12-31', iade: IADE }, kapanacak: '2026-12-31', neden: 'Kayıt bitti' },
-    { id: 'sevgi', tur: 'veli', ad: 'Sevgi', ogr: 'elif', tel: tel(21) },
+    { id: 'sevgi', tur: 'veli', ad: 'Sevgi', kul: 'sevgi.v27', ogr: 'elif', tel: tel(21) },
     { id: 'derya', tur: 'veli', ad: 'Derya', ogr: 'kerem', tel: tel(22) },
     { id: 'aylin', tur: 'veli', ad: 'Aylin', ogr: 'ada', tel: tel(23) },
     { id: 'hale', tur: 'veli', ad: 'Hale', ogr: 'toprak', tel: tel(24) },
