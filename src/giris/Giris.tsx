@@ -6,14 +6,16 @@ import { Alan, cihazEksik, CihazSorusu, KodAlani, SifreAlani } from './alanlar';
 import { useBekleme } from './bekleme';
 
 const YARDIM_MESAJI = 'Hocam, giriş yapamıyorum. Yardım eder misiniz?';
-const BASLIK: Record<Rol, string> = { ogrenci: 'Giriş yap', veli: 'Veli girişi', koc: 'Koç girişi' };
-const ROL_ADI: Record<Rol, string> = { ogrenci: 'Öğrenci girişi', veli: 'Veli girişi', koc: 'Koç girişi' };
+/** Yönetici de koç girişini kullanır, hesabın türünü sunucu bilir. */
+type GirisTuru = Exclude<Rol, 'yonetici'>;
+const BASLIK: Record<GirisTuru, string> = { ogrenci: 'Giriş yap', veli: 'Veli girişi', koc: 'Koç girişi' };
+const ROL_ADI: Record<GirisTuru, string> = { ogrenci: 'Öğrenci girişi', veli: 'Veli girişi', koc: 'Koç girişi' };
 
 type Adim = { ekran: 'sifre' } | { ekran: 'kod'; islem: string } | { ekran: 'yardim' } | { ekran: 'istekAlindi' };
 
 export function Giris() {
   const [adim, setAdim] = useState<Adim>({ ekran: 'sifre' });
-  const [rol, setRol] = useState<Rol>('ogrenci');
+  const [rol, setRol] = useState<GirisTuru>('ogrenci');
   const [ad, setAd] = useState('');
   const donus = () => setAdim({ ekran: 'sifre' });
 
@@ -41,8 +43,8 @@ export function Giris() {
 }
 
 function SifreAdimi({ rol, setRol, ad, setAd, yardim, kodaGec }: {
-  rol: Rol;
-  setRol: (r: Rol) => void;
+  rol: GirisTuru;
+  setRol: (r: GirisTuru) => void;
   ad: string;
   setAd: (v: string) => void;
   yardim: () => void;
@@ -86,9 +88,10 @@ function SifreAdimi({ rol, setRol, ad, setAd, yardim, kodaGec }: {
       </form>
       {!ara.bekliyor && (
         <div className="roller">
-          {(Object.keys(ROL_ADI) as Rol[]).filter((r) => r !== rol).map((r) => (
+          {(Object.keys(ROL_ADI) as GirisTuru[]).filter((r) => r !== rol).map((r) => (
             <button type="button" key={r} onClick={() => setRol(r)}>{ROL_ADI[r]}</button>
           ))}
+          {rol !== 'koc' && <button type="button" onClick={() => (location.hash = '/tanitim')}>Koçluk hakkında bilgi al</button>}
           {DENEME && <button type="button" onClick={() => (location.hash = '/deneme')}>Örnek hesaplar</button>}
         </div>
       )}

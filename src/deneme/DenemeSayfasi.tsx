@@ -25,9 +25,9 @@ export function DenemeSayfasi() {
     denemeAyari.yoklamaAc();
     if (yoklamaHali !== undefined) denemeAyari.yoklamaSifirla(yoklamaHali ?? undefined);
     yoklamaHali = undefined;
-    const rol: Hesap['rol'] = kullaniciAdi === 'deniz.koc' ? 'koc' : /\.v27$/.test(kullaniciAdi) ? 'veli' : 'ogrenci';
+    const rol: Hesap['rol'] = kullaniciAdi === 'deniz.koc' ? 'koc' : kullaniciAdi === 'selin.yonetim' ? 'yonetici' : /\.v27$/.test(kullaniciAdi) ? 'veli' : 'ogrenci';
     if (rol === 'ogrenci') denemeAyari.kocOnayla(kullaniciAdi);
-    oturumAc({ kullaniciAdi, rol }, rol === 'koc' ? 'ortak' : 'ben');
+    oturumAc({ kullaniciAdi, rol }, rol === 'koc' || rol === 'yonetici' ? 'ortak' : 'ben');
     yerineGit(yol);
   };
   const randevu = (kullaniciAdi: string, hal?: RandevuHali, ekran: DenemeHali = 'normal') =>
@@ -35,6 +35,7 @@ export function DenemeSayfasi() {
   /** null: Kerem daha yanıtlamadı. */
   const yoklama = (kullaniciAdi: string, hal: 'gonderildi' | KocIzni | null, ekran: DenemeHali = 'normal') =>
     gir(kullaniciAdi, ekran, '', () => { denemeAyari.baslangicSil(kullaniciAdi); yoklamaHali = hal; });
+  const yonetim = (yol = '', hal: DenemeHali = 'normal') => gir('selin.yonetim', hal, yol, denemeAyari.yonetimSifirla);
   const veli = (kullaniciAdi: string, hal: DenemeHali = 'normal') => gir(kullaniciAdi, hal, '', () => denemeAyari.sinavSifirla());
   const sinav = (kullaniciAdi: string, yol: string, hal?: 'yeni' | 'bos' | 'koctan', ekran: DenemeHali = 'normal') =>
     gir(kullaniciAdi, ekran, yol, () => { denemeAyari.baslangicSil('elif.n27'); denemeAyari.sinavSifirla(hal); denemeAyari.programSil(); });
@@ -141,6 +142,19 @@ export function DenemeSayfasi() {
           ['Kerem, koçu bugün izinli', yoklama('kerem.a27', 'bugun')],
           ['Kerem, koçu bu hafta izinli', yoklama('kerem.a27', 'hafta')],
           ['Veli, koç bu hafta izinli', yoklama('sevgi.v27', 'hafta')],
+        ]}
+      />
+      <Liste
+        baslik="Yönetim paneli"
+        liste={[
+          ['Yönetici, bekleyen işler', yonetim()],
+          ['Yönetici, hesaplar', yonetim('hesaplar')],
+          ['Yönetici, fiyat ve paketler', yonetim('paketler')],
+          ['Yönetici, daha boş', yonetim('', 'bos')],
+          ['Yönetim açılamadı', yonetim('', 'hata')],
+          ['Ziyaretçi, fiyat kapalı', () => { denemeAyari.yonetimSifirla(); git('tanitim')(); }],
+          ['Ziyaretçi, fiyat bağlantısı', () => { denemeAyari.yonetimSifirla(); git('fiyat/ornekfiyat')(); }],
+          ['Öğretmenin konu onayı', () => git('ogretmen/' + denemeAyari.ogretmenBaglantisi())()],
         ]}
       />
       <Kutu baslik="Görüşme açılmaz">Deneme sürümünde görüntülü görüşme ve telefon araması başlamaz. Randevular bu telefonda kalır; koçun gözünden görmek için giriş ekranından koç olarak gir.</Kutu>

@@ -19,6 +19,9 @@ import { DENEME } from './servis';
 import { Denemelerim } from './sinav/Denemelerim';
 import { Karneler } from './sinav/Karneler';
 import { Veli } from './veli/Veli';
+import { Ogretmen } from './yonetim/Ogretmen';
+import { Yonetim } from './yonetim/Yonetim';
+import { BilgiSil, Ziyaretci } from './yonetim/Ziyaretci';
 
 export function App() {
   const yol = useYol();
@@ -27,7 +30,13 @@ export function App() {
   const davet = /^davet\/([\w-]+)$/.exec(yol)?.[1];
   if (davet) return <Davet key={davet} davet={davet} />;
   if (DENEME && yol === 'deneme') return <DenemeSayfasi />;
+  // Giriş istemeyen sayfalar.
+  const acikSayfa = /^(fiyat|ogretmen|bilgi-sil)\/(\w+)$/.exec(yol);
+  if (acikSayfa?.[1] === 'ogretmen') return <Ogretmen key={yol} link={acikSayfa[2]} />;
+  if (acikSayfa?.[1] === 'bilgi-sil') return <BilgiSil key={yol} kod={acikSayfa[2]} />;
+  if (acikSayfa || yol === 'tanitim') return <Ziyaretci key={yol} link={acikSayfa?.[2]} />;
   if (!oturum) return <Giris />;
+  if (oturum.rol === 'yonetici') return <Yonetim key={oturum.kullaniciAdi} oturum={oturum} yol={yol} />;
   return <MesajSaglayici key={oturum.kullaniciAdi} oturum={oturum}><Ekranlar yol={yol} oturum={oturum} /></MesajSaglayici>;
 }
 

@@ -829,11 +829,43 @@ nav button > i { position: absolute; top: 6px; left: calc(50% + 10px); width: 10
 .yoklama-aciklama p { color: var(--soluk-koyu); }
 .serit.sakin { background: var(--sakin); }
 
+/* Yönetim paneli ve ziyaretçi */
+.dugme.tehlike { border-color: #8a3b00; color: #8a3b00; }
+.bag.tehlike { color: #8a3b00; }
+.islem-baglari { display: flex; flex-direction: column; align-items: flex-start; }
+.islem-baglari:empty { display: none; }
+.islem-baglari .bag { min-height: 46px; padding: 0; font-size: 16px; }
+.islem-baglari .dugme { align-self: stretch; margin-bottom: 6px; }
+.pencere-dip { font-size: 15px; }
+.ucer { display: grid; grid-template-columns: 1.4fr 1fr 1fr; align-items: end; gap: 10px; }
+.ikiser { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 10px; }
+.ikiser > .ikiser { grid-column: 1 / -1; }
+.yazi.fark :is(input, textarea) { border-color: #8a3b00; background: var(--uyari); }
+.paket-kutusu { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 2px solid var(--kenar); border-radius: 16px; }
+.paket-kutusu > strong:first-child { font-size: 18px; }
+.paket-kutusu > strong ~ strong { margin-top: 6px; color: var(--ana); }
+.arama { width: 100%; height: 52px; padding: 0 14px; border: 2px solid var(--kenar-koyu); border-radius: 14px; background: #fff; font-size: 17px; }
+.suzgec { display: flex; flex-wrap: wrap; gap: 8px; }
+.suzgec button { min-height: 44px; padding: 4px 14px; border: 2px solid var(--kenar); border-radius: 14px; background: #fff; font-weight: 700; }
+.suzgec button[aria-pressed='true'] { border-color: var(--ana); background: var(--ana); color: #fff; }
+.yonetim .kisiler button > span:first-child { min-width: 0; }
+.yonetim .kisiler button > span:first-child > strong { display: inline; }
+.yonetim .serit { gap: 14px; }
+.yonetim .serit .bag { max-width: 116px; }
+.yonetim .gorusmeler span { overflow-wrap: anywhere; }
+.icerik { margin: 0; padding-left: 20px; }
+.fiyat { display: block; font-size: 24px; color: var(--yazi); }
+.koc > nav .genis { display: none; }
+/* Kod sorulurken altındaki pencere yazılanla birlikte bekler. */
+.yanda:has(~ .yanda) { display: none; }
+
 /* Bilgisayarda menü solda, liste ortada, açılan iş sağda. */
 @media (min-width: 960px) {
   .koc { grid-template: 'menu liste yan' minmax(0, 1fr) 'menu alt yan' auto / 200px minmax(0, 1fr) 400px; }
   .gunler { columns: 2; column-gap: 12px; }
   .koc > nav { display: flex; flex-direction: column; gap: 4px; padding: 24px 12px; border-top: 0; border-right: 1px solid #d3dee2; }
+  .koc > nav .genis { display: flex; }
+  .koc .dar { display: none; }
   .koc > nav button { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 12px; border-radius: 14px; font-size: 16px; }
   .koc aside { grid-area: yan; display: block; overflow-y: auto; background: #fff; border-left: 1px solid #d3dee2; }
   .koc aside > p { padding: 24px; font-size: 17px; color: var(--soluk); }
