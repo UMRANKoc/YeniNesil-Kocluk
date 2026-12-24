@@ -2,6 +2,7 @@ import type { Servis } from '../tipler';
 import { bugun } from './bugun';
 import { giris } from './giris';
 import { hafta } from './hafta';
+import { hatirlatma } from './hatirlatma';
 import { karne } from './karne';
 import { kitap } from './kitap';
 import { kamp } from './kamp';
@@ -15,4 +16,4 @@ import { veli } from './veli';
 import { yoklama } from './yoklama';
 import { yonetim } from './yonetim';
 
-export const sunucuServisi: Servis = { ...giris, ...bugun, ...hafta, ...program, ...sinav, ...karne, ...veli, ...randevu, ...yoklama, ...mesaj, ...koc, ...toplu, ...kitap, ...kamp, ...yonetim };
+export const sunucuServisi: Servis = { ...giris, ...bugun, ...hafta, ...program, ...sinav, ...karne, ...veli, ...randevu, ...yoklama, ...mesaj, ...koc, ...hatirlatma, ...toplu, ...kitap, ...kamp, ...yonetim };

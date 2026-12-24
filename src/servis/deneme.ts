@@ -27,7 +27,7 @@ import { yonetimOrnegi } from './denemeYonetim';
 import { acikPaketler, donusGunu, formEksigi, geriAl, iletisim, kayitEkle, kodGerekir, KuralHatasi, ogretmenOnayi, yonet } from '../yonetim/mantik';
 import type { YonetimVerisi } from '../yonetim/tipler';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
-import { UlasilamadiHatasi, type Alan, type SinavTuru, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type GirisSonucu, type VeliHesapSonucu, type KendiIzinleri, type VeliIzni, type YenilemeYolu, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocVerisi, type KocIzni, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type TopluVerisi, type Yazisma } from './tipler';
+import { UlasilamadiHatasi, type Alan, type SinavTuru, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type GirisSonucu, type VeliHesapSonucu, type HatirlatmaAyari, type KendiIzinleri, type VeliIzni, type YenilemeYolu, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocVerisi, type KocIzni, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type TopluVerisi, type Yazisma } from './tipler';
 
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
@@ -66,6 +66,7 @@ interface Durum {
   kitap?: KitapKaydi;
   /** Koçun Toplu işler'de yaptıkları. */
   toplu?: TopluKaydi;
+  hatirlatma?: Record<string, HatirlatmaAyari>;
   /** Yoksa örnek yazışmalar. */
   mesaj?: MesajKaydi;
   /** Velinin geri aldığı izinler. Yazmayan açıktır. */
@@ -979,6 +980,20 @@ export const denemeServisi: Servis = {
     });
     return kendiIzniVer(hesap);
   },
+
+  async hatirlatmaOku({ kullaniciAdi }) {
+    await yol(300);
+    return oku().hatirlatma?.[kullaniciAdi] ?? { gorev: true, saat: 17, gorusme: true, mesaj: true, ozet: true };
+  },
+
+  async hatirlatmaYaz({ kullaniciAdi }, ayar) {
+    await yol(250);
+    degistir((d) => (d.hatirlatma = { ...d.hatirlatma, [kullaniciAdi]: ayar }));
+    return ayar;
+  },
+
+  /** Deneme sürümünde telefon kaydolmaz, bildirim gitmez. */
+  async hatirlatmaCihazi() {},
 
   async yedekKodAl({ kullaniciAdi: id }, sifre) {
     await yol(700);

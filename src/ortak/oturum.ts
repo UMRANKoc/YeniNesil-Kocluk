@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { servis, type Cihaz, type Hesap, type YenilemeYolu } from '../servis';
+import { hatirlatmaKapat } from './bildirim';
 import { gecici, kalici, type Depo } from './depo';
 import { jetonSil, jetonYerlestir, oturumBitince } from './jeton';
 
@@ -34,6 +35,8 @@ export function oturumAc(hesap: Hesap, cihaz: Cihaz) {
 }
 
 function yereliSil() {
+  // Başkasının hesabı açılınca da önceki kişinin hatırlatması gelmez.
+  void hatirlatmaKapat().catch(() => {});
   jetonSil();
   kalici.sil(ANAHTAR);
   kalici.sil('bugun');

@@ -213,7 +213,8 @@ begin
         and not gizli.izinli(u.koc_id, (u.baslangic at time zone 'Europe/Istanbul')::date)
         and (v_rol = 'koc' or u.kime = v_rol or (v_birlikte and u.kime = 'veli'))),
     'koc', (select string_agg(concat_ws(' ', h.ad, nullif(h.soyad, '')), ', ') from public.hesap h where h.id = any (v_koclar)),
-    'bekliyor', exists (select 1 from public.randevu_bekleyen b where b.hesap_id = auth.uid()));
+    'bekliyor', exists (select 1 from public.randevu_bekleyen b where b.hesap_id = auth.uid()
+      and b.an >= date_trunc('week', gizli.bugun()::timestamp) at time zone 'Europe/Istanbul'));
 end $$;
 
 -- ---------------------------------------------------------------- yazma
@@ -277,7 +278,7 @@ declare
 begin
   perform gizli.yetki(v_koc or gizli.ben_ogrenci() is not null or (v_rol = 'veli' and not gizli.kisitli_mi()));
   if v_is = 'bekle' then
-    insert into public.randevu_bekleyen (hesap_id) values (auth.uid()) on conflict do nothing;
+    insert into public.randevu_bekleyen (hesap_id) values (auth.uid()) on conflict (hesap_id) do update set an = now();
     return true;
   end if;
 

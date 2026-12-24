@@ -286,6 +286,9 @@ export function DenemeSayfasi() {
       <Liste
         baslik="Bugün ekranının diğer hâlleri"
         liste={[
+          ['Hatırlatmalar, öğrenci', gir('elif.n27', 'normal', 'hatirlatmalar')],
+          ['Hatırlatmalar, veli', guven('sevgi.v27', undefined, 'hatirlatmalar')],
+          ['Hatırlatmalar, ortak cihaz', guven('sevgi.v27', undefined, 'hatirlatmalar', 'ortak')],
           ['Dinlenme günü', gir('elif.n27', 'dinlenme')],
           ['Program hazır değil', gir('kerem.a27', 'programYok')],
           ['Yükleniyor', gir('elif.n27', 'yukleniyor')],

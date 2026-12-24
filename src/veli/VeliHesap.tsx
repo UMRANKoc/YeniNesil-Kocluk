@@ -222,6 +222,8 @@ const Hesabim = ({ oturum, h }: { oturum: Oturum; h: VeliHesabi }) => (
     <p className="kullanici">Kullanıcı adınız: <strong>{oturum.kullaniciAdi}</strong></p>
     <Kutu baslik="Yedek kod">{h.kisitli ? 'Kurumunuz sizi arayınca alabilirsiniz.' : h.yedek ? 'Yedek kodunuz var. Kaybettiyseniz yenisini alın.' : 'Yok. Alırsanız şifrenizi unutunca koçunuzu beklemezsiniz.'}</Kutu>
     {h.kisitli ? <Dugme onClick={() => yerineGit(h.sayi || h.bildirdi ? 'arama' : 'sifre-yenilendi')}>{h.sayi ? 'Sayımı göster' : 'Yazışmayı ve randevuyu aç'}</Dugme> : <Dugme bos onClick={() => yerineGit('yedek-kod')}>{h.yedek ? 'Yeni yedek kod al' : 'Yedek kod al'}</Dugme>}
+    <Kutu baslik="Hatırlatmalar">Haftalık özet, görüşmeniz ve koçun mesajı için.</Kutu>
+    <Dugme bos onClick={() => git('hatirlatmalar')}>Hatırlatmaları ayarla</Dugme>
     <Kutu baslik="İzinleriniz">Çocuğunuzun hesabı ve haftalık yoklama için verdiğiniz izinler.</Kutu>
     <Dugme bos onClick={() => yerineGit('izinler')}>İzinlerime bak</Dugme>
   </Ekran>

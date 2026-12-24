@@ -71,6 +71,19 @@ services:
       SUPABASE_URL: http://host.docker.internal:55421
       SUPABASE_SERVICE_ROLE_KEY: ${SUNUCU_ANAHTARI:?}
       SITE_ADRESI: http://localhost:4173,http://localhost:4199
+  hatirlat:
+    image: supabase/edge-runtime:v1.69.28
+    command: start --main-service /islev -p 9000
+    volumes: ['${ISLEV:?}/hatirlat:/islev:ro']
+    ports: ['127.0.0.1:55493:9000']
+    extra_hosts: ['host.docker.internal:host-gateway']
+    environment:
+      SUPABASE_URL: http://host.docker.internal:55421
+      SUPABASE_SERVICE_ROLE_KEY: ${SUNUCU_ANAHTARI:?}
+      BILDIRIM_ACIK: ${BILDIRIM_ACIK:?}
+      BILDIRIM_GIZLI: ${BILDIRIM_GIZLI:?}
+      BILDIRIM_SAHIBI: mailto:ornek@ornek.invalid
+      BILDIRIM_ADRESI: http://host.docker.internal:55421/bildirim
   depo:
     image: supabase/storage-api:v1.31.1
     depends_on: { vt: { condition: service_healthy } }
