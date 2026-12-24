@@ -165,8 +165,8 @@ begin
     select y.id, y.veli_id, 'Veliden koça' from public.yazisma y where y.ogrenci_id = o.id and y.veli_id is not null;
     insert into public.konusma_istegi (ogrenci_id) values (o.id);
 
-    insert into public.randevu (ogrenci_id, koc_id, veli_id, baslangic, bitis, baglanti)
-    select o.id, o.koc_id, v.id, now() + interval '1 day', now() + interval '1 day 30 minutes', 'https://ornek.invalid/gorusme'
+    insert into public.randevu (ogrenci_id, koc_id, veli_id, tur, baslangic, bitis, baglanti)
+    select o.id, o.koc_id, v.id, case when v.id is null then 'sabit' else 'veli' end, now() + interval '1 day', now() + interval '1 day 30 minutes', 'https://ornek.invalid/gorusme'
     from (select null::uuid as id union all select vo.veli_id from public.veli_ogrenci vo where vo.ogrenci_id = o.id) v;
     insert into public.gorusme_notu (randevu_id, karar) select r.id, 'Örnek karar' from public.randevu r where r.ogrenci_id = o.id;
 
@@ -180,6 +180,9 @@ begin
     insert into public.veri_talebi (ogrenci_id, isteyen_id, tur) values (o.id, o.id, 'indirme');
   end loop;
 end $$;
+insert into public.gorusme_odasi (koc_id, baglanti, yedek_baglanti) select id, 'https://ornek.invalid/oda', 'https://ornek.invalid/yedek' from test.kisi where rol = 'koc';
+insert into public.koc_izni (koc_id, sure, baslangic, bitis) select id, 'bugun', gizli.bugun() - 7, gizli.bugun() - 7 from test.kisi where rol = 'koc';
+insert into public.randevu_bekleyen (hesap_id) select id from test.kisi where rol = 'veli';
 insert into public.karne_kaydi (koc_id, geri_alindi_at) select id, now() from test.kisi where rol = 'koc';
 insert into public.uygun_saat (koc_id, baslangic, bitis)
 select k.id, now() + s * interval '1 day', now() + s * interval '1 day' + interval '30 minutes'

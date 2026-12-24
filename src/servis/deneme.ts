@@ -15,8 +15,8 @@ import { veliKur, type VeliHali } from './denemeVeli';
 import { KAMP_AYARI, KAMP_OGRENCILERI, LISTELER, ornekKamplar } from './denemeKamp';
 import { KITAP_AYARI, KITAP_KONULARI, ORNEK_RAF, ornekExcel, ornekOgrenciler } from './denemeKitap';
 import { ALICILAR, MESAJ_AYARI, ornekYazismalar, velininYazismasi, type MesajHali } from './denemeMesaj';
-import { bugunkuGorusme, guncelle, ornekRandevular, RANDEVU_AYARI, randevuHaberi, randevuUygula, randevuVer, type RandevuHali, type RandevuKaydi } from './denemeRandevu';
-import { baslangic, katilim } from '../randevu/mantik';
+import { guncelle, ornekRandevular, RANDEVU_AYARI, randevuUygula, randevuVer, type RandevuHali, type RandevuKaydi } from './denemeRandevu';
+import { baslangic, bugunkuGorusme, katilim, randevuHaberi } from '../randevu/mantik';
 import { kartAcik, okumaSirasi, tercihGunu } from '../yoklama/mantik';
 import { bekleyenler, kalanYazisi, mesajUygula, sonAn, aramaYazisi } from '../mesaj/mantik';
 import { aramaIsle, aramaIste, baglantiIste, degistirmedim, istemedim, sifreYenilendi, YEDEK_BOY, YEDEK_HARF, yedekYaz, yeniGuven, type Guven } from '../giris/guvenlik';
@@ -673,7 +673,7 @@ function veliVer({ kullaniciAdi, rol }: Hesap, cocuk?: string) {
       return { ad: k.ad, bitis: hesap.bitis, ilk: kayma > 0 ? k.ilk : undefined, neden: kayma > 0 ? k.neden : undefined };
     }),
     gorusmeler: kisiler.flatMap((cocuk) => {
-      const g = bugunkuGorusme(randevuKaydi(), cocuk, Date.now());
+      const g = bugunkuGorusme(RANDEVU_AYARI, randevuKaydi().randevular, cocuk, Date.now());
       return g ? [{ cocuk, saat: g.saat }] : [];
     }),
     program: (hafta) => {
@@ -730,7 +730,7 @@ function gelenYoklamalar() {
     if (k.hafta !== haftasi(bugunTarihi())) return [];
     const o = PROGRAMLAR[id].ogrenci;
     const saat = saatYaz(new Date(k.an));
-    return [{ id: `yoklama-${id}-${k.an}`, ogrenciId: id, ad: o.ad, sinif: o.sinif.split(' · ')[0], telefon: TELEFON, gelis: `${k.degisti ? 'değiştirildi, ' : ''}bugün ${saat}`, an: Number(saat.replace('.', '')), gorusme: bugunkuGorusme(randevuKaydi(), id, Date.now())?.saat }];
+    return [{ id: `yoklama-${id}-${k.an}`, ogrenciId: id, ad: o.ad, sinif: o.sinif.split(' · ')[0], telefon: TELEFON, gelis: `${k.degisti ? 'değiştirildi, ' : ''}bugün ${saat}`, an: Number(saat.replace('.', '')), gorusme: bugunkuGorusme(RANDEVU_AYARI, randevuKaydi().randevular, id, Date.now())?.saat }];
   });
   return okumaSirasi<(typeof gelen)[number]>([...gelen, ...YOKLAMALAR.map((y) => ({ ...y, gorusme: undefined }))]);
 }
@@ -798,7 +798,7 @@ function mesajVer(h: Hesap): MesajVerisi {
   const l = yazismalari(h);
   const dershaneli = l.some((y) => y.sinif.includes('/'));
   const duyuru = koc ? undefined : mesajKaydi().duyurular.findLast((d) => d.kime === h.rol && (d.grup === 'hepsi' || (d.grup === 'dershaneli') === dershaneli))?.yazi;
-  return { koc: 'Deniz Hoca', kocIzinli: izin(), ayar: { ...MESAJ_AYARI, tatiller: kapaliGunler() }, yazismalar: l.map((y) => ({ ...y, gorusme: y.veli ? undefined : bugunkuGorusme(randevuKaydi(), y.ogrenciId, Date.now())?.saat, telefon: koc ? TELEFON : undefined, mesajlar: y.mesajlar.map((m) => (m.geri ? { ...m, yazi: '', ilk: undefined, ekler: undefined } : m)) })), duyuru, alicilar: koc ? ALICILAR : undefined };
+  return { koc: 'Deniz Hoca', kocIzinli: izin(), ayar: { ...MESAJ_AYARI, tatiller: kapaliGunler() }, yazismalar: l.map((y) => ({ ...y, gorusme: y.veli ? undefined : bugunkuGorusme(RANDEVU_AYARI, randevuKaydi().randevular, y.ogrenciId, Date.now())?.saat, telefon: koc ? TELEFON : undefined, mesajlar: y.mesajlar.map((m) => (m.geri ? { ...m, yazi: '', ilk: undefined, ekler: undefined } : m)) })), duyuru, alicilar: koc ? ALICILAR : undefined };
 }
 
 function mesajIsle(h: Hesap, is: MesajIsi) {
@@ -838,7 +838,7 @@ function bugunKur(kullaniciAdi: string): BugunVerisi {
   const d = oku();
   const h = HESAPLAR[kullaniciAdi];
   const tarih = bugunTarihi();
-  const ortak = { tarih, kocIzinli: izin(), yoklama: yoklamaDurumu(kullaniciAdi), gorusme: bugunkuGorusme(randevuKaydi(), kullaniciAdi, Date.now()), randevuHaberi: randevuHaberi(randevuKaydi(), kullaniciAdi, Date.now()), isaretler: d.isaretler[kullaniciAdi + '|' + tarih] ?? {}, ozetHazir: d.hal === 'erken' ? '18.00' : undefined, deneme: bugunDenemesi(kullaniciAdi) };
+  const ortak = { tarih, kocIzinli: izin(), yoklama: yoklamaDurumu(kullaniciAdi), gorusme: bugunkuGorusme(RANDEVU_AYARI, randevuKaydi().randevular, kullaniciAdi, Date.now()), randevuHaberi: randevuHaberi(randevuKaydi().randevular, kullaniciAdi, Date.now()), isaretler: d.isaretler[kullaniciAdi + '|' + tarih] ?? {}, ozetHazir: d.hal === 'erken' ? '18.00' : undefined, deneme: bugunDenemesi(kullaniciAdi) };
   if (d.onayBekleyen.includes(kullaniciAdi)) return { ...ortak, durum: 'onayBekliyor' };
   const pazartesi = gunEkle(tarih, -haftaninGunu(tarih));
   if (d.hafta[kullaniciAdi]?.ilkKez && !d.programlar[programAnahtari(kullaniciAdi, pazartesi)]?.gonderildi) return { ...ortak, durum: 'ilkHafta' };

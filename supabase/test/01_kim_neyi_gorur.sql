@@ -15,7 +15,7 @@ from (select s, split_part(s, ' ', 2) as h from unnest(array[
   'video_ilerleme +-++', 'haftalik_program +-++', 'program_taslagi --++', 'gorev +-++', 'gorev_isareti +-++',
   'deneme ++++', 'deneme_ders ++++', 'deneme_eksigi ++++', 'deneme_secimi +-++', 'islenen_konu +-++', 'deneme_yanlis_nedeni +-++', 'deneme_neti ++++',
   'yazisma +++-', 'mesaj +++-', 'mesaj_okundu +-+-', 'konusma_istegi +-+-',
-  'uygun_saat +++-', 'randevu +++-', 'gorusme_notu --+-',
+  'uygun_saat ----', 'randevu ----', 'gorusme_notu ----', 'gorusme_odasi --+-', 'randevu_bekleyen ----', 'koc_izni ++++',
   'deneme_duzeltmesi ++++', 'deneme_kazanimi +-++', 'kazanim +-++', 'deneme_itirazi +-++', 'karne_dosyasi +-++', 'karne +-++', 'karne_kaydi --++',
   'tatil ++++', 'mesaj_eki +-+-', 'duyuru +++-', 'duyuru_alici +++-',
   'ana_kitap +-++', 'test_plani +-++', 'ogrenci_testi +-++', 'bekleyen_test +-++',
@@ -35,7 +35,7 @@ begin
 end $$;
 select test.sonuc('örnek veri dolu: ' || ad, test.sahip_sayisi(ad) = 4, test.sahip_sayisi(ad)::text)
 from test.tablo where ad not in ('metin', 'ayar', 'islem_kaydi', 'ders', 'konu', 'konu_esleme', 'sinav_sablonu',
-  'sinav_sablonu_ders', 'kitap', 'kitap_test', 'kamp', 'kamp_video', 'paket', 'paket_fiyati', 'uygun_saat',
+  'sinav_sablonu_ders', 'kitap', 'kitap_test', 'kamp', 'kamp_video', 'paket', 'paket_fiyati', 'uygun_saat', 'gorusme_odasi', 'randevu_bekleyen', 'koc_izni',
   'kazanim', 'karne_kaydi', 'tatil', 'duyuru') order by 1;
 
 -- Bir kişi, bir tablo: gördüğü, değiştirebildiği ve silebildiği satırlar yalnız kendi öğrencisinin mi?

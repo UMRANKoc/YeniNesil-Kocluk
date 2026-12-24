@@ -5,7 +5,6 @@ create table test.islem (cagri text, ret text[]);
 grant select on test.islem to authenticated;
 create table test.not_ (ad text primary key, id uuid);
 create function test.n(p text) returns uuid language sql stable security definer as $$ select id from test.not_ where ad = p $$;
-insert into public.randevu (ogrenci_id, koc_id, baslangic, bitis) values (test.k('elif'), test.k('deniz'), now() + interval '5 days', now() + interval '6 days');
 insert into test.not_
 select 'taslak', id from public.haftalik_program where ogrenci_id = test.k('elif') and gonderildi_at is null
 union all select 'gonderilmis', min(id::text)::uuid from public.haftalik_program where ogrenci_id = test.k('elif') and gonderildi_at is not null
@@ -18,8 +17,7 @@ union all select 'kitap', id from public.ogrenci_kitap where ogrenci_id = test.k
 union all select 'bekleyen_test', id from public.bekleyen_test where ogrenci_id = test.k('elif')
 union all select 'test', kitap_test_id from public.ogrenci_testi where ogrenci_id = test.k('elif')
 union all select 'mesaj', m.id from public.mesaj m join public.yazisma y on y.id = m.yazisma_id where y.ogrenci_id = test.k('elif') and y.veli_id is null
-union all select 'randevu', id from public.randevu where ogrenci_id = test.k('elif') and bitis > now() + interval '5 days'
-union all select 'saat', min(id::text)::uuid from public.uygun_saat where koc_id = test.k('deniz')
+union all select 'randevu', id from public.randevu where ogrenci_id = test.k('elif') and tur = 'sabit'
 union all select 'metin', id from public.metin where tur = 'yoklama'
 union all select 'sablon', id from public.sinav_sablonu where ad = 'LGS 2027';
 
@@ -88,9 +86,10 @@ insert into test.islem values
   ($$select public.yazisma_ac(test.k('elif'))$$,                        '{kerem,nur,mine,yonetici}'),
   ($$select public.yazisma_ac(test.k('elif'), test.k('hakan'))$$,       '{kerem,nur,deniz,mine,yonetici}'),
   ($$select public.yazisma_ac(null)$$,                                  '{elif,sevgi,deniz,yonetici}'),
-  ($$select public.randevu_al(test.n('saat'), test.k('elif'))$$,        '{kerem,nur,mine,yonetici}'),
-  ($$select public.randevu_iptal(test.n('randevu'))$$,                  '{kerem,sevgi,mine,yonetici}'),
-  ($$select * from public.yoklama_oku(test.n('yoklama'))$$,             '{elif,kerem,sevgi,mine,yonetici}'),
+  ($$select public.randevu_yap(jsonb_build_object('tur', 'iptal', 'id', test.n('randevu')))$$, '{kerem,sevgi,mine,yonetici}'),
+  ($$select public.izin_yaz('bugun')$$,                                 '{elif,sevgi,yonetici}'),
+  ($$select public.yoklama_yaz(1, 2, 3, 4)$$,                           '{sevgi,deniz,yonetici}'),
+  ($$select * from public.yoklama_oku(array[test.n('yoklama')])$$,             '{elif,kerem,sevgi,mine,yonetici}'),
   ($$select public.yoklama_karar_ver(test.n('yoklama'), 'okundu')$$,    '{elif,kerem,sevgi,mine,yonetici}');
 
 create function test.isle(p_kisi text) returns setof text language sql as $$
@@ -115,7 +114,7 @@ select test.yetkisiz('ikinci adımsız koç yapamaz: ' || cagri, cagri) from tes
 -- Hata vermeyen, boş dönen işlemler.
 select test.ol('mine');
 select test.satir('başka koç bekleyen yoklamayı görmez', $$select 1 from public.yoklama_bekleyen() where ogrenci_id in (test.k('elif'), test.k('kerem'))$$, 0);
-select test.satir('koç kendi öğrencilerinin bekleyen yoklamasını görür', 'select 1 from public.yoklama_bekleyen()', 2);
+select test.satir('koç kendi öğrencilerinin bekleyen yoklamasını görür', 'select 1 from public.yoklama_bekleyen() where karar is null', 2);
 select test.satir('başka koç özeti göremez', $$select 1 from public.veli_haftalik_ozet(test.k('elif'), date_trunc('week', gizli.bugun())::date)$$, 0);
 select test.ol('yonetici');
 select test.satir('kod bekleyen yokken liste boş', 'select 1 from public.kod_bekleyenler()', 0);
@@ -132,6 +131,6 @@ select test.satir('izinsiz denemeler hiçbir şeyi değiştirmedi', $$select 1 f
 select test.sonuc('public altındaki her işlem denendi', count(*) = 0, string_agg(p.proname, ', '))
 from pg_proc p where p.pronamespace = 'public'::regnamespace
   and p.proname not in ('durumum', 'tum_cihazlardan_cik', 'giris_istekleri', 'acik_paketler', 'baglantili_paket',
-    'veli_haftalik_plan', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen',
+    'veli_haftalik_plan', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen', 'randevularim', 'yoklamam',
     'karne_bilgisi', 'karneye_bak', 'mesaj_ilk_hali', 'duyuru_sayisi', 'kitapta_yerimi_hatirlamiyorum', 'hesap_durumum', 'haftanin_gunleri', 'kitap_konulari', 'kod_bekleyenler')
   and not exists (select 1 from test.islem where cagri like '%public.' || p.proname || '(%');

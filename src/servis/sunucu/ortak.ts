@@ -6,7 +6,7 @@ import { al, vt } from './baglanti';
 
 export interface OgrenciSatiri { id: string; sinav: 'LGS' | 'YKS'; sinav_yili: number; sinif: string; sube: string | null; hesap: { ad: string } }
 export const OGRENCI = 'id, sinav, sinav_yili, sinif, sube, hesap!ogrenci_id_fkey(ad)';
-export const sinifAdi = (o: OgrenciSatiri) => (o.sinif === 'mezun' ? 'Mezun' : o.sube ? `${o.sinif}/${o.sube}` : `${o.sinif}. sınıf`);
+export const sinifAdi = (o: Pick<OgrenciSatiri, 'sinif' | 'sube'>) => (o.sinif === 'mezun' ? 'Mezun' : o.sube ? `${o.sinif}/${o.sube}` : `${o.sinif}. sınıf`);
 export const sinavYazisi = (o: OgrenciSatiri) => `${o.sinif === 'mezun' ? 'Mezun' : `${o.sinif}. sınıf`}, ${o.sinav_yili} ${o.sinav}`;
 
 /** Bire bir bağ kimi zaman tek satır, kimi zaman liste gelir. */

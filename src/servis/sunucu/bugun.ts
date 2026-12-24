@@ -1,10 +1,18 @@
 import { NEDEN_ADI } from '../../bugun/mantik';
 import { gorevMetni, nedenYazisi } from '../../program/mantik';
-import { bugunTarihi, gunEkle, haftaninGunu } from '../../ortak/tarih';
+import { bugunTarihi, gunEkle, haftaninGunu, saatYaz } from '../../ortak/tarih';
+import { bugunkuGorusme, randevuHaberi } from '../../randevu/mantik';
 import type { BugunVerisi, Gorev, Isaret, Servis } from '../tipler';
 import { al, vt } from './baglanti';
 import { baslangicOku, kendim } from './hafta';
 import { dershaneDersleri, gorevleriOku, haftaOku, ilkMi, programGorevi, tek, type GorevSatiri, type IsaretSatiri } from './ortak';
+import { kisininRandevulari } from './randevu';
+import { kocunIzni, yoklamaDurumu } from './yoklama';
+
+/** Pazartesi 08.00'de öğrenciye, 18.00'de velisine açılır. Saatleri veritabanı işletir. */
+const OZET = { ogrenci: '08.00', veli: '18.00' };
+/** Konusu seçilmeyen deneme bu kadar gün hatırlatılır. */
+const DENEME_GUN = 3;
 
 const NEDEN: Record<string, string> = NEDEN_ADI;
 export const nedenAdi = (n: string | null) => Object.entries(NEDEN).find(([, v]) => v === n)?.[0];
@@ -39,12 +47,37 @@ function bugunGorevi(g: GorevSatiri, gunun: GorevSatiri[], gunler: Parameters<ty
   };
 }
 
+/** Görevlerin üstünde ve altında duran kartlar. */
+async function kartlar(id: string, tarih: string): Promise<Pick<BugunVerisi, 'kocIzinli' | 'yoklama' | 'gorusme' | 'randevuHaberi' | 'ozetHazir' | 'deneme'>> {
+  const g = haftaninGunu(tarih);
+  const saat = saatYaz();
+  const [r, izin, ozet, denemeler] = await Promise.all([
+    kisininRandevulari(),
+    kocunIzni(),
+    g === 0 && saat >= OZET.ogrenci && saat < OZET.veli
+      ? al<unknown[]>(vt.from('haftalik_program').select('id').eq('ogrenci_id', id).eq('hafta_basi', gunEkle(tarih, -7)).not('gonderildi_at', 'is', null))
+      : [],
+    al<{ deneme_ders: { yanlis: number; bos: number }[]; deneme_secimi: { secildi_at: string | null } | { secildi_at: string | null }[] | null }[]>(
+      vt.from('deneme').select('deneme_ders(yanlis, bos), deneme_secimi(secildi_at)').eq('ogrenci_id', id).is('silindi_at', null).is('itiraz_at', null).gte('girildi_at', new Date(Date.now() - DENEME_GUN * 86_400_000).toISOString()),
+    ),
+  ]);
+  const simdi = Date.now();
+  return {
+    kocIzinli: izin?.sure,
+    yoklama: await yoklamaDurumu(id, r.randevular, izin),
+    gorusme: bugunkuGorusme(r.ayar, r.randevular, id, simdi),
+    randevuHaberi: randevuHaberi(r.randevular, id, simdi),
+    ozetHazir: ozet.length ? OZET.veli : undefined,
+    deneme: denemeler.some((d) => !tek(d.deneme_secimi)?.secildi_at && d.deneme_ders.some((x) => x.yanlis + x.bos > 0)) ? 'konular' : undefined,
+  };
+}
+
 async function bugunuGetir(): Promise<BugunVerisi> {
   const tarih = bugunTarihi();
-  const ortak = { tarih, isaretler: {} };
   const [d] = await al<{ onay_bekliyor: boolean }[]>(vt.rpc('durumum'));
-  if (d?.onay_bekliyor) return { ...ortak, durum: 'onayBekliyor' };
+  if (d?.onay_bekliyor) return { tarih, isaretler: {}, durum: 'onayBekliyor' };
   const o = await kendim();
+  const ortak = { tarih, isaretler: {}, ...(await kartlar(o.id, tarih)) };
   if (await ilkMi(o.id)) return { ...ortak, durum: 'ilkHafta' };
   const g = haftaninGunu(tarih);
   const h = await haftaOku(o.id, gunEkle(tarih, -g), tarih, false);
