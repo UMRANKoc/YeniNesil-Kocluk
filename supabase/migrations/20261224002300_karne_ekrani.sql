@@ -396,6 +396,7 @@ begin
   delete from public.paket where atildi <= gizli.bugun() - 30;
   perform sunucu.karne_dosyasi_silindi(f) from sunucu.silinecek_karne_dosyalari() f;
   perform sunucu.silinen_denemeleri_temizle();
+  perform gizli.sabit_uret();
   delete from gizli.deneme_notu_bakildi where an < now() - interval '60 days';
 end $$;
 

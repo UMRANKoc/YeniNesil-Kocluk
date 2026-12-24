@@ -1,7 +1,7 @@
 import { bugunTarihi, gunEkle, haftaninGunu } from '../ortak/tarih';
 import { baslangic, cakisir, dakika, davetGecti, hakVar, isGunleri, onunde, saatten, sirala, surer, yaklasanTatil, yerAcilir, yerId } from '../randevu/mantik';
 import { MESAJ_AYARI } from './denemeMesaj';
-import type { Hesap, Randevu, RandevuAdayi, RandevuAyari, RandevuIsi, RandevuVerisi, RandevuYeri } from './tipler';
+import type { Hesap, Randevu, RandevuAdayi, RandevuAyari, RandevuIsi, RandevuVerisi, RandevuYeri, SabitGorusme } from './tipler';
 
 // Bütün adlar ve saatler uydurmadır.
 
@@ -14,6 +14,8 @@ export interface RandevuKaydi {
   dolu: NonNullable<RandevuVerisi['dolu']>;
   bekleyen: string[];
   oda?: RandevuVerisi['oda'];
+  /** Koçun değiştirdiği sabit görüşmeler. null: kaldırdı. */
+  sabitler?: Record<string, { gun: number; saat: string; siklik: 1 | 2 } | null>;
 }
 export type RandevuHali = 'normal' | 'vakti' | 'davet' | 'veli' | 'bos' | 'dolu' | 'iptal' | 'olmadi' | 'veligun' | 'degisti' | 'veliiptal' | 'ara' | 'rahat';
 
@@ -103,6 +105,16 @@ function yeriBirak(k: RandevuKaydi, r: Pick<Randevu, 'tarih' | 'saat' | 'tur' | 
   if (!k.yerler.some((y) => y.id === id)) k.yerler.push({ id, tarih: r.tarih, saat: r.saat, kime: r.kime ?? (r.tur === 'sabit' ? 'koc' : r.tur) });
 }
 
+/** Örnekte sabit görüşme, bugünün ve sonrasının randevularından çıkar. */
+function sabitleri(k: RandevuKaydi): SabitGorusme[] {
+  const kisiler = [...ADAYLAR, { id: 'irmak.y27', ad: 'Irmak', sinif: 'Mezun' }];
+  return kisiler.map(({ id, ad, sinif }): SabitGorusme => {
+    const r = k.randevular.find((x) => x.ogrenciId === id && x.tur === 'sabit' && x.tarih >= k.gun);
+    const s = k.sabitler?.[id] ?? (k.sabitler?.[id] === undefined && r ? { gun: haftaninGunu((r.onceki ?? r).tarih), saat: (r.onceki ?? r).saat, siklik: 1 as const } : null);
+    return { id, ad, sinif, ...s };
+  });
+}
+
 /** Sunucunun kuralı. null: yer dolu ya da kişinin buna hakkı yok, hiçbir şey değişmedi. */
 export function randevuUygula(eski: RandevuKaydi, is: RandevuIsi, hesap: Hesap, simdi: number, cocuklar: string[] = []): RandevuKaydi | null {
   const k = structuredClone(eski);
@@ -141,6 +153,22 @@ export function randevuUygula(eski: RandevuKaydi, is: RandevuIsi, hesap: Hesap, 
     return k;
   }
   if (is.tur === 'oda') return koc ? { ...k, oda: { baglanti: is.baglanti, yedek: is.yedek } } : null;
+  if (is.tur === 'sabit' || is.tur === 'sabitKaldir') {
+    const o = sabitleri(k).find((x) => x.id === is.ogrenciId);
+    if (!koc || !o) return null;
+    if (is.tur === 'sabit' && sabitleri(k).some((x) => x.id !== o.id && x.gun === is.gun && cakisir(RANDEVU_AYARI, x.saat!, is.saat))) return null;
+    k.randevular = k.randevular.filter((r) => !(r.ogrenciId === o.id && r.tur === 'sabit' && surer(r) && !r.not && baslangic(r) > simdi));
+    k.sabitler = { ...k.sabitler, [o.id]: is.tur === 'sabit' ? { gun: is.gun, saat: is.saat, siklik: is.siklik } : null };
+    if (is.tur === 'sabitKaldir') return k;
+    let ilk = gunEkle(k.gun, (is.gun - haftaninGunu(k.gun) + 7) % 7);
+    if (baslangic({ tarih: ilk, saat: is.saat }) <= simdi) ilk = gunEkle(ilk, 7);
+    for (let t = ilk; t <= gunEkle(k.gun, 14); t = gunEkle(t, 7 * is.siklik)) {
+      if (k.randevular.some((r) => r.tarih === t && surer(r) && cakisir(RANDEVU_AYARI, r.saat, is.saat))) continue;
+      k.yerler = k.yerler.filter((y) => y.tarih !== t || !cakisir(RANDEVU_AYARI, y.saat, is.saat));
+      k.randevular.push({ id: `sabit-${o.id}-${t}`, ...kisi(o.id, o.ad, o.sinif), tarih: t, saat: is.saat, tur: 'sabit', durum: 'var' });
+    }
+    return k;
+  }
   if (is.tur === 'yerAc') {
     if (!koc) return null;
     const dolu = gununDolulari(k, is.tarih);
@@ -228,7 +256,7 @@ export function randevuVer(k: RandevuKaydi, { rol, kullaniciAdi }: Hesap, simdi:
   const ilerde = sirala(k.yerler.filter((y) => baslangic(y) > simdi));
   if (rol === 'koc') {
     const davetli = new Set(k.randevular.filter((r) => r.tur === 'koc' && onunde(RANDEVU_AYARI, r, simdi)).map((r) => r.ogrenciId));
-    return { ...ortak, oda: k.oda, randevular: k.randevular.map((r) => ({ ...r, telefon })), yerler: ilerde, gunler: isGunleri(k.gun, 5, TATILLER), dolu: k.dolu, tatil: yaklasanTatil(k.gun, TATILLER), adaylar: ADAYLAR.filter((a) => !davetli.has(a.id)) };
+    return { ...ortak, oda: k.oda, sabitler: sabitleri(k), randevular: k.randevular.map((r) => ({ ...r, telefon })), yerler: ilerde, gunler: isGunleri(k.gun, 5, TATILLER), dolu: k.dolu, tatil: yaklasanTatil(k.gun, TATILLER), adaylar: ADAYLAR.filter((a) => !davetli.has(a.id)) };
   }
   const eskisi = (r: Randevu): Randevu => (r.bildirim && r.bildirim > simdi && r.onceki ? { ...r, ...r.onceki, onceki: undefined, yeni: false } : r);
   const bekliyor = k.bekleyen.includes(kullaniciAdi);

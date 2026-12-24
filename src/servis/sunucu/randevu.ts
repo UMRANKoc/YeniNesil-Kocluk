@@ -1,6 +1,6 @@
 import { isGunleri, onunde, yaklasanTatil } from '../../randevu/mantik';
 import { bugunTarihi, gunEkle, gunFarki, saatYaz } from '../../ortak/tarih';
-import type { GorusmeNotu, Hesap, Randevu, RandevuAdayi, RandevuAyari, RandevuVerisi, RandevuYeri, Servis } from '../tipler';
+import type { GorusmeNotu, Hesap, Randevu, RandevuAdayi, RandevuAyari, RandevuVerisi, RandevuYeri, SabitGorusme, Servis } from '../tipler';
 import { al, vt } from './baglanti';
 import { OGRENCI, sinifAdi, type OgrenciSatiri } from './ortak';
 
@@ -113,8 +113,9 @@ async function randevulariOku({ rol }: Hesap): Promise<RandevuVerisi> {
   }
   if (rol !== 'koc') return ortak;
   const tatiller = (await al<{ gun: string }[]>(vt.from('tatil').select('gun').gte('gun', tarih).order('gun'))).map((t) => t.gun);
+  const sabitler = (await al<(SabitGorusme & Pick<OgrenciSatiri, 'sinif' | 'sube'>)[]>(vt.rpc('sabit_gorusmelerim'))).map(({ sube, ...s }) => ({ ...s, sinif: sinifAdi({ sinif: s.sinif, sube }) }));
   const [oda] = await al<{ baglanti: string; yedek_baglanti: string | null }[]>(vt.from('gorusme_odasi').select('baglanti, yedek_baglanti'));
-  return { ...ortak, oda: oda && { baglanti: oda.baglanti, yedek: oda.yedek_baglanti ?? undefined }, gunler: isGunleri(tarih, 5, tatiller), dolu: [], tatil: yaklasanTatil(tarih, tatiller), adaylar: await adaylar(v.ayar, v.randevular, tarih) };
+  return { ...ortak, sabitler, oda: oda && { baglanti: oda.baglanti, yedek: oda.yedek_baglanti ?? undefined }, gunler: isGunleri(tarih, 5, tatiller), dolu: [], tatil: yaklasanTatil(tarih, tatiller), adaylar: await adaylar(v.ayar, v.randevular, tarih) };
 }
 
 export const randevu = {
@@ -124,7 +125,9 @@ export const randevu = {
       await al(vt.from('gorusme_odasi').upsert({ baglanti: is.baglanti, yedek_baglanti: is.yedek ?? null }));
       return randevulariOku(hesap);
     }
-    const oldu = await al<boolean>(vt.rpc('randevu_yap', { p_is: is }));
+    const oldu = await al<boolean>(is.tur === 'sabit' ? vt.rpc('sabit_gorusme_yaz', { p_ogrenci: is.ogrenciId, p_gun: is.gun, p_saat: is.saat, p_siklik: is.siklik })
+      : is.tur === 'sabitKaldir' ? vt.rpc('sabit_gorusme_yaz', { p_ogrenci: is.ogrenciId })
+      : vt.rpc('randevu_yap', { p_is: is }));
     return { ...(await randevulariOku(hesap)), ...(!oldu && { kapildi: true }) };
   },
 } satisfies Partial<Servis>;

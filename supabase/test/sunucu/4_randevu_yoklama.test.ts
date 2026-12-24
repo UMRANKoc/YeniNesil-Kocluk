@@ -35,6 +35,19 @@ describe('randevu', () => {
     expect((await servis.randevuYap(k, { tur: 'oda', baglanti: oda.baglanti })).oda).toEqual({ baglanti: oda.baglanti });
   });
 
+  it('koç sabit görüşme kurar, kaldırır', async () => {
+    const h = await gir('deniz');
+    const gun = new Date(`${gunler[1]}T00:00Z`).getUTCDay() - 1;
+    let v = await yap(h, { tur: 'sabit', ogrenciId: elif, gun, saat: '16.00', siklik: 2 });
+    expect(v.sabitler!.find((s) => s.id === elif)).toEqual({ id: elif, ad: 'Elif Naz', sinif: '8/A', gun, saat: '16.00', siklik: 2 });
+    expect(v.randevular.filter((r) => r.tur === 'sabit')[0]).toMatchObject({ ogrenciId: elif, tarih: gunler[1], saat: '16.00', durum: 'var' });
+    v = await yap(h, { tur: 'sabit', ogrenciId: kerem, gun, saat: '16.10', siklik: 1 });
+    expect(v.kapildi).toBe(true);
+    v = await yap(h, { tur: 'sabitKaldir', ogrenciId: elif });
+    expect(v.randevular).toEqual([]);
+    expect(v.sabitler!.filter((s) => s.saat)).toEqual([]);
+  });
+
   it('koç yer açar, davet eder', async () => {
     const h = await gir('deniz');
     const ilk = await servis.randevulariOku(h);

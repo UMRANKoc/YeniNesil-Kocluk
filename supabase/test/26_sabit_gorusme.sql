@@ -1,0 +1,54 @@
+-- Sabit görüşme: kurma, sıklık, çakışma, değiştirme, günlük sürdürme.
+delete from public.randevu;
+delete from public.uygun_saat;
+delete from public.tatil;
+create function test.gun(p int) returns int language sql stable as $$ select extract(isodow from gizli.bugun() + p)::int - 1 $$;
+create function test.an(p_gun int, p_saat text) returns timestamptz language sql stable as $$ select (gizli.bugun() + p_gun + replace(p_saat, '.', ':')::time) at time zone 'Europe/Istanbul' $$;
+create function test.gunler(p text) returns text language sql stable security definer as $$
+  select coalesce(string_agg(((baslangic at time zone 'Europe/Istanbul')::date - gizli.bugun())::text, ',' order by baslangic), 'yok') from public.randevu
+  where ogrenci_id = test.k(p) and tur = 'sabit' and durum = 'planli' $$;
+create function test.gunluk() returns void language sql security definer as $$ select sunucu.yonetim_gunluk() $$;
+grant execute on all functions in schema test to anon, authenticated;
+insert into public.uygun_saat (koc_id, kime, baslangic, bitis) values (test.k('deniz'), 'ogrenci', test.an(9, '16.10'), test.an(9, '16.25'));
+
+select test.ol('elif');
+select test.yetkisiz('öğrenci kuramaz', $$select public.sabit_gorusme_yaz(test.k('elif'), 1, '16.00')$$);
+select test.yetkisiz('öğrenci listeyi okuyamaz', 'select public.sabit_gorusmelerim()');
+select test.ol('mine');
+select test.yetkisiz('başka koçun öğrencisine kurulamaz', $$select public.sabit_gorusme_yaz(test.k('elif'), 1, '16.00')$$);
+select test.ol('deniz');
+select test.ret('geç saate kurulamaz', $$select public.sabit_gorusme_yaz(test.k('elif'), test.gun(2), '20.55')$$);
+select test.ret('anlaşılmayan saat geçmez', $$select public.sabit_gorusme_yaz(test.k('elif'), test.gun(2), '25.00')$$);
+select test.deger('her hafta kurulur', $$select public.sabit_gorusme_yaz(test.k('elif'), test.gun(2), '16.00')::text$$, 'true');
+select test.deger('iki hafta öncesinden yazılır', $$select test.gunler('elif')$$, '2,9');
+select test.satir('üstüne gelen boş yer kalkar', $$select jsonb_array_elements(public.randevularim() -> 'yerler')$$, 0);
+select test.deger('listede görünür', $$select (x ->> 'saat') || ' ' || (x ->> 'siklik') from jsonb_array_elements(public.sabit_gorusmelerim()) x where x ->> 'id' = test.k('elif')::text$$, '16.00 1');
+select test.deger('aynı saate ikinci öğrenci konmaz', $$select public.sabit_gorusme_yaz(test.k('kerem'), test.gun(2), '16.10')::text$$, 'false');
+select test.deger('iki haftada bir kurulur', $$select public.sabit_gorusme_yaz(test.k('kerem'), test.gun(3), '16.00', 2)::text$$, 'true');
+select test.deger('ara hafta yazılmaz', $$select test.gunler('kerem')$$, '3');
+select test.ol('elif');
+select test.satir('öğrenci görüşmelerini görür', $$select jsonb_array_elements(public.randevularim() -> 'randevular')$$, 2);
+select test.olur('birini iptal eder', $$select public.randevu_yap(jsonb_build_object('tur', 'iptal', 'id', (select x ->> 'id' from jsonb_array_elements(public.randevularim() -> 'randevular') x order by x ->> 'baslangic' limit 1)))$$);
+select test.ol('deniz');
+select test.olur('aynı istek yeniden gelir', $$select public.sabit_gorusme_yaz(test.k('elif'), test.gun(2), '16.00')$$);
+select test.sahne();
+select test.gunluk();
+select test.deger('iptal edilen yeniden yazılmaz', $$select test.gunler('elif')$$, '9');
+update gizli.sabit_gorusme set yazildi = gizli.bugun() + 3 where ogrenci_id = test.k('elif');
+delete from public.randevu where ogrenci_id = test.k('elif');
+insert into public.randevu (ogrenci_id, koc_id, tur, baslangic, bitis) values (test.k('kerem'), test.k('deniz'), 'ogrenci', test.an(9, '16.10'), test.an(9, '16.25'));
+select test.gunluk();
+select test.deger('dolu saatin üstüne yazılmaz', $$select test.gunler('elif')$$, 'yok');
+delete from public.randevu where tur = 'ogrenci';
+update gizli.sabit_gorusme set yazildi = gizli.bugun() + 3 where ogrenci_id = test.k('elif');
+select test.gunluk();
+select test.deger('günlük iş sürdürür', $$select test.gunler('elif')$$, '9');
+select test.ol('deniz');
+select test.olur('saat değişir', $$select public.sabit_gorusme_yaz(test.k('elif'), test.gun(4), '17.00')$$);
+select test.deger('eskiler kalkar, yenisi yazılır', $$select test.gunler('elif')$$, '4,11');
+select test.olur('kaldırılır', $$select public.sabit_gorusme_yaz(test.k('elif'))$$);
+select test.deger('önündekiler de kalkar', $$select test.gunler('elif')$$, 'yok');
+select test.sahne();
+update public.ogrenci set koc_id = test.k('mine') where id = test.k('kerem');
+select test.gunluk();
+select test.satir('koçu değişenin sabiti düşer', 'select 1 from gizli.sabit_gorusme', 0);

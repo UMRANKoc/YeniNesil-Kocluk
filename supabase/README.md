@@ -65,6 +65,7 @@ Ziyaretçi veritabanına hiç ulaşamaz; yayındaki paketleri, bilgi formunu ve 
 | `migrations/…2300_karne_ekrani` | Karne ekranlarının okuması ve yazması, öğrencinin kendi karnesi, denemelerden koça düşen notlar |
 | `migrations/…2400_mesaj_ekleri` | Mesaja eklenen dosyanın yüklenmesi, gönderilmesi ve silinmesi |
 | `migrations/…2500_veli_izinleri` | Velinin izinlerini görmesi, yoklamaya ayrı izin vermesi, onayını geri alması |
+| `migrations/…2600_sabit_gorusme` | Her hafta ya da iki haftada bir aynı saatte olan görüşme |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
 | `functions/videolar` | YouTube bağlantısındaki videoları getirir. YouTube anahtarı yalnız burada durur |
 | `functions/dosya` | Mesaja eklenen fotoğraf ve PDF'i depoya koyar, açar, siler |
@@ -177,7 +178,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 - Koçun şifre bağlantısında kurum kodu yoktur, kullanıcı adı sorulur. Bağlantıyı yönetici koçun kendisine verir.
 - Şifre değiştiği saniyede açılmış eski oturum kapanmış sayılmaz (an saniyeyle tutulur).
 - **Koça güvenilen yer:** Koç artık veli yerine onay veremez, yazışamaz; kurum kodunu bilmediği için öğrencinin adına da giremez. Açık kalanlar: öğrenci kodu kendisi koça söylerse korumaz (ekran söylememesini yazar); velinin bağlantısını açan kişi özeti ve denemeleri görür, onayı geri alabilir. Yönetici koçla aynı kişiyse kurum araması ve kurum kodu korumaz. Var olan bir veliyi kardeşe bağlamayı koç hâlâ kendisi yapar.
-- Randevu tablolarına doğrudan ulaşılmaz: `randevularim()` kişiye görebileceği kadarını verir, `randevu_yap()` yazar. Her hafta aynı saatte olan (`sabit`) görüşmeyi kuracak ekran daha yok; satırlar elle girilir. Hatırlatma ve "yer açıldı" bildirimi de yok, istek `randevu_bekleyen` tablosunda durur.
+- Randevu tablolarına doğrudan ulaşılmaz: `randevularim()` kişiye görebileceği kadarını verir, `randevu_yap()` yazar. Her hafta ya da iki haftada bir aynı saatte olan görüşmeyi koç `sabit_gorusme_yaz()` ile kurar; randevular iki hafta öncesinden yazılır, günlük iş sürdürür. Dolu saatin üstüne yazılmaz, o hafta atlanır. Hatırlatma ve "yer açıldı" bildirimi yok, istek `randevu_bekleyen` tablosunda durur.
 - Yoklama ve ekran kilidi açılırken sorulan parmak izi ya da telefon şifresini cihaz denetler, sunucu bakışı kaydeder. Ekran kilidi olmayan cihazda yoklama okunamaz.
 - Paneldeki "Eski programda olup burada görünmeyen konu" sorusu gerçek veride çıkmaz: `konu_esleme` boştur, ünite düzeyinde bağ yoktur. Açık oturumlar tek tek listelenmez, hepsi birden kapatılır. Yöneticinin yedek kodu yoktur; tek yönetici telefonunu kaybederse Supabase panelinden doğrulaması silinir.
 - Sınavın soru sayısı değişirse eski denemenin doğrusu ve neti korunur, boş sayısı yeni sayıya göre yazılır.
