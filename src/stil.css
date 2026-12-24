@@ -511,8 +511,8 @@ details.yanitlari { display: block; padding: 0 16px; }
 .cocuklar button { min-height: 48px; border: 2px solid var(--kenar); border-radius: 14px; background: #fff; font-weight: 700; }
 .cocuklar button[aria-pressed='true'] { border-color: var(--ana); background: var(--ana); color: #fff; }
 .veli nav button[aria-disabled] { opacity: 0.6; }
-.plan-gunu { padding-top: 10px; border-top: 1px solid #d3dee2; }
-.plan-gunu strong { font-weight: 800; }
+.plan-dersi { padding-top: 10px; border-top: 1px solid #d3dee2; }
+.plan-dersi strong { font-weight: 800; }
 
 /* Kitaplar */
 .kitaplarim h1 { font-size: 26px; }

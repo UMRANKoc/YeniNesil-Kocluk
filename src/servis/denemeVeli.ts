@@ -1,9 +1,10 @@
 import { gunEkle, haftaninGunu } from '../ortak/tarih';
 import { gundekiler, yeniTaslak } from '../program/mantik';
+import { dersDers } from '../veli/mantik';
 import { acilisAni, veliyeAcik, veliyeGiden } from '../sinav/mantik';
 import { PROGRAMLAR, programTemeli } from './denemeProgram';
 import { DERSLER, SINAV_AYARI, yeniSinav } from './denemeSinav';
-import type { GorevSonu, PlanGunu, ProgramBilgisi, ProgramGorevi, ProgramTaslagi, Sinav, SinavBilgisi, SinavSonucu, VeliBilgisi } from './tipler';
+import type { GorevSonu, PlanDersi, ProgramTaslagi, Sinav, SinavBilgisi, SinavSonucu, VeliBilgisi } from './tipler';
 
 // Bütün adlar, yayınlar ve sayılar uydurmadır. Tarihler bugüne göre kayar.
 
@@ -17,10 +18,10 @@ interface Kisi {
   sonrakiSonlar: Partial<Record<GorevSonu, number>>;
   aciklama: { gun: number; metin?: string };
   neden: string;
-  plan: PlanGunu[];
+  plan: PlanDersi[];
 }
 
-const gun = (g: number, bilgi: string, ...isler: string[]): PlanGunu => ({ gun: g, bilgi, isler });
+const ders = (ad: string, ...isler: string[]): PlanDersi => ({ ders: ad, isler });
 
 const KISILER: Record<string, Kisi> = {
   'elif.n27': {
@@ -31,13 +32,11 @@ const KISILER: Record<string, Kisi> = {
     aciklama: { gun: -7 },
     neden: 'Kareköklü İfadeler sürüyor.',
     plan: [
-      gun(0, '', 'Matematik: Üslü İfadeler, 12 soru', 'Fen: DNA ve Genetik Kod, 12 soru'),
-      gun(1, '', 'İnkılap Tarihi: Ders notunu gözden geçir'),
-      gun(2, '', 'Türkçe: Fiilimsiler, 12 soru', 'Matematik: Kareköklü İfadeler, 12 soru'),
-      gun(3, '', 'Matematik: Kareköklü İfadeler, 12 soru', 'Fen: Ders notunu gözden geçir'),
-      gun(4, '', 'Türkçe: 10 paragraf sorusu'),
-      gun(5, '', 'İngilizce: Ders notunu gözden geçir'),
-      gun(6, ''),
+      ders('Matematik', 'Üslü İfadeler, 12 soru', 'Kareköklü İfadeler, 12 soru', 'Kareköklü İfadeler, 12 soru'),
+      ders('Fen', 'DNA ve Genetik Kod, 12 soru', 'Ders notunu gözden geçir'),
+      ders('İnkılap Tarihi', 'Ders notunu gözden geçir'),
+      ders('Türkçe', 'Fiilimsiler, 12 soru', '10 paragraf sorusu'),
+      ders('İngilizce', 'Ders notunu gözden geçir'),
     ],
   },
   'kerem.a27': {
@@ -48,33 +47,19 @@ const KISILER: Record<string, Kisi> = {
     aciklama: { gun: 0, metin: 'Perşembe görüşmesinde son üç denemeye birlikte bakacağız. Yükü artırmıyoruz.' },
     neden: 'Kareköklü İfadeler sürüyor. Kareköklü İfadeler 1. video bu haftanın planında. Sırada: Veri Analizi.',
     plan: [
-      gun(0, '', 'Matematik: Üslü İfadeler, 12 soru', 'Fen: DNA ve Genetik Kod, 12 soru'),
-      gun(1, '', 'İngilizce: Friendship, 12 soru'),
-      gun(2, '', 'İnkılap Tarihi: Millî Uyanış, konuyu öğren'),
-      gun(3, 'Görüşme 19.30', 'Matematik: Kareköklü İfadeler, 1. video', 'Matematik: Kareköklü İfadeler, 12 soru', 'Türkçe: 10 paragraf sorusu'),
-      gun(4, '', 'Türkçe: Cümlenin Ögeleri, 12 soru'),
-      gun(5, '', 'İnkılap Tarihi: Millî Uyanış, 12 soru'),
-      gun(6, ''),
+      ders('Matematik', 'Üslü İfadeler, 12 soru', 'Kareköklü İfadeler, 1. video', 'Kareköklü İfadeler, 12 soru'),
+      ders('Fen', 'DNA ve Genetik Kod, 12 soru'),
+      ders('İngilizce', 'Friendship, 12 soru'),
+      ders('İnkılap Tarihi', 'Millî Uyanış, konuyu öğren', 'Millî Uyanış, 12 soru'),
+      ders('Türkçe', '10 paragraf sorusu', 'Cümlenin Ögeleri, 12 soru'),
     ],
   },
 };
 
 export const sinavBilgisi = (sinavlar: SinavSonucu[]): SinavBilgisi => ({ dersler: DERSLER.map(({ ad, soru, bolum }) => ({ ad, soru, bolum })), goturme: SINAV_AYARI.goturme, esik: SINAV_AYARI.esik, sinavlar });
 
-/** Yarım kalan görev de yalnız soru sayısıyla yazar, "kalan" denmez. */
-function isYazisi(x: ProgramGorevi) {
-  if (x.konu === 'Paragraf') return `${x.ders}: ${x.soru} paragraf sorusu`;
-  return `${x.ders}: ${{ test: `${x.konu}, ${x.soru} soru`, video: `${x.konu}, ${x.no}. video`, ogren: `${x.konu}, konuyu öğren`, not: 'Ders notunu gözden geçir' }[x.is]}`;
-}
-
 /** Koçun gönderdiği programın veliye giden hâli. */
-export function planKur(b: ProgramBilgisi, t: ProgramTaslagi): PlanGunu[] {
-  return [0, 1, 2, 3, 4, 5, 6].map((g) => ({
-    gun: g,
-    bilgi: b.tatiller.includes(g) ? 'Resmî tatil' : '',
-    isler: gundekiler(t, g).map(isYazisi),
-  }));
-}
+export const planKur = (t: ProgramTaslagi) => dersDers([0, 1, 2, 3, 4, 5, 6].flatMap((g) => gundekiler(t, g)));
 
 export function veliKur({ id, kisiler, onizleme, bugun, hal, sinavlar: hepsi, an, ilkHaftada, kamplar, gorusmeler, program }: {
   id: string;
@@ -103,13 +88,13 @@ export function veliKur({ id, kisiler, onizleme, bugun, hal, sinavlar: hepsi, an
   const b = programTemeli(id, tarih);
   const gonderilen = program(hafta);
   let plan = k.plan;
-  if (gonderilen) plan = planKur(b, gonderilen);
+  if (gonderilen) plan = planKur(gonderilen);
   else if (sonraki) {
     const t = yeniTaslak(b);
-    plan = planKur(b, { ...t, gorevler: b.bekleyen ? [...t.gorevler, b.bekleyen.gorev] : t.gorevler });
+    plan = planKur({ ...t, gorevler: b.bekleyen ? [...t.gorevler, b.bekleyen.gorev] : t.gorevler });
   }
-  if (hal === 'gec')
-    plan = plan.map((g) => (g.gun === 0 ? { ...g, bilgi: '', isler: ['Program henüz gönderilmemişti'] } : g.gun === 3 ? { ...g, isler: [...g.isler, 'Türkçe: Fiilimsiler, 5 soru'] } : g));
+  // Geç giden programda pazartesinin 5 sorusu perşembeye geçti.
+  if (hal === 'gec') plan = plan.map((d) => (d.ders === 'Türkçe' ? { ...d, isler: [...d.isler, 'Fiilimsiler, 5 soru'] } : d));
 
   // Gelecek haftanın hâllerinde perşembe girilen deneme çoktan açılmıştır.
   const kendi = id === 'elif.n27' && sonraki && !hepsi.some((x) => x.yayin === 'Örnek Dershane' && x.tarih === gunEkle(buHafta, 3)) ? [...hepsi, yeniSinav(gunEkle(buHafta, 3), gunEkle(buHafta, 3) + 'T17:15:00.000Z')] : hepsi;
@@ -141,7 +126,7 @@ export function veliKur({ id, kisiler, onizleme, bugun, hal, sinavlar: hepsi, an
         ? { hafta: buHafta, sonlar: k.sonrakiSonlar, oncekiPlan: Object.values(k.sonlar).reduce((x, y) => x + y, 0), acilmadi: hal === 'erken' && onizleme }
         : { hafta: gunEkle(buHafta, -7), sonlar: k.sonlar, oncekiPlan: k.oncekiPlan },
     suren: ilkHaftada && !gonderilen ? { hafta } : { hafta, neden: gonderilen?.gerekce || k.neden, plan, gecGun: hal === 'gec' ? 1 : undefined },
-    gelecek: sonraki ? undefined : { hafta: gelecek, plan: gelecekTaslak && planKur(programTemeli(id, gelecek), gelecekTaslak) },
+    gelecek: sonraki ? undefined : { hafta: gelecek, plan: gelecekTaslak && planKur(gelecekTaslak) },
     kamplar: ilk ? [] : kamplar,
     aciklama: ilk ? undefined : { tarih: gunEkle(buHafta, aciklama.gun), metin: aciklama.metin },
     aciklamaEnGec: gunEkle(buHafta, ilk ? 28 : aciklama.gun + 28),

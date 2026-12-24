@@ -13,7 +13,7 @@ from (select s, split_part(s, ' ', 2) as h from unnest(array[
   'paket ---+', 'paket_fiyati ---+', 'kayit_paketi ---+',
   'baslangic_yaniti +-++', 'koc_aciklamasi ++++', 'ogrenci_gunu +-++', 'hafta_yaniti +-++', 'dershane_dersi +-++', 'konu_takvimi +-++', 'ogrenci_kitap +-++', 'ogrenci_kamp +-++',
   'video_ilerleme +-++', 'haftalik_program +-++', 'program_taslagi --++', 'gorev +-++', 'gorev_isareti +-++',
-  'deneme ++++', 'deneme_ders ++++', 'deneme_eksigi ++++', 'deneme_yanlis_nedeni +-++', 'deneme_neti ++++',
+  'deneme ++++', 'deneme_ders ++++', 'deneme_eksigi ++++', 'deneme_secimi +-++', 'islenen_konu +-++', 'deneme_yanlis_nedeni +-++', 'deneme_neti ++++',
   'yazisma +++-', 'mesaj +++-', 'mesaj_okundu +-+-', 'konusma_istegi +-+-',
   'uygun_saat +++-', 'randevu +++-', 'gorusme_notu --+-',
   'deneme_duzeltmesi ++++', 'deneme_kazanimi +-++', 'kazanim +-++', 'deneme_itirazi +-++', 'karne_dosyasi +-++', 'karne +-++', 'karne_kaydi --++',

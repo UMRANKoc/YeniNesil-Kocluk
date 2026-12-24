@@ -702,12 +702,9 @@ export type KocKarneIsi =
 /** Haftası biten bir görev ne oldu. yarimDevir: yarım, kalanı devredildi. karar: koç henüz karar vermedi. */
 export type GorevSonu = 'yapildi' | 'sonucsuz' | 'yarim' | 'yarimDevir' | 'devir' | 'cikarildi' | 'karar' | 'mazeret';
 
-/** Yalnız gün, ders ve görev. İşaret, neden ve hangi görevin yarım kaldığı gönderilmez. */
-export interface PlanGunu {
-  /** Pazartesi 0. */
-  gun: number;
-  /** "Resmî tatil". Öğrencinin günleri ve dershanesi veliye yazılmaz. */
-  bilgi?: string;
+/** Haftanın planı ders ders. Gün yazılmaz: boş gün öğrencinin "Çalışamam"ını ele verir. İşaret, neden ve yarım iş gönderilmez. */
+export interface PlanDersi {
+  ders: string;
   isler: string[];
 }
 
@@ -728,9 +725,9 @@ export interface VeliBilgisi {
   /** Son açılan özet. Yoksa ilk hafta sürüyor. hafta: pazartesisi. */
   biten?: { hafta: string; /** Bir önceki haftada planlanan görev sayısı. */ oncekiPlan?: number; sonlar: Partial<Record<GorevSonu, number>>; /** Yalnız önizlemede: velisi daha görmedi. */ acilmadi?: boolean };
   /** plan yoksa ilk program hazırlanıyor. */
-  suren: { hafta: string; neden?: string; plan?: PlanGunu[]; gecGun?: number };
+  suren: { hafta: string; neden?: string; plan?: PlanDersi[]; gecGun?: number };
   /** Gelecek haftanın programı gönderildiyse planı. */
-  gelecek?: { hafta: string; plan?: PlanGunu[] };
+  gelecek?: { hafta: string; plan?: PlanDersi[] };
   /** Koçun son açıklaması. metin yalnız bu özete yazdıysa gelir. */
   /** Süren kampların bitiş tarihi. Kaydıysa ilk tarihi ve nedeni. Video dökümü gönderilmez. */
   kamplar: { ad: string; bitis: string; ilk?: string; neden?: string }[];

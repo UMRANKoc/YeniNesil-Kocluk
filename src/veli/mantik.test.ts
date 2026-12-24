@@ -4,7 +4,7 @@ import { ornekSinavlar, yeniSinav } from '../servis/denemeSinav';
 import { planKur, veliKur } from '../servis/denemeVeli';
 import { programTemeli } from '../servis/denemeProgram';
 import { oneriKur, yeniTaslak } from '../program/mantik';
-import { anYazisi, bekleyenOzet, egilimYazisi, haftaSonucu, kocYazisi } from './mantik';
+import { anYazisi, bekleyenOzet, dersDers, egilimYazisi, haftaSonucu, kocYazisi } from './mantik';
 
 const AN = Date.parse('2026-12-24T18:00:00Z');
 const yeni = yeniSinav('2026-12-24', '2026-12-24T17:15:00.000Z');
@@ -72,10 +72,16 @@ describe('denemeler', () => {
 it('plan yarım kalan görevi ele vermez', () => {
   const b = programTemeli('elif.n27', '2026-12-24');
   const t = yeniTaslak(b);
-  const plan = planKur(b, { ...t, gorevler: [...oneriKur(b, t), b.bekleyen!.gorev] });
-  expect(plan[0].isler).toContain('Türkçe: Fiilimsiler, 5 soru');
-  expect(plan[4].bilgi).toBe('Resmî tatil');
+  const plan = planKur({ ...t, gorevler: [...oneriKur(b, t), b.bekleyen!.gorev] });
+  expect(plan.find((d) => d.ders === 'Türkçe')!.isler).toContain('Fiilimsiler, 5 soru');
+  expect(Object.keys(plan[0])).toEqual(['ders', 'isler']);
   expect(JSON.stringify(plan)).not.toMatch(/kalan|eksik/i);
+});
+
+it('plan ders ders yazar', () => {
+  expect(dersDers([{ ders: 'Türkçe', konu: 'Paragraf', is: 'test', soru: 10 }, { ders: 'Fen', konu: null, is: 'not' }, { ders: 'Türkçe', konu: 'Fiilimsiler', is: 'video' }, { ders: 'Türkçe', is: 'deneme' }])).toEqual([
+    { ders: 'Türkçe', isler: ['10 paragraf sorusu', 'Fiilimsiler, video', 'Deneme sınavı'] }, { ders: 'Fen', isler: ['Ders notunu gözden geçir'] },
+  ]);
 });
 
 it('açılış anı', () => {

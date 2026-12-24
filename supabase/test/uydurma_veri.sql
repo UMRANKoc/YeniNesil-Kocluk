@@ -97,6 +97,7 @@ begin
     insert into public.hafta_yaniti (ogrenci_id, hafta_basi, yanit) values (o.id, v_hafta - 14, 'boyle');
     insert into public.dershane_dersi (ogrenci_id, gun, ders_id) values (o.id, 2, v_ders);
     insert into public.konu_takvimi values (o.id, v_hafta, v_konu);
+    insert into public.islenen_konu (ogrenci_id, konu_id) values (o.id, v_konu);
     insert into public.ogrenci_kitap (ogrenci_id, yazilan_ad) values (o.id, 'Elimdeki kitap');
     insert into public.ogrenci_kamp (ogrenci_id, kamp_id, gunluk_dk) values (o.id, v_kamp, 60);
     insert into public.video_ilerleme (ogrenci_id, video_id, izlenen_yuzde) select o.id, v.id, 40 from public.kamp_video v where v.kamp_id = v_kamp;
@@ -125,7 +126,8 @@ begin
         now() + (case i when 1 then '-1 day' else '20 hours' end)::interval
       from public.sinav_sablonu s where s.sinav = o.sinav and s.yayinda returning id into v_deneme;
       insert into public.deneme_ders values (v_deneme, o.id, v_ders, 14, 3, 3);
-      insert into public.deneme_eksigi values (v_deneme, o.id, v_konu);
+      insert into public.deneme_eksigi (deneme_id, ogrenci_id, konu_id, programa) values (v_deneme, o.id, v_konu, true);
+      insert into public.deneme_secimi (deneme_id, ogrenci_id, secildi_at) values (v_deneme, o.id, now());
       insert into public.deneme_yanlis_nedeni values (v_deneme, o.id, v_konu, 'kaygi');
     end loop;
 

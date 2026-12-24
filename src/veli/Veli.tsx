@@ -7,8 +7,7 @@ import { Bag, Dugme, useBildirim, useIslem } from '../ortak/parcalar';
 import { Pencere } from '../ortak/Pencere';
 import { bugunTarihi, haftaYazisi, kisaTarih, saatYaz } from '../ortak/tarih';
 import { git, yerineGit } from '../ortak/yol';
-import type { GorevSonu, PlanGunu, VeliBilgisi } from '../servis';
-import { GUNLER } from '../program/mantik';
+import type { GorevSonu, PlanDersi, VeliBilgisi } from '../servis';
 import { Denemeler } from './Denemeler';
 import { anYazisi, bekleyenOzet, egilimYazisi, haftaSonucu, kocYazisi, ozetAcilisi } from './mantik';
 import { useVeli } from './useVeli';
@@ -16,7 +15,7 @@ import { SORULAR } from '../yoklama/mantik';
 import { VeliMenusu } from './VeliMenusu';
 import { KisitKarti } from './VeliHesap';
 
-type Acik = { tur: 'plan'; hafta: string; plan: PlanGunu[] } | { tur: 'paylas' } | { tur: 'sorular' };
+type Acik = { tur: 'plan'; hafta: string; plan: PlanDersi[] } | { tur: 'paylas' } | { tur: 'sorular' };
 
 /** Velinin ekranı. Öğrenci hesabıyla açılınca aynısının önizlemesidir. */
 export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean }) {
@@ -152,11 +151,11 @@ export function Veli({ oturum, denemeler }: { oturum: Oturum; denemeler: boolean
       )}
       {acik?.tur === 'plan' && (
         <Pencere baslik={`${haftaYazisi(acik.hafta)} planı`} kapat={kapat}>
-          <p>Planlanan görevler. Günlük işaretler burada görünmez. Dershane devamsızlığını buradan izlemiyoruz, kurumdan öğrenebilirsiniz.</p>
+          <p>{acik.plan.length ? 'Planlanan görevler, ders ders. Günleri ve günlük işaretleri' : 'Bu hafta görev planlanmadı. Günleri ve günlük işaretleri'} burada göstermiyoruz. Dershane devamsızlığını buradan izlemiyoruz, kurumdan öğrenebilirsiniz.</p>
           {acik.plan.map((g) => (
-            <div className="plan-gunu" key={g.gun}>
-              <strong>{GUNLER[g.gun]}</strong> <span className="soluk">{g.bilgi}</span>
-              {(g.isler.length ? g.isler : ['Görev yok']).map((i) => <div key={i}>{i}</div>)}
+            <div className="plan-dersi" key={g.ders}>
+              <strong>{g.ders}</strong>
+              {g.isler.map((x, i) => <div key={i}>{x}</div>)}
             </div>
           ))}
           <Dugme bos onClick={kapat}>Kapat</Dugme>
@@ -182,12 +181,12 @@ function sayimYazisi(v: VeliBilgisi, dersler: VeliBilgisi['sinav']['sinavlar'][n
   return `${s.dogru} doğru, ${s.yanlis} yanlış, ${s.bos} boş.`;
 }
 
-function Ozet({ v, denemeAc, planAc }: { v: VeliBilgisi; denemeAc: () => void; planAc: (hafta: string, plan: PlanGunu[]) => void }) {
+function Ozet({ v, denemeAc, planAc }: { v: VeliBilgisi; denemeAc: () => void; planAc: (hafta: string, plan: PlanDersi[]) => void }) {
   const s = haftaSonucu(v);
   const koc = kocYazisi(v);
   const bekleyen = bekleyenOzet(v);
   const { suren, gelecek, kamplar } = v;
-  const planDugmesi = (ad: string, hafta: string, plan: PlanGunu[]) => <Dugme bos onClick={() => planAc(hafta, plan)}>{ad}</Dugme>;
+  const planDugmesi = (ad: string, hafta: string, plan: PlanDersi[]) => <Dugme bos onClick={() => planAc(hafta, plan)}>{ad}</Dugme>;
   return (
     <>
       {bekleyen && <Kart sakin><strong>{bekleyen} özeti bugün {saatte(v.ozetSaati)} açılır. Aşağıda önceki haftanın özeti var.</strong></Kart>}

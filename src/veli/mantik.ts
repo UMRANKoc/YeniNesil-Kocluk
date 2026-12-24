@@ -1,4 +1,4 @@
-import type { GorevSonu, SinavBilgisi, VeliBilgisi } from '../servis';
+import type { GorevSonu, PlanDersi, ProgramGorevi, SinavBilgisi, VeliBilgisi } from '../servis';
 import { bulunma, iyelik, saatte, sayiIyelik, yonelme } from '../ortak/metin';
 import { egilim } from '../ortak/net';
 import { bugunTarihi, gunEkle, haftaninGunu, haftaYazisi, kisaTarih, saatYaz } from '../ortak/tarih';
@@ -42,6 +42,17 @@ export const bekleyenOzet = (v: VeliBilgisi) => {
   const biten = gunEkle(v.suren.hafta, -7);
   return v.biten && v.biten.hafta < biten && haftaninGunu(v.tarih) === 0 ? haftaYazisi(biten) : '';
 };
+
+/** Veliye giden plan. Yarım kalan görev de yalnız soru sayısıyla yazar, "kalan" denmez. */
+export function dersDers(l: { ders: string; konu?: string | null; is: ProgramGorevi['is'] | 'deneme'; soru?: number | null; no?: number }[]): PlanDersi[] {
+  const yazi = ({ konu, is, soru, no }: (typeof l)[number]) => {
+    if (konu === 'Paragraf') return `${soru} paragraf sorusu`;
+    if (is === 'not') return 'Ders notunu gözden geçir';
+    const ne = { test: soru ? `${soru} soru` : 'test', video: no ? `${no}. video` : 'video', ogren: 'konuyu öğren', deneme: 'deneme sınavı' }[is];
+    return konu ? `${konu}, ${ne}` : ne[0].toLocaleUpperCase('tr') + ne.slice(1);
+  };
+  return [...new Set(l.map((x) => x.ders))].map((ders) => ({ ders, isler: l.filter((x) => x.ders === ders).map(yazi) }));
+}
 
 /** Koç yazmadıysa bu açıkça yazar, site koçun ağzından konuşmaz. */
 export function kocYazisi({ koc, aciklama, aciklamaEnGec, tarih, suren }: VeliBilgisi): { baslik: string; metin: string; alt?: string } {

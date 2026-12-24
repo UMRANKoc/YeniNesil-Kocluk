@@ -54,6 +54,7 @@ Ziyaretçi yalnız yöneticinin açtığı paketleri görür. Koç ve yönetici 
 | `migrations/…1200_ogrenci_kodu` | Öğrencinin kurum kodu: koç, öğrencinin adına giremez |
 | `migrations/…1300_giris_kapisi` | Giriş işlevinin okuduğu bilgiler |
 | `migrations/…1400_program_yazma` | Koçun taslağı, programı toplu yazma, gün değişince görevlerin taşınması, kitaptaki sıradaki test |
+| `migrations/…1500_deneme_yazma` | Öğrencinin elle girdiği deneme, konu seçimi, işlenen konular, özette kalanı devredilen yarım iş |
 | `functions/giris` | Giriş, bağlantı, yedek kod ve şifre yenileme. Gizli anahtar yalnız burada kullanılır |
 | `functions/_shared/sifre.ts` | Şifre kuralı, site de bunu kullanır |
 | `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
@@ -120,6 +121,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 16. Giriş istekleri işlevden geçtiği için Supabase hepsini aynı adresten sanar. Ayarlardan "IP address forwarding" açılır ve işleve `sb_secret` ile başlayan anahtar verilir. Açılmazsa 5 dakikada 150 girişten sonrası reddedilir.
 17. Site `VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANAHTARI` (herkese açık anahtar) ile derlenir. Adres verilmezse uydurma verilerle çalışır. Gizli anahtar siteye hiç yazılmaz.
 18. API'ye açılan şemalar: `public` ve `sunucu`.
+19. Her sınav yılı için yayında bir şablon girilir (`sinav_sablonu`, dersleri ve `bolum` sütunu). Şablon yoksa öğrencinin denemeleri ve velinin özeti açılmaz.
 
 ## Bilerek bırakılanlar
 
@@ -128,8 +130,9 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 - **Koça güvenilen yer:** Koç artık veli yerine onay veremez, yazışamaz; kurum kodunu bilmediği için öğrencinin adına da giremez. Açık kalanlar: öğrenci kodu kendisi koça söylerse korumaz (ekran söylememesini yazar); velinin bağlantısını açan kişi özeti ve denemeleri görür, onayı geri alabilir. Yönetici koçla aynı kişiyse kurum araması ve kurum kodu korumaz. Var olan bir veliyi kardeşe bağlamayı koç hâlâ kendisi yapar.
 - Kısıtlı velinin randevusu ve duyuruları da kapalıdır. Tasarımda yazmıyordu; veli adına iş yapıldığı için kapatıldı.
 - Özetteki sayılar açılınca donmaz; koç geçmiş haftayı düzeltirse değişir.
-- Karnenin kendisini okuyan program, 3 konu önerisi ve gecikme uyarıları burada yok; burada yalnız kayıtları ve kuralları var. Günlük görev sınırı hesaplanır (`haftanin_gunleri`), ama aşan görev reddedilmez.
-- Gönderilmiş programda gün değişince görevler kendiliğinden taşınmaz ve "Bu haftaya sığmayan" listesi yoktur. Koça düşecek iki uyarı (2 hafta dershanesiz, çok "Çalışamam") ile "kaldığı konu" kaydı da yoktur.
+- Karnenin kendisini okuyan program, 3 konu önerisi ve gecikme uyarıları burada yok; burada yalnız kayıtları ve kuralları var. `program_yaz` günlük sınırı aşan programı reddeder; koçun tek tek eklediği görevde sınır aranmaz.
+- YKS öğrencisinin Denemelerim ekranı yalnız TYT şablonunu gösterir; AYT için ekranda sınav seçimi gerekir.
+- Koça düşecek iki uyarı (2 hafta dershanesiz, çok "Çalışamam") ile "kaldığı konu" kaydı da yoktur.
 - Karne dosyası silinince (öğrencide en geç 24 saat, koçta 7 gün) kaydedilmemiş okumalar da silinir.
 - Öğrenci açılmamış denemesini silerse veli hiç görmez, koç görür.
 - "Vazgeç"in 10 saniyesi göndermeden öncedir, ekranda beklenir; veritabanına gelen mesaj gönderilmiştir.

@@ -355,6 +355,8 @@ select test.ol('elif');
 select test.ret('dörtten fazla konu', $$select public.deneme_konu_sec(test.n('elle'), array(select id from public.konu where onay_at is not null limit 4))$$);
 select test.ret('denemede olmayan dersin konusu', $$select public.deneme_konu_sec(test.n('d_kendi'), array[test.n('Fiilimsiler')])$$);
 select test.ret('onaysız konu', $$select public.deneme_konu_sec(test.n('elle'), array[test.n('Onaysız konu')])$$);
+insert into public.deneme_eksigi (deneme_id, ogrenci_id, konu_id) select test.n('elle'), test.k('elif'), x
+  from unnest(array[test.n('Üslü İfadeler'), test.n('Veri Analizi')]) x on conflict do nothing;
 select test.olur('konularını seçer', $$select public.deneme_konu_sec(test.n('elle'), array[test.n('Üslü İfadeler'), test.n('Veri Analizi'), test.n('Fiilimsiler')])$$);
 select test.olur('değiştirir', $$select public.deneme_konu_sec(test.n('elle'), array[test.n('Fiilimsiler')])$$);
 select test.deger('öbür işaretler durur', $$select count(*) || ' ' || count(*) filter (where programa) from public.deneme_eksigi where deneme_id = test.n('elle')$$, '3 1');

@@ -76,7 +76,8 @@ async function oku(id: string, hafta = programHaftasi(bugunTarihi())): Promise<O
     konulariOku(o),
     al<GorevSatiri[]>(vt.from('gorev').select(GOREV + ', haftalik_program!inner(gonderildi_at)').eq('ogrenci_id', id).gte('gun', gunEkle(tarih, -GERI_GUN)).is('silindi_at', null).not('haftalik_program.gonderildi_at', 'is', null).order('gun', { ascending: false })),
     al<{ konu: KonuSatiri }[]>(vt.from('konu_takvimi').select('konu(ad, ders(ad))').eq('ogrenci_id', id).eq('hafta_basi', hafta)),
-    al<{ deneme_eksigi: { konu: KonuSatiri }[] }[]>(vt.from('deneme').select('deneme_eksigi(konu(ad, ders(ad)))').eq('ogrenci_id', id).is('silindi_at', null).order('tarih', { ascending: false }).limit(1)),
+    // Öğrenci konularını seçtiyse yalnız seçtikleri, daha seçmediyse yanlış çıkanların hepsi.
+    al<{ deneme_eksigi: { programa: boolean; konu: KonuSatiri }[] }[]>(vt.from('deneme').select('deneme_eksigi(programa, konu(ad, ders(ad)))').eq('ogrenci_id', id).is('silindi_at', null).is('itiraz_at', null).order('tarih', { ascending: false }).limit(1)),
     al<{ taslak: ProgramTaslagi }[]>(vt.from('program_taslagi').select('taslak').eq('ogrenci_id', id).eq('hafta_basi', hafta)),
   ]);
   const suren = h.program ? await gorevleriOku(h.program.id) : [];
@@ -84,6 +85,8 @@ async function oku(id: string, hafta = programHaftasi(bugunTarihi())): Promise<O
   const yapildi = (g: GorevSatiri) => tek(g.gorev_isareti)?.durum === 'yapildi';
   const [son2, son7] = [14, 7].map((n) => biten.filter((g) => g.gun >= gunEkle(tarih, -n)));
   const takvimKonulari = takvim.flatMap((x) => konuAdi(x.konu));
+  const secilen = deneme?.deneme_eksigi.filter((x) => x.programa) ?? [];
+  const eksikler = secilen.length ? secilen : (deneme?.deneme_eksigi ?? []);
   const calisilan = tekrarsiz(biten.flatMap((g) => (g.ders && g.konu ? [{ ders: g.ders.ad, konu: g.konu.ad }] : [])));
   const { gunler, tatiller } = h.hafta;
   const suGun = tarih >= hafta && tarih <= gunEkle(hafta, 6) ? haftaninGunu(tarih) : 0;
@@ -101,7 +104,7 @@ async function oku(id: string, hafta = programHaftasi(bugunTarihi())): Promise<O
     son7GunEksiksiz: son7.length > 0 && son7.every(yapildi),
     satirlar: ogrencininSozu(h.hafta, onceki.hafta, tarih, Object.keys(dersler).length > 0, ilkKez),
     haftaninKonusu: (takvimKonulari[0] ?? calisilan[0])?.konu ?? '',
-    adaylar: oneriAdaylari({ gunler, dersler, konular, takvim: takvimKonulari, eksikler: deneme?.deneme_eksigi.flatMap((x) => konuAdi(x.konu)) ?? [], calisilan }),
+    adaylar: oneriAdaylari({ gunler, dersler, konular, takvim: takvimKonulari, eksikler: eksikler.flatMap((x) => konuAdi(x.konu)), calisilan }),
     konular,
     bekleyen: bekleyenIs(gecmis, tarih, gecmis.filter((x) => suren.some((y) => y.id === x.id))),
     baslayan: h.hafta.baslayan,
