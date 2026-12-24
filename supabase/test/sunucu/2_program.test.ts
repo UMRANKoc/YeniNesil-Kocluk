@@ -17,8 +17,9 @@ beforeAll(async () => {
   const [ders] = await tablo('ders?ad=eq.Matematik&sinav=eq.LGS');
   const [konu] = await tablo(`konu?ders_id=eq.${ders.id}&onay_at=not.is.null`);
   const [kitap] = await tablo('kitap', 'POST', { ders_id: ders.id, ad: 'Örnek Matematik Kitabı', yayinevi: 'Örnek', basim_yili: 2026, sinif: '8', program: '2018' });
-  await tablo('kitap_test', 'POST', [1, 2, 3, 4, 5, 6].map((sira) => ({ kitap_id: kitap.id, konu_id: konu.id, sira, ad: `Test ${sira}`, soru_sayisi: 12 })));
-  await tablo('ogrenci_kitap', 'POST', { ogrenci_id: elif, kitap_id: kitap.id });
+  const testler = await tablo('kitap_test', 'POST', [1, 2, 3, 4, 5, 6].map((sira) => ({ kitap_id: kitap.id, konu_id: konu.id, sira, ad: `Test ${sira}`, soru_sayisi: 12 })));
+  await tablo('ogrenci_kitap', 'POST', { ogrenci_id: elif, kitap_id: kitap.id, tur: 'ana' });
+  await tablo('test_plani', 'POST', testler.map((t: { id: string }) => ({ ogrenci_id: elif, kitap_test_id: t.id, plan: true })));
   await tablo(`haftalik_program?ogrenci_id=eq.${elif}&hafta_basi=gte.${hafta}`, 'DELETE');
   await tablo(`program_taslagi?ogrenci_id=in.(${elif},${kerem})`, 'DELETE');
   // Kerem ilk kez giriyor.

@@ -1,6 +1,6 @@
 import { kullaniciAdiDuzelt } from '../ortak/metin';
 import { gunFarki } from '../ortak/tarih';
-import type { BelirsizTest, KitapAyari, KitapIsi, KitapKonusu, KitaplarBilgisi, KitapTesti, KocKitapIsi, KocKitapOgrencisi, KocKitapVerisi, OgrenciKitabi, RafKitabi, TestDurumu, YazilanTest } from '../servis';
+import type { BelirsizTest, KitapAyari, KitapIsi, KitapKonusu, KitaplarBilgisi, KitapTesti, KocKitapIsi, KocKitapOgrencisi, KocKitapVerisi, OgrenciKitabi, RafKitabi, RafKonusu, TestDurumu, YazilanTest } from '../servis';
 
 // Kitap kontrolünün kuralları: sıradaki test, atlanan, hız, plan azaltma, koça düşen işler.
 // Ekran da deneme sunucusu da aynı kuralı kullanır.
@@ -9,11 +9,12 @@ import type { BelirsizTest, KitapAyari, KitapIsi, KitapKonusu, KitaplarBilgisi, 
 export const sade = kullaniciAdiDuzelt;
 export const ayniAd = (a: string, b: string) => sade(a) === sade(b);
 
-const DOKUNULDU: TestDurumu[] = ['once', 'cozuldu', 'bekliyor', 'yarim'];
-const ACIK: TestDurumu[] = ['bos', 'yarim', 'atlandi'];
+export const DOKUNULDU: TestDurumu[] = ['once', 'cozuldu', 'bekliyor', 'yarim'];
+export const ACIK: TestDurumu[] = ['bos', 'yarim', 'atlandi'];
 const sonIslenen = (k: KitapKonusu) => Math.max(0, ...k.testler.filter((t) => DOKUNULDU.includes(t.durum)).map((t) => t.no));
 
-export const bosSayisi = (k: { soru: number }, t: KitapTesti) => k.soru - t.dogru! - t.yanlis!;
+export const testSorusu = (k: { soru: number }, t: { soru?: number }) => t.soru ?? k.soru;
+export const bosSayisi = (k: { soru: number }, t: KitapTesti) => testSorusu(k, t) - t.dogru! - t.yanlis!;
 export const acikVar = (k: KitapKonusu) => k.testler.some((t) => t.plan && ACIK.includes(t.durum));
 
 /** Koçun sıraya aldığı, yarım kalan ya da işlenen en büyük numaradan sonraki ilk test. */
@@ -31,7 +32,7 @@ export function siradaki(k: KitapKonusu, yarimDahil = true): KitapTesti | undefi
 }
 
 /** Bir test işlem görünce ondan önceki boş testler atlanmış, sonrakiler boş olur. */
-function atlat(k: KitapKonusu): KitapKonusu {
+export function atlat(k: KitapKonusu): KitapKonusu {
   const son = sonIslenen(k);
   return {
     ...k,
@@ -43,15 +44,29 @@ function atlat(k: KitapKonusu): KitapKonusu {
 }
 
 /** Testin yalnız koça ait bilgisi kalır. */
-const bosalt = ({ no, plan, sirada, eskiPlan }: KitapTesti): KitapTesti => ({ no, plan, sirada, eskiPlan, durum: 'bos' });
+const bosalt = ({ no, plan, sirada, eskiPlan, soru }: KitapTesti): KitapTesti => ({ no, plan, sirada, eskiPlan, soru, durum: 'bos' });
 
 const konuyuDegistir = (l: OgrenciKitabi[], kitap: string, konu: string, f: (k: KitapKonusu) => KitapKonusu) =>
   l.map((k) => (k.id !== kitap ? k : { ...k, konular: k.konular.map((c) => (c.ad === konu ? f(c) : c)) }));
 
-export const yeniKonu = (ad: string, sayi: number, soru: number): KitapKonusu => ({ ad, soru, testler: Array.from({ length: sayi }, (_, i) => ({ no: i + 1, plan: false, durum: 'bos' as const })) });
+export const yeniKonu = (ad: string, sayi: number, soru: number, sorular?: number[]): KitapKonusu => ({
+  ad, soru, testler: Array.from({ length: sayi }, (_, i) => ({ no: i + 1, plan: false, durum: 'bos' as const, ...(sorular && sorular[i] !== soru && { soru: sorular[i] }) })),
+});
+
+/** En sık geçen soru sayısı konunundur; hepsi aynı değilse liste de durur. */
+export function rafKonusu(ad: string, sorular: number[]): RafKonusu {
+  const say = (n: number) => sorular.filter((x) => x === n).length;
+  const soru = sorular.reduce((a, x) => (say(x) > say(a) ? x : a), sorular[0]);
+  return { ad, sayi: sorular.length, soru, ...(say(soru) < sorular.length && { sorular }) };
+}
+export const sorulari = (k: RafKonusu) => k.sorular ?? Array<number>(k.sayi).fill(k.soru);
+/** "12 test, her biri 12 soru" */
+export const rafYazisi = (k: RafKonusu) => (k.sorular ? `${k.sayi} test, ${Math.min(...k.sorular)} ile ${Math.max(...k.sorular)} soru arası` : `${k.sayi} test, her biri ${k.soru} soru`);
+/** Kitabın sınıfına ve programına uyan konular. */
+export const konuListesi = (konular: Record<string, string[]>, k: { ders: string; sinif: string; program: string }) => konular[`${k.ders}|${k.sinif}|${k.program}`] ?? konular[k.ders] ?? [];
 
 /** Kütüphanedeki kitap öğrenciye hep yedek eklenir. */
-const raftan = (r: RafKitabi, yeni?: boolean): OgrenciKitabi => ({ id: r.id, ad: r.ad, ders: r.ders, tur: 'yedek', yeni, konular: r.konular.map((k) => yeniKonu(k.ad, k.sayi, k.soru)) });
+const raftan = (r: RafKitabi, yeni?: boolean): OgrenciKitabi => ({ id: r.id, ad: r.ad, ders: r.ders, tur: 'yedek', yeni, konular: r.konular.map((k) => yeniKonu(k.ad, k.sayi, k.soru, k.sorular)) });
 
 /** Öğrencinin işi. Telefon hemen gösterir, sunucu aynı kuralla kaydeder. */
 export function uygula(v: KitaplarBilgisi, is: KitapIsi): KitaplarBilgisi {
@@ -163,7 +178,7 @@ export interface PlanliTest extends KitapTesti { kitap: string; konu: string; so
 
 /** Plana sayılan testler: yalnız ana kitap, yalnız planlı. */
 export const planlilar = (l: OgrenciKitabi[]): PlanliTest[] =>
-  l.filter((k) => k.tur === 'ana').flatMap((k) => k.konular.flatMap((c) => c.testler.filter((t) => t.plan).map((t) => ({ ...t, kitap: k.id, konu: c.ad, soru: c.soru }))));
+  l.filter((k) => k.tur === 'ana').flatMap((k) => k.konular.flatMap((c) => c.testler.filter((t) => t.plan).map((t) => ({ ...t, kitap: k.id, konu: c.ad, soru: testSorusu(c, t) }))));
 
 /** Haftalık hız, ondalığı yukarı. */
 const haftalik = (test: number, hafta: number) => Math.ceil((test / hafta) * 10 - 1e-9) / 10;
@@ -171,7 +186,7 @@ const haftalik = (test: number, hafta: number) => Math.ceil((test / hafta) * 10 
 export function ozet(o: KocKitapOgrencisi, ayar: KitapAyari, tarih: string) {
   const l = planlilar(o.kitaplar);
   const say = (d: TestDurumu) => l.filter((t) => t.durum === d).length;
-  const hafta = Math.floor(gunFarki(tarih, ayar.sinav) / 7) - ayar.tekrarHafta;
+  const hafta = Math.floor(gunFarki(tarih, o.sinav ?? ayar.sinav) / 7) - ayar.tekrarHafta;
   const kalan = say('bos') + say('yarim') + say('atlandi');
   const kayitGun = ayar.kayitHafta * 7;
   const son = l.filter((t) => t.durum === 'cozuldu' && gunFarki(t.tarih!, tarih) <= kayitGun).length / ayar.kayitHafta;
@@ -241,7 +256,7 @@ export function farklar(o: KocKitapOgrencisi, ayar: KitapAyari, tarih: string) {
         !o.kapananFark.includes(farkAnahtari(x)),
     );
 }
-const farkAnahtari = (x: { konu: string; deneme: number }) => `${x.konu}|${x.deneme}`;
+export const farkAnahtari = (x: { konu: string; deneme: number }) => `${x.konu}|${x.deneme}`;
 
 /** Koçun açtığı iş ya da test. Öğrencisi ayrıca bilinir. */
 export type Acik =
@@ -321,14 +336,19 @@ function turDegistir(l: OgrenciKitabi[], id: string, tur: 'ana' | 'yedek' | 'ara
 }
 
 /** Öğrencinin onay beklerken yazdığı testler kitabına işlenir. Kitapta olmayan test de kaybolmaz. */
-function yazilaniIsle(k: OgrenciKitabi, testler: YazilanTest[], tarih: string): OgrenciKitabi {
+export function yazilaniIsle(k: OgrenciKitabi, testler: YazilanTest[], tarih: string): OgrenciKitabi {
   let konular = k.konular;
   for (const y of testler) {
     if (!konular.some((c) => ayniAd(c.ad, y.konu))) konular = [...konular, yeniKonu(y.konu, 0, y.soru)];
     konular = konular.map((c) => {
       if (!ayniAd(c.ad, y.konu)) return c;
       const l = [...c.testler, ...yeniKonu('', Math.max(0, y.no - c.testler.length), 0).testler.map((t) => ({ ...t, no: t.no + c.testler.length }))];
-      return atlat({ ...c, testler: l.map((t) => (t.no === y.no && !DOKUNULDU.includes(t.durum) ? { ...t, durum: 'cozuldu', dogru: y.dogru, yanlis: y.yanlis, tarih, kendi: true } : t)) });
+      return atlat({ ...c, testler: l.map((t) => {
+        if (t.no !== y.no || DOKUNULDU.includes(t.durum)) return t;
+        // Kitaptaki soru sayısı geçerlidir. Yazdığı sonuç ona sığmıyorsa öğrenci yeniden girer.
+        if (t.no <= c.testler.length && y.dogru + y.yanlis > testSorusu(c, t)) return { ...t, durum: 'bekliyor', tarih, kendi: true };
+        return { ...t, durum: 'cozuldu', dogru: y.dogru, yanlis: y.yanlis, tarih, kendi: true, ...(t.no > c.testler.length && y.soru !== c.soru && { soru: y.soru }) };
+      }) });
     });
   }
   return { ...k, konular };
@@ -408,7 +428,7 @@ export function kocUygula(v: KocKitapVerisi, is: KocKitapIsi, yeniId = ''): KocK
             let konular = k.konular;
             for (const e of eklenen) {
               const c = konular.find((x) => x.ad === e.konu);
-              konular = c ? konular.map((x) => (x === c ? { ...c, testler: [...c.testler, { no: c.testler.length + 1, plan: false, durum: 'bos' }] } : x)) : [...konular, yeniKonu(e.konu, 1, e.soru)];
+              konular = c ? konular.map((x) => (x === c ? { ...c, testler: [...c.testler, { no: c.testler.length + 1, plan: false, durum: 'bos', ...(e.soru !== c.soru && { soru: e.soru }) }] } : x)) : [...konular, yeniKonu(e.konu, 1, e.soru)];
             }
             return { ...k, konular };
           }),
@@ -430,11 +450,12 @@ export const kaldigiKitap = (o: KocKitapOgrencisi, konu: string) => o.kitaplar.f
 
 /** Konusu belli olan testler kitaba geçer, kalanı iş olarak durur. */
 export function konuyaKat(konular: RafKitabi['konular'], belirsiz: BelirsizTest[], secilen: { ad: string; konu: string }[]) {
-  const son = konular.map((k) => ({ ...k }));
+  const son = [...konular];
   for (const s of secilen) {
-    const k = son.find((x) => x.ad === s.konu);
-    if (k) k.sayi++;
-    else son.push({ ad: s.konu, sayi: 1, soru: belirsiz.find((b) => b.ad === s.ad)!.soru });
+    const { soru } = belirsiz.find((b) => b.ad === s.ad)!;
+    const i = son.findIndex((x) => x.ad === s.konu);
+    if (i >= 0) son[i] = rafKonusu(s.konu, [...sorulari(son[i]), soru]);
+    else son.push(rafKonusu(s.konu, [soru]));
   }
   return { konular: son, belirsiz: belirsiz.filter((b) => !secilen.some((s) => s.ad === b.ad)) };
 }

@@ -3,7 +3,7 @@ import { Bag, Dugme } from '../ortak/parcalar';
 import { Pencere } from '../ortak/Pencere';
 import { SayiAlani, sayiYaz, SonucAlanlari, sonucHesapla, type Yazilan } from '../ortak/Sonuc';
 import type { KitapIsi, KitaplarBilgisi, TestSonucu, YazilanTest } from '../servis';
-import { ayniAd, bekleyenler, bosSayisi, onceSiniri, programda, sade, type TestYeri } from './mantik';
+import { ayniAd, bekleyenler, bosSayisi, onceSiniri, programda, sade, testSorusu, type TestYeri } from './mantik';
 
 export type OgrenciAcik =
   /** sirali: bekleyen sonuçlar art arda sorulur. atla: "Sonra gireceğim" denenler. */
@@ -39,7 +39,8 @@ function Sonuc({ v, acik, ac, kaydet }: Tur<'sonuc'>) {
   const [deger, setDeger] = useState<Yazilan>(() => (t.durum === 'cozuldu' ? { dogru: String(t.dogru), yanlis: String(t.yanlis) } : { dogru: '', yanlis: '' }));
   const [uyari, setUyari] = useState('');
   const bekleyen = bekleyenler(v.kitaplar);
-  const baslik = `${yer.konu}, Test ${yer.no} · ${konu.soru} soru`;
+  const soru = testSorusu(konu, t);
+  const baslik = `${yer.konu}, Test ${yer.no} · ${soru} soru`;
   const kapat = () => ac(null);
 
   if (t.bakildi)
@@ -62,14 +63,14 @@ function Sonuc({ v, acik, ac, kaydet }: Tur<'sonuc'>) {
     sonraki(atla);
   };
   function gonder() {
-    const { sonuc, hata } = sonucHesapla(konu.soru, deger);
+    const { sonuc, hata } = sonucHesapla(soru, deger);
     if (!sonuc) return setUyari(hata);
     yaz({ durum: 'cozuldu', dogru: sonuc.dogru, yanlis: sonuc.yanlis }, bitti);
   }
   return (
     <Pencere ust={kitap.ad + (sirali && bekleyen.length > 1 ? ` · ${bekleyen.length} sonuç bekliyor` : '')} baslik={baslik} kapat={kapat} gonder={gonder}>
       {t.durum === 'yarim' && <p>{t.kalan ? `Kalan ${t.kalan} soruyu` : 'Kalanını'} bitirince testin tamamını yaz.</p>}
-      <SonucAlanlari soru={konu.soru} deger={deger} yaz={(d) => { setDeger(d); setUyari(''); }} uyari={uyari} />
+      <SonucAlanlari soru={soru} deger={deger} yaz={(d) => { setDeger(d); setUyari(''); }} uyari={uyari} />
       <Dugme type="submit">Kaydet</Dugme>
       {t.durum === 'bekliyor' && <Secenek ad="Sonra gireceğim" sec={() => sonraki([...atla, yerAnahtari(yer)])} />}
       {['bos', 'atlandi', 'yarim'].includes(t.durum) && <Secenek ad="Çözdüm, sonucu sonra gireceğim" sec={() => yaz({ durum: 'bekliyor' }, bitti + ' Sonucu bekliyor.')} />}

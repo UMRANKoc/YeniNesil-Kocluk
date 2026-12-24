@@ -144,11 +144,12 @@ begin
     select k.id into v_kitap from public.kitap k where k.ders_id = v_ders;
     select t.id into v_test from public.kitap_test t where t.kitap_id = v_kitap;
     insert into public.ogrenci_kitap (ogrenci_id, kitap_id) values (o.id, v_kitap) returning id into v_kitap;
-    insert into public.ana_kitap values (o.id, v_konu, v_kitap);
-    insert into public.test_plani (ogrenci_id, kitap_test_id, siraya_alindi) values (o.id, v_test, true);
+    update public.ogrenci_kitap set tur = 'ana' where id = v_kitap;
+    insert into public.test_plani (ogrenci_id, kitap_test_id, plan, sirada) values (o.id, v_test, true, true);
+    insert into public.kitap_notu (ogrenci_id, konu_id, tur) values (o.id, v_konu, 'sor');
     insert into public.ogrenci_testi (ogrenci_id, kitap_test_id, durum, yanlis, bos) values (o.id, v_test, 'yapildi', 2, 1);
-    insert into public.bekleyen_test (ogrenci_id, ogrenci_kitap_id, ad, soru_sayisi, yanlis, bos)
-    select o.id, ok.id, 'Test 3', 10, 2, 1 from public.ogrenci_kitap ok where ok.ogrenci_id = o.id and ok.yazilan_ad is not null;
+    insert into public.bekleyen_test (ogrenci_id, ogrenci_kitap_id, sira, konu, no, soru, yanlis, bos)
+    select o.id, ok.id, 1, 'Onaylı konu', 3, 10, 2, 1 from public.ogrenci_kitap ok where ok.ogrenci_id = o.id and ok.yazilan_ad is not null;
 
     insert into public.duyuru (koc_id, kime, govde) values (o.koc_id, 'veli', 'Cuma tatil') returning id into v_duyuru;
     insert into public.duyuru_alici select v_duyuru, vo.veli_id, o.id from public.veli_ogrenci vo where vo.ogrenci_id = o.id;
