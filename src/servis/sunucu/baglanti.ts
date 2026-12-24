@@ -22,12 +22,24 @@ export class KapiHatasi extends Error {
 }
 
 /** Sunucu işlevi. oturumlu: açık oturumla çağrılır. */
-export async function kapi<T>(is: string, govde: Record<string, unknown> = {}, oturumlu = false, islev: 'giris' | 'videolar' = 'giris'): Promise<T> {
-  const y = await gonder('/functions/v1/' + islev, {
+export async function kapi<T>(is: string, govde: Record<string, unknown> = {}, oturumlu = false, islev: 'giris' | 'videolar' | 'dosya' = 'giris'): Promise<T> {
+  return islevYaniti(await gonder('/functions/v1/' + islev, {
     method: 'POST',
     headers: { apikey: ANAHTAR, 'Content-Type': 'application/json', ...(oturumlu && { Authorization: `Bearer ${await erisim()}` }) },
     body: JSON.stringify({ is, ...govde }),
-  });
+  }));
+}
+
+/** Dosya yükler. Yavaş internette 2 dakika beklenir. */
+export async function dosyaGonder<T>(dosya: File): Promise<T> {
+  const body = new FormData();
+  body.set('dosya', dosya);
+  return islevYaniti(await gonder('/functions/v1/dosya', { method: 'POST', headers: { apikey: ANAHTAR, Authorization: `Bearer ${await erisim()}` }, body, signal: AbortSignal.timeout(120_000) }));
+}
+/** Sunucunun verdiği göreli dosya adresi. */
+export const dosyaAdresi = (yol: string) => ADRES + yol;
+
+async function islevYaniti<T>(y: Response): Promise<T> {
   const v = await y.json().catch(() => null);
   if (y.ok) return v as T;
   if (!v || v.hata === 'sunucu' || y.status >= 500) throw new UlasilamadiHatasi('sunucu');

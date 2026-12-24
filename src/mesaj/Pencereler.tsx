@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { iyelik, saate, yonelme } from '../ortak/metin';
 import { Bag, Dugme, useIslem } from '../ortak/parcalar';
 import { Pencere } from '../ortak/Pencere';
-import { DENEME, servis, type DuyuruGrubu, type Mesaj, type MesajEki, type Yazisma } from '../servis';
+import { DENEME, KuralHatasi, servis, type DuyuruGrubu, type Mesaj, type MesajEki, type Yazisma } from '../servis';
 import { alanlar, aramaSozu, ayniGun, doldur, GORUSME_YAZISI, gunYazisi, kisi, saatYazisi, SABLON_ADLARI, SABLONLAR, veliUyarilir, type SablonAdi } from './mantik';
 import { mesajKimligi, useMesajlar } from './MesajSaglayici';
 import { ACIL_OGRENCI, GORUSME_KOC, YALNIZ } from './metinler';
@@ -282,8 +282,9 @@ function EkSec({ y, rol, kapat }: Ortak) {
         kalan.shift();
       }
       kapat();
-    } catch {
+    } catch (e) {
       setYukleniyor(false);
+      if (e instanceof KuralHatasi) return setUyari(e.message);
       setGitmeyen(kalan);
       setUyari(siz ? 'Dosya gitmedi. Yazınız duruyor.' : 'Dosya gitmedi. Yazın duruyor.');
     }

@@ -1285,7 +1285,10 @@ export interface Servis {
   /** Yanıt süresi, mesajın sunucuya ulaştığı anda başlar. */
   mesajYaz(hesap: Hesap, is: MesajIsi): Promise<MesajVerisi>;
   /** Fotoğraftan konum bilgisi silinir. */
+  /** Fotoğraf cihazda küçültülür. */
   mesajEkiYukle(hesap: Hesap, dosya: File): Promise<MesajEki>;
+  /** Kısa süreli adres. null: deneme sürümü ya da dosya artık yok. */
+  mesajEkiAc(hesap: Hesap, id: string): Promise<string | null>;
 
   /** Parmak izi veya telefon şifresiyle, ekran başındakinin koç olduğunu doğrular. */
   yenidenDogrula(hesap: Hesap): Promise<boolean>;

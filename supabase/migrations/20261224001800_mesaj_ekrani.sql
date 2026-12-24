@@ -85,6 +85,9 @@ begin
         select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
             'id', x.id, 'koc', x.gonderen_id = y.koc_id, 'an', x.gonderildi_at, 'yazi', case when x.geri_cekildi_at is null then x.govde else '' end,
             'okundu', x.okundu_at, 'geri', nullif(x.geri_cekildi_at is not null, false), 'sorum', x.yanitlanmayan_id,
+            'ekler', case when x.geri_cekildi_at is null then
+              (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', e.id, 'ad', e.ad, 'boyut', e.boyut, 'foto', nullif(e.tur = 'jpg', false))) order by e.sira)
+              from public.mesaj_eki e where e.mesaj_id = x.id) end,
             'soruldu', nullif(exists (select 1 from public.mesaj s where s.yanitlanmayan_id = x.id), false),
             'kapandi', nullif(x.kapandi_at is not null, false), 'gorusme', nullif(x.gorusme, false), 'aradi', nullif(x.aradi, false),
             'ilk', case when x.duzenlendi_at is not null and x.geri_cekildi_at is null then
@@ -110,6 +113,8 @@ declare
   v_is text := p_is ->> 'tur';
   v_koc boolean := gizli.rolum() = 'koc';
   v_id uuid;
+  v_ekler uuid[];
+  v_sayi int;
   y public.yazisma;
   m public.mesaj;
 begin
@@ -130,11 +135,19 @@ begin
   end if;
 
   if v_is = 'gonder' then
-    if btrim(coalesce(p_is ->> 'yazi', '')) = '' or length(p_is ->> 'yazi') > 4000 then raise exception 'Mesaj 1 ile 4000 harf arasında olmalı'; end if;
+    v_ekler := array(select (x ->> 'id')::uuid from jsonb_array_elements(coalesce(p_is -> 'ekler', '[]')) x);
+    if cardinality(v_ekler) > 3 then raise exception 'En çok 3 dosya eklenebilir'; end if;
+    if (btrim(coalesce(p_is ->> 'yazi', '')) = '' and cardinality(v_ekler) = 0) or length(p_is ->> 'yazi') > 4000 then raise exception 'Mesaj 1 ile 4000 harf arasında olmalı'; end if;
     if exists (select 1 from public.mesaj where yanitlanmayan_id = (p_is ->> 'sorum')::uuid) then raise exception 'Bu soruyu daha önce bildirdin'; end if;
     insert into public.mesaj (id, yazisma_id, gonderen_id, govde, yanitlanmayan_id, gorusme, yanit_sayilmaz, sablon)
-    values (v_id, y.id, auth.uid(), p_is ->> 'yazi', (p_is ->> 'sorum')::uuid, coalesce((p_is ->> 'gorusme')::boolean, false),
+    values (v_id, y.id, auth.uid(), coalesce(p_is ->> 'yazi', ''), (p_is ->> 'sorum')::uuid, coalesce((p_is ->> 'gorusme')::boolean, false),
       v_koc and coalesce((p_is ->> 'gorusme')::boolean, false), p_is ->> 'sablon');
+    -- Yalnız kendi yüklediği ve daha hiçbir mesaja konmamış dosya.
+    insert into public.mesaj_eki (id, mesaj_id, sira, ad, tur, boyut)
+    select e.id, v_id, array_position(v_ekler, e.id), e.ad, e.tur, e.boyut from gizli.bekleyen_ek e where e.id = any (v_ekler) and e.hesap_id = auth.uid();
+    get diagnostics v_sayi = row_count;
+    if v_sayi <> cardinality(v_ekler) then raise exception 'Dosyanın süresi doldu, yeniden ekle'; end if;
+    delete from gizli.bekleyen_ek where id = any (v_ekler);
     if v_koc and (p_is ->> 'gorusme')::boolean and y.veli_id is null then
       insert into public.konusma_istegi (ogrenci_id, koctan) values (y.ogrenci_id, true)
       on conflict (ogrenci_id, koctan) where kapandi_at is null do nothing;

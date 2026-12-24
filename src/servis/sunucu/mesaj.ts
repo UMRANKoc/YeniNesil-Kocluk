@@ -1,13 +1,14 @@
 import { odevUyarisi } from '../../mesaj/mantik';
 import { bugunTarihi, gunEkle } from '../../ortak/tarih';
 import { bugunkuGorusme } from '../../randevu/mantik';
-import type { Mesaj, MesajAyari, MesajIsi, MesajVerisi, Servis } from '../tipler';
-import { al, vt } from './baglanti';
+import { fotoKucult } from '../../mesaj/foto';
+import { KuralHatasi, type Mesaj, type MesajEki, type MesajAyari, type MesajIsi, type MesajVerisi, type Servis } from '../tipler';
+import { al, dosyaAdresi, dosyaGonder, KapiHatasi, kapi, vt } from './baglanti';
 import { sinifAdi, type OgrenciSatiri } from './ortak';
 import { kisininRandevulari } from './randevu';
 import { kocunIzni } from './yoklama';
 
-interface MesajSatiri { id: string; koc: boolean; an: string; yazi: string; okundu?: string; ilk?: string; geri?: true; sorum?: string; soruldu?: true; kapandi?: true; gorusme?: true; aradi?: true }
+interface MesajSatiri { id: string; koc: boolean; an: string; yazi: string; okundu?: string; ilk?: string; geri?: true; sorum?: string; soruldu?: true; kapandi?: true; gorusme?: true; aradi?: true; ekler?: MesajEki[] }
 interface YazismaSatiri extends Pick<OgrenciSatiri, 'sinif' | 'sube'> {
   id: string;
   ogrenci_id: string;
@@ -77,8 +78,31 @@ export async function mesajlariOku(): Promise<MesajVerisi> {
 
 export const mesajIsle = (is: MesajIsi & { sablon?: string }) => al(vt.rpc('mesaj_yap', { p_is: is }));
 
+const EKLENEMEDI: Record<string, string> = { yetki: 'Bugünlük bu kadar dosya eklenebiliyor.', istek: 'Bu dosya açılamadı. Fotoğraf ya da PDF eklenebilir.' };
+/** Adres bir saat açılır, yenisi biraz önceden istenir. */
+const ADRES_SURESI = 50 * 60_000;
+const adresler = new Map<string, { an: number; adres: string }>();
+
 export const mesaj = {
   mesajlariOku,
+  async mesajEkiYukle(_hesap, dosya) {
+    const pdf = /\.pdf$/i.test(dosya.name) || dosya.type === 'application/pdf';
+    const giden = pdf ? dosya : await fotoKucult(dosya);
+    if (!giden) throw new KuralHatasi('Bu cihaz bu fotoğrafı açamadı. JPG ya da PNG olarak eklenebilir.');
+    try {
+      return await dosyaGonder<MesajEki>(giden);
+    } catch (e) {
+      throw e instanceof KapiHatasi && EKLENEMEDI[e.neden] ? new KuralHatasi(EKLENEMEDI[e.neden]) : e;
+    }
+  },
+  async mesajEkiAc(_hesap, id) {
+    const eski = adresler.get(id);
+    if (eski && Date.now() - eski.an < ADRES_SURESI) return eski.adres;
+    const { adres } = await kapi<{ adres: string | null }>('ac', { ek: id }, true, 'dosya');
+    if (!adres) return null;
+    adresler.set(id, { an: Date.now(), adres: dosyaAdresi(adres) });
+    return dosyaAdresi(adres);
+  },
   async mesajYaz({ rol }, is) {
     // Hangi kutuya gittiğini bilmeden de iki kalıptan biri uyar.
     const uyari = rol === 'koc' && is.tur === 'gonder' && (odevUyarisi(is.yazi, false) || odevUyarisi(is.yazi, true));

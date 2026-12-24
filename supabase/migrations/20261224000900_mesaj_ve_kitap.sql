@@ -159,7 +159,8 @@ create table public.mesaj_eki (
   id uuid primary key default gen_random_uuid(),
   mesaj_id uuid not null references public.mesaj (id) on delete cascade,
   sira int not null check (sira between 1 and 3),
-  tur text not null check (tur in ('jpg', 'png', 'heic', 'pdf')),
+  ad text not null default 'Dosya' check (length(ad) between 1 and 120),
+  tur text not null check (tur in ('jpg', 'pdf')),
   boyut int not null check (boyut between 1 and 10485760),
   unique (mesaj_id, sira)
 );
@@ -526,13 +527,8 @@ create policy yonet on public.tatil for all to authenticated
 grant insert (yanitlanmayan_id, yanit_sayilmaz, sablon) on public.mesaj to authenticated;
 
 -- Eki, mesajı gören görür; geri çekilen mesajınki kapanır.
-grant insert on public.mesaj_eki to authenticated;
 create policy oku on public.mesaj_eki for select to authenticated
   using (mesaj_id in (select m.id from public.mesaj m where m.geri_cekildi_at is null));
-create policy ekle on public.mesaj_eki for insert to authenticated with check (
-  mesaj_id in (select m.id from public.mesaj m where m.gonderen_id = auth.uid() and m.geri_cekildi_at is null
-    and m.gonderildi_at > now() - interval '1 hour' and m.yazisma_id in (select gizli.yazabildigim()))
-);
 
 grant insert (koctan) on public.konusma_istegi to authenticated;
 drop policy iste on public.konusma_istegi;
