@@ -300,7 +300,100 @@ const ISLER: Record<string, (i: Istek) => Promise<unknown>> = {
     const yol = s.yol === 'yedek' ? 'kod' : s.yol === 'cihaz' ? 'cihaz' : 'baglanti';
     return { an: s.an, yol, islem: await kilitle({ tur: 'bildir', id: o.id }, 24 * 60 * 60_000) };
   },
+
+  /** Açık oturumda ikinci adım kodunu yeniden sorar. Yeni jetonda kodun anı yazar, veritabanı ona bakar. */
+  async kodTazele({ govde, yetki, ip }) {
+    const o = await oturumuDogrula(yetki);
+    const d = await dene('kod', o.id, ip);
+    if (d.sonuc) return d.sonuc;
+    const kisi = await cagir('/auth/v1/user', { method: 'GET', yetki });
+    const etken = (kisi.veri?.factors ?? []).find((e: { status: string }) => e.status === 'verified')?.id;
+    if (!etken) throw new Red('yetki', 403);
+    const c = await cagir(`/auth/v1/factors/${etken}/challenge`, { yetki, govde: {}, ip });
+    if (!c.tamam) throw new Error('kod tazeleme: ' + c.kod);
+    const y = await cagir(`/auth/v1/factors/${etken}/verify`, { yetki, ip, govde: { challenge_id: c.veri.id, code: metin(govde, 'kod', 6) } });
+    if (!y.tamam) {
+      if (y.kod === 429 || y.kod >= 500) throw new Error('kod tazeleme: ' + y.kod);
+      return d.uymadi();
+    }
+    await d.dogru();
+    return { tur: 'tamam', jeton: await jetonla(o.id, y.veri) };
+  },
+
+  yonetimIsi,
+
+  // Giriş yapmamış kişinin gördüğü sayfalar. Veritabanına kendisi ulaşamaz.
+  paketleriGor: ({ govde }) => vt('paketleri_gor', { p_link: typeof govde.link === 'string' ? govde.link.slice(0, 60) : null }),
+
+  async bilgiIste({ govde, ip }) {
+    const d = await dene('bilgi', ip, ip);
+    if (d.sonuc) return d.sonuc;
+    return { tur: 'tamam', kod: await vt<string>('bilgi_iste', { p: govde.form }) };
+  },
+  async bilgiSil({ govde }) {
+    await vt('bilgi_sil', { p_kod: metin(govde, 'kod', 60) });
+    return {};
+  },
+  onaySayfasi: ({ govde }) => vt('onay_sayfasi', { p_link: metin(govde, 'link', 60) }),
+  onayGonder: ({ govde }) => vt('onay_gonder', { p_link: metin(govde, 'link', 60), p_yanit: govde.yanit }),
 };
+
+// ---------------------------------------------------------------- yönetim paneli
+
+type PanelYaniti = { hal: 'tamam' | 'kod' | 'red'; neden?: string; silinecek?: string[]; link?: string; kod?: string };
+/** Panel işini yöneticinin kendi oturumuyla yapar: yetkiye ve taze koda veritabanı bakar. */
+async function panelde(yetki: string, p_is: Record<string, unknown>): Promise<PanelYaniti> {
+  const y = await cagir('/rest/v1/rpc/yonetim_yap', { yetki, govde: { p_is } });
+  if (y.tamam) return y.veri;
+  if (y.kod === 401) throw new Red('oturum', 401);
+  if (y.veri?.code === 'P0001' || y.veri?.code === '42501') return { hal: 'red', neden: y.veri.message };
+  throw new Error('panel: ' + y.veri?.code);
+}
+
+const kisiYolu = (id: string) => '/auth/v1/admin/users/' + id;
+async function kisiSil(id: string) {
+  const y = await cagir(kisiYolu(id), { method: 'DELETE' });
+  if (!y.tamam && y.kod !== 404) throw new Error('kişi silinemedi: ' + y.kod);
+}
+/** Teknik adres rastgeledir, kullanıcı adından türetilmez. */
+async function kisiAc() {
+  const y = await cagir('/auth/v1/admin/users', { govde: { email: `${crypto.randomUUID()}@giris.invalid`, password: crypto.randomUUID() + crypto.randomUUID().slice(0, 30), email_confirm: true } });
+  if (!y.tamam) throw new Error('kişi açılamadı: ' + y.kod);
+  return y.veri.id as string;
+}
+
+/** Giriş hesabına dokunan işler. Öbürlerini site doğrudan veritabanına yazar. */
+async function yonetimIsi({ govde, yetki }: Istek): Promise<PanelYaniti & Record<string, unknown>> {
+  const is = govde.yapilacak as Record<string, unknown> | null;
+  if (!is || typeof is !== 'object' || !['hesapAc', 'girisYenile', 'veriSil'].includes(is.tur as string)) throw new Red('istek');
+  const o = await oturumuDogrula(yetki);
+  const s = await panelde(yetki, is);
+  if (s.hal !== 'tamam') return s;
+  if (is.tur === 'veriSil') {
+    for (const id of s.silinecek ?? []) await kisiSil(id);
+    return { hal: 'tamam' };
+  }
+  if (is.tur === 'girisYenile') {
+    // Kaybolan telefonun doğrulaması silinir, ilk girişte yenisi kurulur.
+    const y = await cagir(kisiYolu(is.id as string), { method: 'GET' });
+    for (const e of y.veri?.factors ?? []) await cagir(`${kisiYolu(is.id as string)}/factors/${e.id}`, { method: 'DELETE' });
+    return s;
+  }
+  const hesap = is.hesap as Record<string, string>;
+  const velili = hesap.tur === 'ogrenci' && !!hesap.veliAd;
+  const id = await kisiAc();
+  const veli = velili ? await kisiAc() : null;
+  let kul: string;
+  try {
+    kul = await vt<string>('yonetim_hesap_ac', { p_yapan: o.id, p_id: id, p_veli: veli, p_hesap: hesap });
+  } catch (e) {
+    for (const x of [id, veli]) if (x) await kisiSil(x);
+    throw e;
+  }
+  // Velisi olan öğrencinin bağlantısı veli onayından sonra çıkar.
+  const b = await panelde(yetki, { tur: 'ilkBaglanti', id: veli ?? id });
+  return { hal: 'tamam', id, kul, [veli ? 'veliLink' : 'link']: b.link, veliKod: b.kod };
+}
 
 async function sifreYaz(jeton: string, ham: string, ip: string) {
   if (!sifreUygun(ham)) throw new Red('sifre');
@@ -344,6 +437,7 @@ Deno.serve(async (istek) => {
   const yanit = (veri: unknown, status = 200) => new Response(JSON.stringify(veri), { status, headers: baslik });
   const sure = new Promise((r) => setTimeout(r, EN_AZ_SURE));
   try {
+    if (Number(istek.headers.get('content-length') ?? 0) > 100_000) throw new Red('istek', 413);
     if (istek.method !== 'POST') throw new Red('istek', 405);
     const govde = await istek.json().catch(() => null);
     const is = govde && typeof govde.is === 'string' && Object.hasOwn(ISLER, govde.is) ? ISLER[govde.is] : null;

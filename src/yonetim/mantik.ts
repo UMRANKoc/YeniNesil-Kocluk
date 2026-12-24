@@ -55,7 +55,7 @@ export function programAdi(sinif: string, bugun: string) {
 export const silmeGunu = (h: YonetimHesabi, bugun: string) => `${sinavYili(h.sinif ?? '', bugun)}-12-13`;
 
 export const bul = (v: YonetimVerisi, id?: string) => v.hesaplar.find((h) => h.id === id);
-export const velisi = (v: YonetimVerisi, id: string) => v.hesaplar.find((h) => h.tur === 'veli' && h.ogr === id);
+export const velisi = (v: YonetimVerisi, id: string) => v.hesaplar.find((h) => h.tur === 'veli' && (h.ogr === id || h.ogrler?.includes(id)));
 /** Öğrenci alabilecek koçlar. */
 export const koclar = (v: YonetimVerisi) => v.hesaplar.filter((h) => h.koc && !h.kapali && !h.davet);
 export const ogrencileri = (v: YonetimVerisi, id: string) => v.hesaplar.filter((h) => h.tur === 'ogrenci' && h.kocu === id && !h.kapali);
@@ -205,9 +205,15 @@ export function yonet(v: YonetimVerisi, is: YonetimIsi, { saat, rastgele, kod }:
     }
     case 'ogrenciKodu': {
       const x = hesap();
-      if (x.tur !== 'ogrenci' || !x.girisKodu) red('Önce öğrenciye giriş bağlantısı gitmeli.');
+      if (!x.girisKodu) red(`Önce ${x.tur === 'veli' ? 'veliye' : 'öğrenciye'} giriş bağlantısı gitmeli.`);
+      if (x.tur === 'veli') return bitir({ hesaplar: hesapYaz(x.id, { girisKodu: 'verildi' }) }, { mesaj: 'Kod hazır.', kod: kod() }, 'Hesap', 'numarası arandı, giriş kodu verildi', x.id);
       if (is.nasil === 'veli' && !velisi(v, x.id)?.tel) red('Velisinin kayıtlı numarası yok. Kodu yüz yüze ver.');
       return bitir({ hesaplar: hesapYaz(x.id, { girisKodu: 'verildi' }) }, { mesaj: 'Kod hazır.', kod: kod() }, 'Hesap', `giriş kodu verildi, ${is.nasil === 'veli' ? 'velisinin numarasından' : 'yüz yüze'}`, x.id);
+    }
+    case 'telYaz': {
+      const tel = temizTel(is.tel) || red('Telefonunu 05 ile başlayan 11 rakamla yaz.');
+      if (tel === hesap().tel) red('Kayıtlı numarası zaten bu.');
+      return bitir({ hesaplar: hesapYaz(hesap().id, { tel, eskiTel: hesap().tel, ayniTel: v.hesaplar.find((y) => y.tel === tel && !y.kapali)?.ad }) }, { mesaj: 'Numara değişti.' }, 'Hesap', 'telefon numarası değişti', is.id);
     }
     case 'girisYenile':
       return bitir({ hesaplar: hesapYaz(hesap().id, { girisBekler: false }) }, { mesaj: 'Bağlantı üretildi.', link: giris() }, 'Hesap', 'girişi yenilendi, eski oturumları kapandı', is.id);
@@ -480,7 +486,7 @@ export function isler(v: YonetimVerisi): YonetimSatiri[] {
       const x = h.arama && { dogrula: ['aranmayı bekliyor', 'Şifresini yeniledi, doğrulanacak.', 'Ara ve doğrula'], bildirim: ['şifremi ben değiştirmedim dedi', 'Yazışması kapalı. Bugün ara.', 'Ara'], istemedim: ['şifre isteği kendisinin değilmiş', 'İstek ve bağlantı kapandı.', 'Bak'] }[h.arama];
       return x ? [{ id: h.id, ad: `${h.ad}: ${x[0]}`, not: x[1], dugme: x[2], ac: 'arama' as const }] : [];
     }),
-    ...acik.filter((h) => h.girisKodu === 'bekliyor').map((h) => ({ id: h.id, ad: `${h.ad}: giriş kodunu bekliyor`, not: 'Bağlantısı gitti. Kodu sen söylersin, koçu bilmez.', dugme: 'Kod ver', ac: 'kod' as const })),
+    ...acik.filter((h) => h.girisKodu === 'bekliyor').map((h) => ({ id: h.id, ad: `${h.ad}: giriş kodunu bekliyor`, not: h.tur === 'veli' ? 'Bağlantısı gitti. Numarasını arayıp kodu sen söylersin.' : 'Bağlantısı gitti. Kodu sen söylersin, koçu bilmez.', dugme: 'Kod ver', ac: 'kod' as const })),
     ...acik.filter((h) => h.girisIstegi).map((h) => ({ id: h.id, ad: `${h.ad}: giriş isteği bekliyor`, not: `${h.girisIstegi} saat oldu, koçu dönmedi.`, dugme: 'Yeni giriş bağlantısı', ac: 'baglanti' as const })),
     ...(yeni.length ? [{ id: 'istekler', ad: `${yeni.length} kişi bilgi bekliyor`, not: dolan ? `${dolan} tanesinin süresi doluyor.` : 'Süresi dolan yok.', dugme: 'Listeyi aç', ac: 'istekler' as const }] : []),
     ...acik.filter((h) => h.gecici).map((h) => ({ id: h.id, ad: `${h.ad}: koçu geçici olarak sensin`, not: 'Önceki koçu ayrıldı.', dugme: 'Koç seç', ac: 'koc' as const })),

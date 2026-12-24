@@ -2,17 +2,28 @@ import { useState } from 'react';
 import { Bag, Dugme } from '../ortak/parcalar';
 import { bul, fiyatVar, gunYaz, kapanis, koclar, ogrencileri, programAdi, seviye, silmeGunu, tekYonetici, tl, TUR_ADI, velisi, yeniKayit, yenilemeTeklifi, yetiskinOlabilir } from './mantik';
 import { adres, Bilgiler, Cipler, kisaAdres, Kopyala, PanelPenceresi, Yazi, type PencereProps } from './Parcalar';
+import { DENEME } from '../servis';
 import type { HesapTuru, KapatmaNedeni, YeniHesap, YonetimHesabi, YonetimSonucu } from './tipler';
 
 export type HesapProps = PencereProps & { h: YonetimHesabi };
 const ogrenciUstu = (h: YonetimHesabi) => [TUR_ADI[h.tur], h.sinif].filter(Boolean).join(' · ');
 const telYaz = (t?: string) => t?.replace(/^(\d{4})(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4');
 
+/** Kod ve arama öncesi: numara yanlış kişinin olabilir. */
+function NumaraUyarisi({ h }: { h: YonetimHesabi }) {
+  return (
+    <>
+      {h.eskiTel && <p className="uyari">Numara son 30 günde değişti. Önce eskisini de ara: <strong>{telYaz(h.eskiTel)}</strong>. Değişikliği kendisi mi istemiş, sor.</p>}
+      {h.ayniTel && <p className="uyari">Aynı numara {h.ayniTel} hesabında da kayıtlı. Kiminle konuştuğundan emin ol.</p>}
+    </>
+  );
+}
+
 export function HesapPenceresi(x: HesapProps) {
   const { h, v, p, ac } = x;
   const g = (t: string) => gunYaz(t, v.tarih);
   const veli = velisi(v, h.id);
-  const git = (tur: 'kod' | 'giris' | 'arama' | 'baglanti' | 'koc' | 'kayitYenile' | 'oturum' | 'kapat' | 'silme' | 'kes' | 'ayir') => () => ac({ tur, id: h.id });
+  const git = (tur: 'kod' | 'giris' | 'arama' | 'baglanti' | 'koc' | 'kayitYenile' | 'oturum' | 'kapat' | 'silme' | 'kes' | 'ayir' | 'tel') => () => ac({ tur, id: h.id });
   const yap = (tur: 'kapatmaIptal' | 'yenidenAc' | 'davetIptal') => () => p.islet({ tur, id: h.id }, x.kapat);
   const ortak = { ...x, ust: ogrenciUstu(h), baslik: h.ad, kapatAdi: 'Kapat' };
 
@@ -57,10 +68,18 @@ export function HesapPenceresi(x: HesapProps) {
     return (
       <PanelPenceresi {...ortak} dip="Veli hesabı, öğrencinin hesabıyla birlikte kapanır.">
         {h.kapali && <p className="uyari">Öğrencisinin hesabı kapalı olduğu için bu hesap da kapalı.</p>}
-        <Bilgiler satirlar={[['Öğrencisi', bul(v, h.ogr)?.ad], ['Numarası', h.tel && `${telYaz(h.tel)}, kurumda kayıtlı`]]} />
+        <Bilgiler satirlar={[['Öğrencisi', (h.ogrler ?? [h.ogr]).flatMap((id) => bul(v, id)?.ad ?? []).join(', ')], ['Numarası', h.tel ? `${telYaz(h.tel)}, kurumda kayıtlı` : 'Eklenmedi']]} />
+        <NumaraUyarisi h={h} />
         {h.korundu && <p className="uyari">Korumada. Şifresi iptal, yeni bağlantıyı sen gönder.</p>}
         {h.arama && <Dugme onClick={git('arama')}>{h.arama === 'istemedim' ? 'Şifre isteğine bak' : 'Ara ve doğrula'}</Dugme>}
-        {!h.kapali && <div className="islem-baglari"><Bag onClick={git('baglanti')}>Yeni giriş bağlantısı</Bag></div>}
+        {!h.kapali && h.girisKodu === 'bekliyor' && <Dugme onClick={git('kod')}>Giriş kodunu ver</Dugme>}
+        {!h.kapali && (
+          <div className="islem-baglari">
+            <Bag onClick={git('baglanti')}>Yeni giriş bağlantısı</Bag>
+            {h.girisKodu === 'verildi' && <Bag onClick={git('kod')}>Yeni giriş kodu</Bag>}
+            <Bag onClick={git('tel')}>{h.tel ? 'Numarasını değiştir' : 'Numarasını ekle'}</Bag>
+          </div>
+        )}
       </PanelPenceresi>
     );
 
@@ -98,7 +117,7 @@ export function BaglantiPenceresi({ kocGirisi, ...x }: HesapProps & { kocGirisi?
           <p>Bağlantı hazır. {kocGirisi ? '1 saat' : '72 saat'} geçerli, bir kez açılır.{kocGirisi && ' Eski oturumları kapandı.'}</p>
           <Bilgiler satirlar={[['Kullanıcı adı', h.kul], ['Bağlantı', kisaAdres(link)], [h.tur === 'ogrenci' ? 'Velisinin numarası' : 'Numarası', numara ?? 'Eklenmedi']]} />
           <Kopyala metin={adres(link)} ad="Bağlantıyı kopyala" tamam="Kopyalandı. Kayıtlı numaraya gönder." bildir={x.bildir} />
-          {h.tur === 'ogrenci' && <><p>Bağlantı tek başına yetmez. Öğrenci, senin söyleyeceğin kodu da yazar.</p><Dugme bos onClick={() => x.ac({ tur: 'kod', id: h.id })}>Giriş kodunu ver</Dugme></>}
+          {(h.tur === 'ogrenci' || h.girisKodu) && <><p>Bağlantı tek başına yetmez. {h.tur === 'veli' ? 'Veli' : 'Öğrenci'}, senin söyleyeceğin kodu da yazar.</p><Dugme bos onClick={() => x.ac({ tur: 'kod', id: h.id })}>Giriş kodunu ver</Dugme></>}
         </>
       ) : (
         <>
@@ -117,11 +136,21 @@ export function OgrenciKodu(x: HesapProps) {
   const [nasil, setNasil] = useState<'yuz' | 'veli'>();
   const [kod, setKod] = useState('');
   const veli = velisi(v, h.id);
+  const veliye = h.tur === 'veli';
   if (kod)
     return (
       <PanelPenceresi {...x} ust={ogrenciUstu(h)} baslik={`${h.ad}: giriş kodu`} kapatAdi="Kapat" dip="Kapanınca bir daha gösterilmez, gerekirse yenisini verirsin.">
         <div className="okunacak"><span>Yalnız kendisine söyle</span><strong>{kod}</strong></div>
         <p>Yazılı gönderme, koçuna da söyleme. Koçu yeni bağlantı üretirse bu kod geçersiz olur.</p>
+      </PanelPenceresi>
+    );
+  if (veliye)
+    return (
+      <PanelPenceresi {...x} ust={`${bul(v, h.ogr)?.ad ?? 'Öğrenci'}, velisi`} baslik={`${h.ad}: giriş kodu ver`} kapatAdi="Sonra" dip="Numarayı aradığın ve kod verdiğin kayda geçer.">
+        <p>Bağlantı gitti. Velinin kayıtlı numarasını ara, kendisi olduğundan emin ol, kodu söyle.</p>
+        {h.tel ? <p className="telefon">{telYaz(h.tel)}</p> : <p className="uyari">Numarası kayıtlı değil. Önce hesabından numarasını ekle.</p>}
+        <NumaraUyarisi h={h} />
+        {h.tel && <Dugme kapali={p.mesgul} onClick={() => p.islet({ tur: 'ogrenciKodu', id: h.id, nasil: 'veli' }, (s) => setKod(s.kod!))}>Aradım, kodu göster</Dugme>}
       </PanelPenceresi>
     );
   return (
@@ -130,6 +159,18 @@ export function OgrenciKodu(x: HesapProps) {
       <Cipler ad="Kodu nasıl vereceksin?" deger={nasil} sec={(n) => { setNasil(n); p.setUyari(''); }} liste={[['yuz', 'Yüz yüze ya da görüntülü'], ['veli', 'Velisinin numarasını arayarak']]} />
       {nasil === 'veli' && (veli?.tel ? <p>{veli.ad}: <strong>{telYaz(veli.tel)}</strong>. Telefona öğrencinin kendisini iste.</p> : <p className="uyari">Velisinin kayıtlı numarası yok. Kodu yüz yüze ver.</p>)}
       <Dugme kapali={p.mesgul} onClick={() => (nasil ? p.islet({ tur: 'ogrenciKodu', id: h.id, nasil }, (s) => setKod(s.kod!)) : p.setUyari('Önce nasıl vereceğini seç.'))}>Kodu göster</Dugme>
+    </PanelPenceresi>
+  );
+}
+
+export function Numara(x: HesapProps) {
+  const { h, p } = x;
+  const [tel, setTel] = useState('');
+  return (
+    <PanelPenceresi {...x} ust={ogrenciUstu(h)} baslik={`${h.ad}: ${h.tel ? 'numarasını değiştir' : 'numarasını ekle'}`} dip="Eski numara 30 gün daha burada görünür.">
+      {h.tel && <p>Şimdiki numarası: <strong>{telYaz(h.tel)}</strong>. Değişikliği başkası istediyse önce bu numarayı ara.</p>}
+      <Yazi ad="Yeni telefonu" tip="tel" rakam={11} deger={tel} yaz={(t) => { setTel(t); p.setUyari(''); }} />
+      <Dugme kapali={p.mesgul} onClick={() => p.islet({ tur: 'telYaz', id: h.id, tel }, () => x.ac({ tur: 'hesap', id: h.id }))}>Numarayı kaydet</Dugme>
     </PanelPenceresi>
   );
 }
@@ -205,8 +246,9 @@ export function Oturumlar(x: HesapProps) {
   const ben = x.h.id === x.v.ben;
   return (
     <PanelPenceresi {...x} ust={x.h.ad} baslik="Açık oturumlar" dip="Tanımadığın bir cihaz varsa hemen kapat.">
-      <Bilgiler satirlar={[ben && ['Bu cihaz', 'Şimdi'], ['Bilgisayar, Chrome', 'Örnek oturum, dün 21.10']]} />
-      <Dugme kapali={x.p.mesgul} onClick={() => x.p.islet({ tur: 'oturumKapat', id: x.h.id }, x.kapat)}>{ben ? 'Diğer oturumu kapat' : 'Oturumları kapat'}</Dugme>
+      {DENEME ? <Bilgiler satirlar={[ben && ['Bu cihaz', 'Şimdi'], ['Bilgisayar, Chrome', 'Örnek oturum, dün 21.10']]} />
+        : <p>{ben ? 'Bu cihaz da dahil her yerden çıkarsın, sonra yeniden girersin.' : 'Açık olduğu bütün cihazlardan çıkar. Şifresi değişmez, yeniden girebilir.'}</p>}
+      <Dugme kapali={x.p.mesgul} onClick={() => x.p.islet({ tur: 'oturumKapat', id: x.h.id }, x.kapat)}>{ben && DENEME ? 'Diğer oturumu kapat' : 'Oturumları kapat'}</Dugme>
     </PanelPenceresi>
   );
 }
@@ -338,6 +380,7 @@ export function HesapEkle({ kim, istek, ...x }: PencereProps & { kim?: 'yonetici
         <>
           <Cipler ad="Sınıfı" liste={SINIFLAR.map((n) => [n, n] as const)} deger={f.sinif} sec={(sinif) => yaz({ sinif })} />
           {f.sinif && <p>Program: {programAdi(f.sinif, v.tarih)}. Kendiliğinden gelir.</p>}
+          {['9', '10', '11', '12'].includes(f.sinif ?? '') && <Cipler ad="Okulu" liste={[['okul', 'Okula gidiyor'], ['acik_lise', 'Açık lise']] as const} deger={f.okul ?? 'okul'} sec={(okul) => yaz({ okul })} />}
           <Yazi ad="Velisinin adı" deger={f.veliAd ?? ''} yaz={(veliAd) => yaz({ veliAd })} />
           <Yazi ad="Velisinin telefonu" tip="tel" rakam={11} deger={f.veliTel ?? ''} yaz={(veliTel) => yaz({ veliTel })} />
           {f.sinif && yetiskinOlabilir(f.sinif) && <p>Kendisi 18 yaşını doldurduysa veli alanlarını boş bırakabilirsin.</p>}

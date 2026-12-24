@@ -6,8 +6,9 @@ import { oturumKapat, type Oturum } from '../ortak/oturum';
 import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
 import { gunFarki, uzunTarih } from '../ortak/tarih';
 import { yerineGit } from '../ortak/yol';
+import { DENEME } from '../servis';
 import { AramaPenceresi } from './AramaPenceresi';
-import { BaglantiPenceresi, ErisimKes, HesabiKapat, HesapEkle, HesapPenceresi, KayitYenile, KocSec, KocuAyir, OgrenciKodu, Oturumlar, Silindi, VeriSil, YenilemeYazisi } from './HesapPencereleri';
+import { BaglantiPenceresi, ErisimKes, HesabiKapat, HesapEkle, HesapPenceresi, KayitYenile, KocSec, KocuAyir, Numara, OgrenciKodu, Oturumlar, Silindi, VeriSil, YenilemeYazisi } from './HesapPencereleri';
 import { AYAR, bul, donusGunu, gunYaz, isler, kayitli, tekYonetici, tl, TUR_ADI, type YonetimSatiri } from './mantik';
 import { CopPenceresi, KURAL_DURUMU, KuralPenceresi, SayilarPenceresi, UnitePenceresi } from './KuralPencereleri';
 import { FiyatYazisi, IstekPenceresi, IstekSil, PaketPenceresi, yayinDurumu, ZiyaretciOnizleme } from './PaketPencereleri';
@@ -85,7 +86,7 @@ export function Yonetim({ oturum, yol }: { oturum: Oturum; yol: string }) {
       default: {
         const h = bul(v, a.id);
         if (!h) return null;
-        const P = { hesap: HesapPenceresi, arama: AramaPenceresi, kod: OgrenciKodu, giris: BaglantiPenceresi, baglanti: BaglantiPenceresi, koc: KocSec, yenile: YenilemeYazisi, kayitYenile: KayitYenile, oturum: Oturumlar, kapat: HesabiKapat, silme: VeriSil, kes: ErisimKes, ayir: KocuAyir }[a.tur];
+        const P = { hesap: HesapPenceresi, arama: AramaPenceresi, kod: OgrenciKodu, tel: Numara, giris: BaglantiPenceresi, baglanti: BaglantiPenceresi, koc: KocSec, yenile: YenilemeYazisi, kayitYenile: KayitYenile, oturum: Oturumlar, kapat: HesabiKapat, silme: VeriSil, kes: ErisimKes, ayir: KocuAyir }[a.tur];
         return <P key={a.tur + a.id} {...x} h={h} {...(a.tur === 'giris' ? { kocGirisi: true } : {})} />;
       }
     }
@@ -190,7 +191,7 @@ function Isler({ v, ac, ekle }: { v: YonetimVerisi; ac: (s: YonetimSatiri) => vo
       {kalan > 0 && <div className="iki-uc kalan"><span>{kalan} iş daha</span><Bag className="kucuk" onClick={() => setHepsi(true)}>Hepsini gör</Bag></div>}
       {tekYonetici(v) && (
         <div className="serit sakin">
-          <span><strong>Tek yönetici sensin</strong><small>Telefonun kaybolursa yalnız yedek kodlarınla girersin. Onları sakla.</small></span>
+          <span><strong>Tek yönetici sensin</strong><small>{DENEME ? 'Telefonun kaybolursa yalnız yedek kodlarınla girersin. Onları sakla.' : 'Telefonun kaybolursa kimse girişini yenileyemez. Güvendiğin ikinci bir yönetici ekle.'}</small></span>
           <Bag className="kucuk" onClick={ekle}>Yönetici ekle</Bag>
         </div>
       )}

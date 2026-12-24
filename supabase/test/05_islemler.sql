@@ -97,6 +97,8 @@ insert into test.islem values
   ($$select public.yazisma_ac(test.k('elif'), test.k('hakan'))$$,       '{kerem,nur,deniz,mine,yonetici}'),
   ($$select public.yazisma_ac(null)$$,                                  '{elif,sevgi,deniz,yonetici}'),
   ($$select public.randevu_yap(jsonb_build_object('tur', 'iptal', 'id', test.n('randevu')))$$, '{kerem,sevgi,mine,yonetici}'),
+  ($$select public.yonetim_oku()$$,                                     '{elif,sevgi,deniz}'),
+  ($$select public.yonetim_yap('{"tur": "fiyatlariKapat"}')$$,         '{elif,sevgi,deniz}'),
   ($$select public.izin_yaz('bugun')$$,                                 '{elif,sevgi,yonetici}'),
   ($$select public.yoklama_yaz(1, 2, 3, 4)$$,                           '{sevgi,deniz,yonetici}'),
   ($$select * from public.yoklama_oku(array[test.n('yoklama')])$$,             '{elif,kerem,sevgi,mine,yonetici}'),
@@ -140,7 +142,7 @@ select test.satir('izinsiz denemeler hiçbir şeyi değiştirmedi', $$select 1 f
 
 select test.sonuc('public altındaki her işlem denendi', count(*) = 0, string_agg(p.proname, ', '))
 from pg_proc p where p.pronamespace = 'public'::regnamespace
-  and p.proname not in ('durumum', 'tum_cihazlardan_cik', 'giris_istekleri', 'acik_paketler', 'baglantili_paket',
+  and p.proname not in ('durumum', 'tum_cihazlardan_cik', 'giris_istekleri',
     'veli_haftalik_plan', 'veli_kamplari', 'koc_kimligi', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen', 'randevularim', 'yoklamam', 'mesajlarim',
     'karne_bilgisi', 'karneye_bak', 'mesaj_ilk_hali', 'duyuru_sayisi', 'hesap_durumum', 'haftanin_gunleri', 'kitap_konulari', 'kod_bekleyenler')
   and not exists (select 1 from test.islem where cagri like '%public.' || p.proname || '(%');

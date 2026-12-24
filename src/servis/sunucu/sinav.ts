@@ -12,6 +12,8 @@ const SAAT = 3_600_000;
 interface SablonSatiri {
   id: string;
   ad: string;
+  kok: string;
+  gecerli: boolean;
   yanlis_goturen: number;
   sinav_sablonu_ders: { ders_id: string; soru_sayisi: number; katsayi: number; bolum: KonuluDers['bolum'] | null; ders: { ad: string; sira: number } }[];
 }
@@ -20,6 +22,8 @@ export interface Sablon extends Pick<DenemelerBilgisi, 'dersler' | 'goturme' | '
   id: string;
   /** Ders adı → numarası. */
   dersId: Map<string, string>;
+  /** Kuralı sonradan değişen sınavın eski sürümleri de: eski denemeler onlarda durur. */
+  surumler: string[];
   /** Konu adı → numarası. */
   konuId: Map<string, string>;
 }
@@ -29,10 +33,10 @@ export const adiyla = (m: Map<string, string>, id: string | null | undefined) =>
 export async function sablonOku(ogrenciId: string): Promise<Sablon> {
   const [o] = await al<{ sinav: 'LGS' | 'YKS'; sinav_yili: number; program: string }[]>(vt.from('ogrenci').select('sinav, sinav_yili, program').eq('id', ogrenciId));
   const [sablonlar, [esik]] = await Promise.all([
-    al<SablonSatiri[]>(vt.from('sinav_sablonu').select('id, ad, yanlis_goturen, sinav_sablonu_ders(ders_id, soru_sayisi, katsayi, bolum, ders(ad, sira))').eq('sinav', o.sinav).eq('yil', o.sinav_yili).eq('yayinda', true).order('ad')),
+    al<SablonSatiri[]>(vt.from('sinav_sablonu').select('id, ad, kok, gecerli, yanlis_goturen, sinav_sablonu_ders(ders_id, soru_sayisi, katsayi, bolum, ders(ad, sira))').eq('sinav', o.sinav).eq('yil', o.sinav_yili).eq('yayinda', true).order('ad')),
     al<{ deger: Record<string, number> }[]>(vt.from('ayar').select('deger').eq('anahtar', 'egilim_esigi')),
   ]);
-  const s = sablonlar.find((x) => x.ad.startsWith('TYT')) ?? sablonlar[0];
+  const s = sablonlar.find((x) => x.gecerli && x.ad.startsWith('TYT')) ?? sablonlar.find((x) => x.gecerli);
   if (!s) throw new Error(`${o.sinav_yili} ${o.sinav} için yayında sınav şablonu yok`);
   const satirlar = [...s.sinav_sablonu_ders].sort((a, b) => a.ders.sira - b.ders.sira);
   const konular = await al<{ id: string; ad: string; ders_id: string }[]>(
@@ -40,6 +44,7 @@ export async function sablonOku(ogrenciId: string): Promise<Sablon> {
   );
   return {
     id: s.id,
+    surumler: sablonlar.filter((x) => x.kok === s.kok).map((x) => x.id),
     goturme: s.yanlis_goturen,
     esik: esik.deger[o.sinav],
     veliBekleme: VELI_BEKLEME,
@@ -61,7 +66,7 @@ interface DenemeSatiri {
   silindi_at: string | null;
   itiraz_at: string | null;
   karne_yuklendi_at: string | null;
-  deneme_ders: { ders_id: string; yanlis: number; bos: number }[];
+  deneme_ders: { ders_id: string; dogru: number; yanlis: number }[];
   deneme_eksigi: { konu_id: string; isaretli: boolean; programa: boolean }[];
   deneme_secimi: SecimSatiri | SecimSatiri[] | null;
   deneme_duzeltmesi: { an: string; alan: 'net' | 'yayin' | 'ad' | 'tarih'; ders_id: string | null; eski: string | null; yeni: string | null; veli_gorur: boolean }[];
@@ -69,7 +74,7 @@ interface DenemeSatiri {
   deneme_itirazi: { tur: 'benim_degil' | 'sayi_yanlis'; ders_id: string | null; acildi_at: string; kapandi_at: string | null }[];
 }
 const DENEME = `id, ad, yayin, tarih, kapsam, girildi_at, veliye_acik_at, silindi_at, itiraz_at, karne_yuklendi_at,
-  deneme_ders(ders_id, yanlis, bos), deneme_eksigi(konu_id, isaretli, programa), deneme_secimi(bilinmeyen, oneri, secildi_at),
+  deneme_ders(ders_id, dogru, yanlis), deneme_eksigi(konu_id, isaretli, programa), deneme_secimi(bilinmeyen, oneri, secildi_at),
   deneme_duzeltmesi(an, alan, ders_id, eski, yeni, veli_gorur), deneme_kazanimi(yanlis, bos, kazanim(cumle, ders_id, konu_id)),
   deneme_itirazi(tur, ders_id, acildi_at, kapandi_at)`.replace(/\s+/g, ' ');
 
@@ -103,7 +108,8 @@ function sinavYap(s: Sablon, d: DenemeSatiri, karne?: { koctan: boolean; bakildi
     yayin: d.yayin ?? '',
     tarih: d.tarih,
     kapsam: d.kapsam,
-    dersler: Object.fromEntries(s.dersler.flatMap(({ ad }) => d.deneme_ders.filter((x) => x.ders_id === s.dersId.get(ad)).map((x) => [ad, [x.yanlis, x.bos] as [number, number]]))),
+    // Doğru sayısı esastır: soru sayısı sonradan değişse de net aynı kalır.
+    dersler: Object.fromEntries(s.dersler.flatMap(({ ad, soru }) => d.deneme_ders.filter((x) => x.ders_id === s.dersId.get(ad)).map((x) => [ad, [x.yanlis, soru - x.dogru - x.yanlis] as [number, number]]))),
     isaret: konulari(d.deneme_eksigi.filter((x) => x.isaretli)),
     bilinmeyen: secim?.bilinmeyen.flatMap((x) => adiyla(s.dersId, x) ?? []) ?? [],
     // Veliye seçimin kendisi değil, yalnız seçilen konular gelir.
@@ -125,7 +131,7 @@ function sinavYap(s: Sablon, d: DenemeSatiri, karne?: { koctan: boolean; bakildi
 
 /** Satır kuralları süzer: veliye yalnız ona açılmış denemeler gelir. */
 export async function sinavlariOku(ogrenciId: string, s: Sablon, veli = false): Promise<Sinav[]> {
-  const l = await al<DenemeSatiri[]>(vt.from('deneme').select(DENEME).eq('ogrenci_id', ogrenciId).eq('sablon_id', s.id).order('tarih').order('girildi_at'));
+  const l = await al<DenemeSatiri[]>(vt.from('deneme').select(DENEME).eq('ogrenci_id', ogrenciId).in('sablon_id', s.surumler).order('tarih').order('girildi_at'));
   return Promise.all(l.map(async (d) => {
     const [karne] = veli || !d.karne_yuklendi_at ? [] : await al<{ koctan: boolean; bakildi: boolean }[]>(vt.rpc('karne_bilgisi', { p_deneme: d.id }));
     return sinavYap(s, d, karne);

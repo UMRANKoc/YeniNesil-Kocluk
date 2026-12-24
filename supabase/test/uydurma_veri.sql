@@ -73,7 +73,8 @@ insert into public.kamp (ad, ekleyen_id) values ('Deniz kampı', test.k('deniz')
 insert into public.kamp_video (kamp_id, sira, baslik, youtube_id, sure_sn) select id, 1, 'Örnek video', 'abcdefghijk', 1020 from public.kamp;
 insert into public.tatil values ('2027-01-01', 'Yılbaşı');
 update public.ayar set deger = 'true' where anahtar = 'karne_yukleme_acik';
-insert into public.paket (ad, sure_ay, gorunurluk) values ('Kapalı', 1, 'kapali'), ('Bağlantılı', 1, 'baglanti'), ('Açık', 1, 'acik');
+insert into public.paket (ad, sure_ay, gorusme_sayisi, dahil, iade, sira, yayin, gorunurluk) values
+  ('Kapalı', 1, 4, '{Haftalık program}', 'Örnek koşul', 1, true, 'kapali'), ('Bağlantılı', 5, 20, '{Haftalık program}', 'Örnek koşul', 2, true, 'baglanti'), ('Açık', 1, 4, '{Haftalık program}', 'Örnek koşul', 3, true, 'acik');
 insert into public.paket_fiyati (paket_id, tutar_kurus) select id, 100000 from public.paket;
 
 -- Her öğrenciye aynı kayıtlar.
@@ -179,7 +180,8 @@ begin
     insert into public.yoklama (ogrenci_id, hafta_basi, uyku, stres, odak, motivasyon) values (o.id, v_hafta - 14, 5, 6, 7, 8);
     insert into public.koc_notu (ogrenci_id, koc_id, govde) values (o.id, o.koc_id, 'Koçun özel notu');
     insert into public.takip (ogrenci_id, koc_id, gun, satir, veri, isaret) values (o.id, o.koc_id, gizli.bugun() - 20, 'sessiz-' || o.id || '-eski', '{}', '{"is": "yarin"}');
-    insert into public.kayit_paketi (ogrenci_id, paket_id, tutar_kurus) select o.id, p.id, 100000 from public.paket p limit 1;
+    insert into public.kayit_paketi (ogrenci_id, paket_id, tutar_kurus, ad, bitis, iade) select o.id, p.id, 100000, p.ad, gizli.bugun() + 20, p.iade from public.paket p order by p.sira limit 1;
+    insert into public.devir_notu (ogrenci_id, govde) values (o.id, 'Örnek devir notu');
     insert into public.veri_talebi (ogrenci_id, isteyen_id, tur) values (o.id, o.id, 'indirme');
   end loop;
 end $$;
