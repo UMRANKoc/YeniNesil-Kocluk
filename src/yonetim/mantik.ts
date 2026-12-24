@@ -220,6 +220,20 @@ export function yonet(v: YonetimVerisi, is: YonetimIsi, { saat, rastgele, kod }:
     case 'oturumKapat':
       return bitir({}, { mesaj: 'Kapatıldı.' }, 'Hesap', 'oturumlar kapatıldı', hesap().id);
 
+    case 'tatilEkle': {
+      const ad = is.ad.trim();
+      if (!is.gun || is.gun < bugun) red('Bugünden sonraki bir gün seç.');
+      if (!ad) red('Tatilin adını yaz.');
+      return bitir({ tatilListesi: [...v.tatilListesi.filter((t) => t.gun !== is.gun), { gun: is.gun, ad }].sort((a, b) => a.gun.localeCompare(b.gun)), tatiller: [...new Set([...v.tatiller, is.gun])] }, { mesaj: `${gun(is.gun)} tatil.` }, 'Ayar', `${gun(is.gun)} tatil: ${ad}`);
+    }
+    case 'tatilSil':
+      return bitir({ tatilListesi: v.tatilListesi.filter((t) => t.gun !== is.gun), tatiller: v.tatiller.filter((t) => t !== is.gun) }, { mesaj: `${gun(is.gun)} artık tatil değil.` }, 'Ayar', `${gun(is.gun)} tatil olmaktan çıktı`);
+    case 'sorumluSec': {
+      const x = is.id ? hesap() : undefined;
+      if (x && (x.tur !== 'yonetici' || x.kapali || x.davet)) red('Yalnız girişi açık bir yönetici seçilir.');
+      return bitir({ sorumlu: x?.id }, { mesaj: x ? `Sorumlu: ${x.ad}.` : 'Sorumlu kaldırıldı.' }, 'Ayar', x ? `Koç izindeyken sorumlu: ${x.ad}` : 'Koç izindeyken sorumlu kaldırıldı');
+    }
+
     case 'hesapAc':
       return hesapAc(is.hesap);
     case 'davetIptal': {
@@ -472,7 +486,7 @@ export function geriAl(simdiki: YonetimVerisi, once: YonetimVerisi, saat: string
   return { ...once, kayit: [{ ...son, saat, yazi: `${son.yazi}, geri alındı` }, ...simdiki.kayit] };
 }
 
-export type YonetimSatiri = { id: string; ad: string; not: string; dugme: string; ac: 'giris' | 'baglanti' | 'koc' | 'yenile' | 'unite' | 'istekler' | 'arama' | 'kod' };
+export type YonetimSatiri = { id: string; ad: string; not: string; dugme: string; ac: 'giris' | 'baglanti' | 'koc' | 'yenile' | 'unite' | 'istekler' | 'arama' | 'kod' | 'hesap' };
 
 /** Bugün seni bekleyenler, önem sırasıyla. */
 export function isler(v: YonetimVerisi): YonetimSatiri[] {
@@ -480,7 +494,9 @@ export function isler(v: YonetimVerisi): YonetimSatiri[] {
   const acik = v.hesaplar.filter((h) => !h.kapali);
   const yeni = v.istekler.filter((i) => i.durum === 'Yeni');
   const dolan = yeni.filter((i) => donusGunu(v, i) <= bugun).length;
+  const izinli = v.izinliler.filter((i) => i.bekleyen.length && (!v.sorumlu || v.sorumlu === v.ben));
   return [
+    ...izinli.map((i) => ({ id: i.id, ad: `${bul(v, i.id)?.ad ?? 'Koç'} izinde, ${i.bekleyen.length} yoklamaya bakılmadı`, not: `${i.bekleyen.join(', ')}. Yanıtları sen göremezsin, öğrenciyi ya da velisini ara.`, dugme: 'Koçun hesabı', ac: 'hesap' as const })),
     ...acik.filter((h) => h.girisBekler).map((h) => ({ id: h.id, ad: `${h.ad} giriş yapamıyor`, not: 'Doğrulama telefonu yanında değil.', dugme: 'Girişini yenile', ac: 'giris' as const })),
     ...acik.flatMap((h) => {
       const x = h.arama && { dogrula: ['aranmayı bekliyor', 'Şifresini yeniledi, doğrulanacak.', 'Ara ve doğrula'], bildirim: ['şifremi ben değiştirmedim dedi', 'Yazışması kapalı. Bugün ara.', 'Ara'], istemedim: ['şifre isteği kendisinin değilmiş', 'İstek ve bağlantı kapandı.', 'Bak'] }[h.arama];

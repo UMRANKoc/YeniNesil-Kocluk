@@ -148,5 +148,5 @@ select test.sonuc('public altındaki her işlem denendi', count(*) = 0, string_a
 from pg_proc p where p.pronamespace = 'public'::regnamespace
   and p.proname not in ('durumum', 'tum_cihazlardan_cik', 'giris_istekleri',
     'veli_haftalik_plan', 'veli_kamplari', 'koc_kimligi', 'veli_haftalik_ozet', 'deneme_paylas', 'program_acildi', 'yoklama_bekleyen', 'randevularim', 'yoklamam', 'mesajlarim',
-    'karne_bilgisi', 'karneye_bak', 'karnem', 'karne_haberi', 'karnemi_sil', 'ek_sahibi', 'izinlerim', 'izin_degistir', 'bekleyen_ekim', 'mesaj_ilk_hali', 'duyuru_sayisi', 'hesap_durumum', 'haftanin_gunleri', 'kitap_konulari', 'kod_bekleyenler')
+    'karne_bilgisi', 'karneye_bak', 'karnem', 'karne_haberi', 'karnemi_sil', 'ek_sahibi', 'izinlerim', 'kurum_sorumlusu', 'izin_degistir', 'bekleyen_ekim', 'mesaj_ilk_hali', 'duyuru_sayisi', 'hesap_durumum', 'haftanin_gunleri', 'kitap_konulari', 'kod_bekleyenler')
   and not exists (select 1 from test.islem where cagri like '%public.' || p.proname || '(%');

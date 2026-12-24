@@ -425,6 +425,8 @@ details.yanitlari { display: block; padding: 0 16px; }
 .beklenen h2 { font-size: 20px; line-height: 1.2; font-weight: 800; }
 .izin { padding: 16px; border-radius: 16px; background: #fff; }
 .izin .bag { margin-left: -8px; }
+.ayar h2 { margin: 0 0 6px; font-size: 20px; }
+.ayar form { margin-top: 14px; }
 .izin h2 { margin: 0; font-size: 20px; }
 .izin h3 { margin: 16px 0 4px; font-size: 17px; font-weight: 700; }
 .izin p { margin: 0 0 8px; }

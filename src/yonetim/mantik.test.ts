@@ -182,3 +182,17 @@ it('ziyaretçi formu', () => {
   expect(formEksigi(f)).toMatch(/^Telefonu/);
   expect([formEksigi({ ...f, iletisim: 'a@ornek.com' }), formEksigi({ ...f, iletisim: '0500 111 22 33', sinif: '' })]).toEqual(['', 'Sınıfı seçin.']);
 });
+
+it('kurum ayarları', () => {
+  const t = yap(V, { tur: 'tatilEkle', gun: '2027-01-04', ad: 'Örnek tatil' });
+  expect(t.tatilListesi.map((x) => x.gun)).toEqual(['2027-01-04', '2027-03-09']);
+  expect(t.tatiller).toContain('2027-01-04');
+  expect(yap(t, { tur: 'tatilSil', gun: '2027-01-04' }).tatiller).toEqual(V.tatiller);
+  expect(olmaz(V, { tur: 'tatilEkle', gun: '2026-12-01', ad: 'x' })).toMatch(/^Bugünden/);
+  expect(olmaz(V, { tur: 'sorumluSec', id: 'deniz' })).toMatch(/^Yalnız/);
+  // Koç izindeyken bekleyen, yalnız sorumluya düşer. Sorumlu yoksa her yönetici görür.
+  const z = { ...V, izinliler: [{ id: 'deniz', bitis: V.tarih, bekleyen: ['Kerem'] }] };
+  expect(isler(z)[0].ad).toBe('Deniz Hoca izinde, 1 yoklamaya bakılmadı');
+  expect(isler({ ...z, sorumlu: 'baska' })[0].ad).not.toContain('izinde');
+  expect(isler({ ...z, sorumlu: undefined })[0].ad).toContain('izinde');
+});

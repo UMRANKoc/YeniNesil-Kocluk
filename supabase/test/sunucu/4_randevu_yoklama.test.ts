@@ -28,6 +28,13 @@ describe('randevu', () => {
   const [alinan, davet, velinin] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
   const yap = (h: Hesap, is: RandevuIsi) => servis.randevuYap(h, is);
 
+  it('koç görüşme adresini yazar', async () => {
+    const k = await gir('deniz');
+    const oda = { baglanti: 'https://meet.google.com/abc-defg-hij', yedek: 'https://zoom.us/j/1' };
+    expect((await servis.randevuYap(k, { tur: 'oda', ...oda })).oda).toEqual(oda);
+    expect((await servis.randevuYap(k, { tur: 'oda', baglanti: oda.baglanti })).oda).toEqual({ baglanti: oda.baglanti });
+  });
+
   it('koç yer açar, davet eder', async () => {
     const h = await gir('deniz');
     const ilk = await servis.randevulariOku(h);

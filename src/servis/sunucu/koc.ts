@@ -22,7 +22,7 @@ let satirlar = new Map<string, KocSatiri>();
 async function kocVerisi(): Promise<KocVerisi> {
   const tarih = bugunTarihi();
   const simdi = Date.now();
-  const [k, r, izin, m, tatiller] = await Promise.all([
+  const [k, r, izin, m, tatiller, sorumlu] = await Promise.all([
     al<Gelen>(vt.rpc('koc_listem')),
     kisininRandevulari(),
     kocunIzni(),
@@ -32,6 +32,7 @@ async function kocVerisi(): Promise<KocVerisi> {
       throw e;
     }),
     al<{ gun: string }[]>(vt.from('tatil').select('gun').order('gun')),
+    al<string | null>(vt.rpc('kurum_sorumlusu')),
   ]);
   const yoklamalar = await gelenYoklamalar(r.ayar, r.randevular);
   const kapali = m?.ayar.tatiller ?? tatiller.map((t) => t.gun);
@@ -63,6 +64,7 @@ async function kocVerisi(): Promise<KocVerisi> {
     gorusmeler: kocunGorusmeleri(r.ayar, r.randevular, tarih, simdi),
     yoklamalar: yoklamalar.map(({ karar: _, an: __, ...y }) => ({ ...y, telefon: y.telefon ?? '' })),
     izin: izin?.sure,
+    sorumlu: sorumlu ?? undefined,
     toplu,
     topluEnEski: enEski ? `${Math.max(1, isGunuFarki(enEski, tarih, kapali))} iş günü` : '',
     uzunKalan: l.uzunKalan,

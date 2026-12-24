@@ -2,6 +2,18 @@ import type { BugunVerisi, KocVerisi, Randevu, RandevuAyari, RandevuVerisi, Rand
 import { bugunTarihi, gunEkle, haftaninGunu, uzunTarih } from '../ortak/tarih';
 
 const DK = 60_000;
+
+/** Yapıştırılan Meet ya da Zoom adresi. Başındaki https yoksa eklenir. null: başka bir şey yazılmış. */
+export function odaAdresi(yazi: string): string | null {
+  const t = yazi.trim();
+  try {
+    const u = new URL(/^https?:/i.test(t) ? t.replace(/^http:/i, 'https:') : `https://${t}`);
+    return u.pathname.length > 1 && /^(meet\.google\.com|([\w-]+\.)*zoom\.us)$/.test(u.hostname) ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export const dakika = (saat: string) => {
   const [a, b] = saat.split('.').map(Number);
   return a * 60 + b;

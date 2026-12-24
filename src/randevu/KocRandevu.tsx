@@ -9,11 +9,11 @@ import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
 import { bugunTarihi, gunAraligi, gunFarki, haftaninGunu, kisaTarih, uzunTarih } from '../ortak/tarih';
 import { yerineGit } from '../ortak/yol';
 import { DENEME, type Randevu, type RandevuYeri } from '../servis';
-import { anYazisi, baslangic, dakika, doluluk, katilim, onunde, saatten, sirala, surer, tasimaOnerisi, TUR_ADI, yerleriBol } from './mantik';
+import { anYazisi, baslangic, dakika, doluluk, katilim, odaAdresi, onunde, saatten, sirala, surer, tasimaOnerisi, TUR_ADI, yerleriBol } from './mantik';
 import { Bekleme, gorusmeyiAc, Kart, SaatSecenekleri, useRandevuIsi, Uyari, yeniKimlik } from './Parcalar';
 import { useRandevu } from './useRandevu';
 
-type Acik = { tur: 'yer' } | { tur: 'tasi' } | { tur: 'koy'; yer: RandevuYeri } | { tur: 'not' | 'islem' | 'ara' | 'yeniden' | 'saat'; id: string };
+type Acik = { tur: 'yer' } | { tur: 'tasi' } | { tur: 'oda' } | { tur: 'koy'; yer: RandevuYeri } | { tur: 'not' | 'islem' | 'ara' | 'yeniden' | 'saat'; id: string };
 
 /** Randevunun koçtaki kısa açıklaması. */
 const kimden = (r: Randevu) => ({ sabit: 'Sabit görüşme', ogrenci: 'Kendisi aldı', koc: 'Senin davetin', veli: r.katilan === 'veli' ? `Velisi aldı, ${r.ogrenci} katılmıyor` : `Velisi aldı, ${r.ogrenci} ile birlikte` })[r.tur];
@@ -109,6 +109,11 @@ export function KocRandevu({ oturum }: { oturum: Oturum }) {
 
     return (
       <>
+        {!v.oda && (
+          <Kart baslik="Görüşme adresin yok" metin={['Görüntülü görüşmede “Katıl” düğmesi bu adresi açar.']}>
+            <Dugme bos onClick={() => ac({ tur: 'oda' })}>Adresini yaz</Dugme>
+          </Kart>
+        )}
         <section className="liste">
           <h2>Bugün</h2>
           <div className="gorusmeler">{bugun.length ? bugun.map(bugunSatiri) : <p>Bugün görüşme yok.</p>}</div>
@@ -165,6 +170,10 @@ export function KocRandevu({ oturum }: { oturum: Oturum }) {
           </div>
         </section>
 
+        {v.oda && (
+          <div className="iki-uc"><span className="soluk">Görüşme adresin: {new URL(v.oda.baglanti).hostname}{v.oda.yedek ? '' : ', yedeği yok'}</span><Bag className="kucuk" onClick={() => ac({ tur: 'oda' })}>Değiştir</Bag></div>
+        )}
+
         {D && (
           <Kart baslik={`${gunAraligi(D.bas, D.son)}: ${D.hepsi} yerin ${D.dolu} tanesi dolu`}>
             {D.satirlar.map((s) => (
@@ -185,6 +194,7 @@ export function KocRandevu({ oturum }: { oturum: Oturum }) {
     const ortak = { kapat, bildirim };
     const vazgec = (ad = 'Vazgeç') => <Bag className="duz" onClick={kapat}>{ad}</Bag>;
     if (acik.tur === 'yer') return <YerAcPenceresi defter={d} is={is} gun={gun} setGun={setGun} {...ortak} />;
+    if (acik.tur === 'oda') return <OdaPenceresi defter={d} is={is} {...ortak} />;
     if (acik.tur === 'koy') return <KoyPenceresi key={acik.yer.id} defter={d} is={is} yer={acik.yer} {...ortak} />;
     if (acik.tur === 'tasi') {
       const tasinan = sirala(randevular.filter((r) => r.tur === 'sabit' && r.tarih === v.tatil && surer(r)));
@@ -307,6 +317,29 @@ function YerAcPenceresi({ defter: d, is, gun: ilk, setGun, kapat, bildirim }: Pe
       <p role="status">{yeni.length ? `${yeni.length} yer açılır: ${yeni.join(', ')}.` : 'Bu aralıkta boş yer çıkmıyor.'}{atlanan.length > 0 && ` Zaten kullanılan: ${atlanan.join(', ')}.`}</p>
       <Uyari>{is.uyari}</Uyari>
       <Dugme type="submit" kapali={d.mesgul}>Yerleri aç</Dugme>
+      <Vazgec kapat={kapat} />
+    </Cerceve>
+  );
+}
+
+function OdaPenceresi({ defter: d, is, kapat, bildirim }: PencereOrtak) {
+  const [ana, setAna] = useState(d.veri!.oda?.baglanti ?? '');
+  const [yedek, setYedek] = useState(d.veri!.oda?.yedek ?? '');
+  const gonder = () => {
+    const baglanti = odaAdresi(ana);
+    const y = yedek.trim() && odaAdresi(yedek);
+    if (!baglanti) return is.setUyari('Meet ya da Zoom adresini olduğu gibi yapıştır.');
+    if (y === null) return is.setUyari('Yedek adres de Meet ya da Zoom olmalı. Yoksa boş bırak.');
+    if (y === baglanti) return is.setUyari('Yedek, ilk adresten farklı olmalı.');
+    void is.islet({ tur: 'oda', baglanti, yedek: y || undefined }, 'Kaydedildi. Bundan sonraki görüşmeler bu adreste.');
+  };
+  return (
+    <Cerceve ust="Randevular" baslik="Görüşme adresin" kapat={kapat} bildirim={bildirim} gonder={gonder}>
+      <p>Bütün görüşmelerin aynı adreste olur. Bekleme odasını aç ki sıradaki öğrenci içeri girmesin.</p>
+      <label className="yazi">Meet ya da Zoom adresi<input inputMode="url" autoComplete="off" maxLength={500} placeholder="https://meet.google.com/…" value={ana} onChange={(e) => { setAna(e.target.value); is.setUyari(''); }} /></label>
+      <label className="yazi">Yedek adres (isteğe bağlı)<input inputMode="url" autoComplete="off" maxLength={500} value={yedek} onChange={(e) => { setYedek(e.target.value); is.setUyari(''); }} /></label>
+      <Uyari>{is.uyari}</Uyari>
+      <Dugme type="submit" kapali={d.mesgul}>Kaydet</Dugme>
       <Vazgec kapat={kapat} />
     </Cerceve>
   );

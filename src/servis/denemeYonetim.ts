@@ -26,6 +26,9 @@ const ORNEK: YonetimVerisi = {
   ben: 'selin',
   // Yıldan bağımsız resmî tatiller. Dinî bayramlar her yıl eklenmelidir.
   tatiller: ['01-01', '04-23', '05-01', '05-19', '07-15', '08-30', '10-29'],
+  tatilListesi: [{ gun: '2027-03-09', ad: 'Ramazan Bayramı, 1. gün' }],
+  sorumlu: 'selin',
+  izinliler: [],
   hesaplar: [
     { id: 'selin', tur: 'yonetici', ad: 'Selin Hoca', koc: true, brans: 'Rehberlik', tel: tel(1) },
     { id: 'deniz', tur: 'koc', ad: 'Deniz Hoca', koc: true, brans: 'Türkçe', tel: tel(3) },

@@ -96,7 +96,7 @@ alter table public.kayit_paketi
 
 -- Kim, ne zaman, ne yaptı: panelde okunan satır. Ad yazılmaz, kayit_id hesabın kimliğidir.
 alter table public.islem_kaydi
-  add column tur text check (tur in ('Hesap', 'Fiyat', 'Konu', 'Şablon')),
+  add column tur text check (tur in ('Hesap', 'Fiyat', 'Konu', 'Şablon', 'Ayar')),
   add column yazi text,
   -- Hesabı olmayan branş öğretmeni.
   add column yapan_ad text;
@@ -420,6 +420,19 @@ as $$
   )) from public.sinav_sablonu s where s.kok = p_kok order by s.surum desc limit 1
 $$;
 
+-- Koç izindeyken okunmamış yoklamaları listesinde gören yönetici. Hesabı kapandıysa yok sayılır.
+insert into public.ayar (anahtar, deger) values ('kurum_sorumlusu', 'null');
+create function gizli.kurum_sorumlusu() returns uuid
+language sql stable security definer set search_path = ''
+as $$
+  select h.id from public.ayar a join public.hesap h on h.id::text = a.deger #>> '{}' and h.rol = 'yonetici' and h.durum = 'acik'
+  where a.anahtar = 'kurum_sorumlusu'
+$$;
+-- Koçun izin ekranındaki ad.
+create function public.kurum_sorumlusu() returns text
+language sql stable security definer set search_path = ''
+as $$ select btrim(h.ad || ' ' || h.soyad) from public.hesap h where h.id = gizli.kurum_sorumlusu() and gizli.personel_mi() $$;
+
 create function public.yonetim_oku() returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -428,6 +441,15 @@ begin
   return jsonb_build_object(
     'tarih', gizli.bugun(), 'ben', auth.uid(),
     'tatiller', (select coalesce(jsonb_agg(t.gun order by t.gun), '[]') from public.tatil t where t.gun >= gizli.bugun() - 30),
+    'tatilListesi', (select coalesce(jsonb_agg(jsonb_build_object('gun', t.gun, 'ad', t.ad) order by t.gun), '[]') from public.tatil t where t.gun >= gizli.bugun()),
+    'sorumlu', gizli.kurum_sorumlusu(),
+    -- Yalnız kimin beklediği. Yoklamanın yanıtını yönetici göremez.
+    'izinliler', (select coalesce(jsonb_agg(jsonb_build_object('id', z.koc_id, 'bitis', z.bitis, 'bekleyen', (
+        select coalesce(jsonb_agg(h.ad order by y.gonderildi_at), '[]') from public.yoklama y
+        join public.ogrenci x on x.id = y.ogrenci_id and x.koc_id = z.koc_id join public.hesap h on h.id = x.id and h.durum = 'acik'
+        left join public.yoklama_karari r on r.yoklama_id = y.id
+        where y.gonderildi_at > now() - interval '7 days' and coalesce(r.karar, 'gorusulecek') = 'gorusulecek' and gizli.riza_var(x.id, 'yoklama'))) order by z.bitis, z.koc_id), '[]')
+      from public.koc_izni z where gizli.bugun() between z.baslangic and z.bitis),
     'hesaplar', gizli.yonetim_hesaplari(),
     'paketler', (select coalesce(jsonb_agg(gizli.paket_json(k) order by k.sira, k.ad, k.id), '[]') from public.paket k where k.atildi is null),
     'cop', (select coalesce(jsonb_agg(jsonb_build_object('gun', k.atildi, 'paket', gizli.paket_json(k)) order by k.atildi desc, k.id), '[]') from public.paket k where k.atildi is not null),
@@ -994,6 +1016,32 @@ begin
     where sd.sablon_id = sb.id and sd.ders_id = x.ders_id;
     v_yazi := t;
 
+  -- ------------------------------ kurum ayarları
+  when 'tatilEkle', 'tatilSil' then
+    v_ktur := 'Ayar'; v_geri := false;
+    v_gun := (p_is ->> 'gun')::date;
+    if v_gun is null or v_gun not between v_bugun and v_bugun + 730 then
+      raise exception 'Bugünden sonraki bir gün seç.';
+    end if;
+    if v_tur = 'tatilEkle' then
+      t := left(btrim(coalesce(p_is ->> 'ad', '')), 80);
+      if t = '' then
+        raise exception 'Tatilin adını yaz.';
+      end if;
+      insert into public.tatil (gun, ad) values (v_gun, t) on conflict (gun) do update set ad = excluded.ad;
+      v_yazi := format('%s tatil: %s', to_char(v_gun, 'DD.MM.YYYY'), t);
+    else
+      delete from public.tatil where gun = v_gun;
+      v_yazi := format('%s tatil olmaktan çıktı', to_char(v_gun, 'DD.MM.YYYY'));
+    end if;
+  when 'sorumluSec' then
+    v_ktur := 'Ayar'; v_geri := false;
+    if v_id is not null and not exists (select 1 from public.hesap where id = v_id and rol = 'yonetici' and durum = 'acik') then
+      raise exception 'Bu hesap artık yok.';
+    end if;
+    update public.ayar set deger = coalesce(to_jsonb(v_id), 'null') where anahtar = 'kurum_sorumlusu';
+    v_yazi := coalesce('Koç izindeyken sorumlu: ' || (select btrim(ad || ' ' || soyad) from public.hesap where id = v_id), 'Koç izindeyken sorumlu kaldırıldı');
+
   when 'geriAl' then
     select * into g from gizli.geri_is where yapan_id = auth.uid() and an > now() - interval '10 minutes' and tur <> '';
     if not found then
@@ -1174,7 +1222,7 @@ $$;
 
 -- ---------------------------------------------------------------- izinler
 
-grant execute on function public.yonetim_oku(), public.yonetim_yap(jsonb) to authenticated;
+grant execute on function public.yonetim_oku(), public.kurum_sorumlusu(), public.yonetim_yap(jsonb) to authenticated;
 grant all on public.devir_notu to service_role;
 grant all on all tables in schema gizli to service_role;
 grant execute on all functions in schema public, gizli, sunucu to service_role;

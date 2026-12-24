@@ -113,12 +113,17 @@ async function randevulariOku({ rol }: Hesap): Promise<RandevuVerisi> {
   }
   if (rol !== 'koc') return ortak;
   const tatiller = (await al<{ gun: string }[]>(vt.from('tatil').select('gun').gte('gun', tarih).order('gun'))).map((t) => t.gun);
-  return { ...ortak, gunler: isGunleri(tarih, 5, tatiller), dolu: [], tatil: yaklasanTatil(tarih, tatiller), adaylar: await adaylar(v.ayar, v.randevular, tarih) };
+  const [oda] = await al<{ baglanti: string; yedek_baglanti: string | null }[]>(vt.from('gorusme_odasi').select('baglanti, yedek_baglanti'));
+  return { ...ortak, oda: oda && { baglanti: oda.baglanti, yedek: oda.yedek_baglanti ?? undefined }, gunler: isGunleri(tarih, 5, tatiller), dolu: [], tatil: yaklasanTatil(tarih, tatiller), adaylar: await adaylar(v.ayar, v.randevular, tarih) };
 }
 
 export const randevu = {
   randevulariOku,
   async randevuYap(hesap, is) {
+    if (is.tur === 'oda') {
+      await al(vt.from('gorusme_odasi').upsert({ baglanti: is.baglanti, yedek_baglanti: is.yedek ?? null }));
+      return randevulariOku(hesap);
+    }
     const oldu = await al<boolean>(vt.rpc('randevu_yap', { p_is: is }));
     return { ...(await randevulariOku(hesap)), ...(!oldu && { kapildi: true }) };
   },
