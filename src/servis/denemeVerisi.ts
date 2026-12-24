@@ -1,0 +1,53 @@
+import type { DavetTuru, Program, Rol } from './tipler';
+
+// Buradaki bütün kişiler uydurmadır. Gerçek öğrenci bilgisi yazılmaz.
+
+export interface DenemeHesabi {
+  rol: Rol;
+  ad: string;
+  program?: Program;
+  yeniMesaj?: boolean;
+  gorusme?: { saat: string };
+}
+
+export const HESAPLAR: Record<string, DenemeHesabi> = {
+  'elif.n27': {
+    rol: 'ogrenci',
+    ad: 'Elif Naz Nalbant',
+    program: {
+      satir: ['Bugün derste:', 'Matematik, Fen'],
+      dershane: true,
+      yoklama: false,
+      gorevler: [
+        { id: 'm', tur: 'test', soru: 12, ders: 'Matematik', gorev: 'Kareköklü İfadeler, 12 soru', kisa: '12 soru', kaynak: 'Matematik soru bankası, test 4, sayfa 52', sure: 25, neden: 'Bugünkü dersin tekrarı' },
+        { id: 'f', tur: 'not', ders: 'Fen', gorev: 'Ders notunu gözden geçir', kisa: 'ders notu', kaynak: 'Bugünkü ders defterin', sure: 10, neden: 'Bugünkü dersin tekrarı' },
+      ],
+    },
+  },
+  'kerem.a27': {
+    rol: 'ogrenci',
+    ad: 'Kerem Akın',
+    yeniMesaj: true,
+    gorusme: { saat: '19.30' },
+    program: {
+      satir: ['Bu hafta:', 'Kareköklü İfadeler'],
+      dershane: false,
+      yoklama: true,
+      gorevler: [
+        { id: 'v', tur: 'video', ders: 'Matematik', gorev: 'Kareköklü İfadeler videosunu izle', kisa: 'konu videosu', kaynak: 'Video 17 dakika, kalanı not alman için', sure: 25, neden: 'Takvimde sıradaki konu' },
+        { id: 'm', tur: 'test', soru: 12, bagli: 'v', ders: 'Matematik', gorev: 'Kareköklü İfadeler, 12 soru', kisa: '12 soru', kaynak: 'Matematik soru bankası, test 4, sayfa 52', sure: 25, neden: 'İzlediğin videonun testi' },
+        { id: 't', tur: 'test', soru: 10, devir: true, ders: 'Türkçe', gorev: '10 paragraf sorusu', kisa: '10 paragraf', kaynak: 'Paragraf kitabı, test 7, sayfa 31', sure: 20, neden: 'Son denemede eksik çıktı' },
+      ],
+    },
+  },
+  'sevgi.v27': { rol: 'veli', ad: 'Sevgi Nalbant' },
+  'deniz.koc': { rol: 'koc', ad: 'Deniz Hoca' },
+};
+
+export const DAVETLER: Record<string, { tur: DavetTuru; kullaniciAdi: string; durum?: 'dolmus' | 'kullanilmis' }> = {
+  ogrenci: { tur: 'ogrenci', kullaniciAdi: 'elif.n27' },
+  veli: { tur: 'veli', kullaniciAdi: 'sevgi.v27' },
+  yenileme: { tur: 'yenileme', kullaniciAdi: 'elif.n27' },
+  dolmus: { tur: 'ogrenci', kullaniciAdi: 'elif.n27', durum: 'dolmus' },
+  kullanilmis: { tur: 'ogrenci', kullaniciAdi: 'elif.n27', durum: 'kullanilmis' },
+};

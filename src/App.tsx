@@ -1,0 +1,27 @@
+import { Bugun } from './bugun/Bugun';
+import { DenemeSayfasi } from './deneme/DenemeSayfasi';
+import { Davet } from './giris/Davet';
+import { Giris } from './giris/Giris';
+import { oturumKapat, useOturum } from './ortak/oturum';
+import { Dugme, Ekran } from './ortak/parcalar';
+import { useYol } from './ortak/yol';
+import { DENEME } from './servis';
+
+export function App() {
+  const yol = useYol();
+  const oturum = useOturum();
+
+  const davet = /^davet\/([\w-]+)$/.exec(yol)?.[1];
+  if (davet) return <Davet key={davet} davet={davet} />;
+  if (DENEME && yol === 'deneme') return <DenemeSayfasi />;
+  if (!oturum) return <Giris />;
+  if (oturum.rol === 'ogrenci') return <Bugun key={oturum.kullaniciAdi} oturum={oturum} />;
+  return (
+    <Ekran
+      baslik="Giriş tamam"
+      metin={oturum.rol === 'veli' ? 'Haftalık özet burada açılacak. Bu ekran henüz hazır değil.' : '“Bugün kime bakmalıyım?” burada açılacak. Bu ekran henüz hazır değil.'}
+    >
+      <Dugme bos onClick={oturumKapat}>Çıkış yap</Dugme>
+    </Ekran>
+  );
+}

@@ -1,1 +1,43 @@
-# YeniNesil-Kocluk
+# Yeni Nesil Koçluk
+
+LGS ve YKS öğrencileri için koçluk sitesinin ilk hâli. Önce telefon için yapıldı, ana ekrana uygulama gibi kurulur.
+
+**Şu an uydurma verilerle çalışır.** Gerçek giriş ve veritabanı bağlı değildir. Gerçek öğrenci bilgisi, şifre veya gizli anahtar bu depoya yazılmaz.
+
+## Neler var
+
+- Giriş: her gün giriş, öğrencinin ve velinin ilk girişi, şifre yenileme, koçun iki adımı, bütün hata hâlleri
+- Öğrencinin Bugün ekranı: dershaneye giden ve gitmeyen iki hâliyle
+- İnternet yokken işaretleme; bağlanınca kendiliğinden gönderme
+
+Diğer ekranlar henüz yok, düğmeleri bunu söyler.
+
+## Çalıştırma
+
+Node 22 gerekir.
+
+```
+npm install
+npm run dev      # geliştirme
+npm test         # kuralların testleri
+npm run build    # yayımlanacak site: dist/
+```
+
+Giriş ekranının altındaki **Örnek hesaplar** (`#/deneme`) bütün hâlleri açar.
+
+## Klasörler
+
+| Yer | Ne var |
+|---|---|
+| `src/giris` | Giriş ekranları |
+| `src/bugun` | Bugün ekranı; kurallar `mantik.ts`, bekleyen işaretler `kuyruk.ts` |
+| `src/servis` | Sunucuyla konuşan tek kapı |
+| `src/ortak` | Oturum, depo, metin ve ortak parçalar |
+| `src/deneme` | Örnek hesaplar sayfası |
+
+## Gerçek sunucu bağlanırken
+
+1. `src/servis/tipler.ts` içindeki `Servis` arayüzünü uygulayan yeni bir dosya yazılır.
+2. `src/servis/index.ts` onu kullanır ve `DENEME` `false` yapılır. Ekranlar değişmez.
+3. Şunlar tarayıcıda değil **sunucuda** denetlenmelidir: hesap türü, deneme sayısı ve bekleme, şifre kuralı, bağlantının 72 saat ve tek kullanım sınırı, veli onayı, oturum süresi, kimin hangi veriyi gördüğü.
+4. Veli onayı ve aydınlatma metinlerini önce hukukçu onaylar.
