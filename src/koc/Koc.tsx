@@ -1,21 +1,15 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { oturumDeposu, oturumKapat, type Oturum } from '../ortak/oturum';
-import { Bag, Dugme, useBildirim, useIslem } from '../ortak/parcalar';
+import { Bag, Dugme, useBildirim } from '../ortak/parcalar';
 import { bugunTarihi, saatYaz, sonrakiGunAdi, uzunTarih } from '../ortak/tarih';
 import { useGunluk, type Kaynak } from '../ortak/useGunluk';
 import { servis, type KocIsareti, type KocSatiri, type KocVerisi } from '../servis';
-import { useKilit } from './kilit';
+import { KocDuzeni } from './KocDuzeni';
+import { useKilit } from './Kilit';
 import { kalanYazisi, listeyiKur, satirDurumu, type Is, type Ogrenci } from './mantik';
-import { IsPenceresi, NotPenceresi, useGenis, YoklamaPenceresi } from './Pencereler';
+import { IsPenceresi, NotPenceresi, YoklamaPenceresi } from './Pencereler';
 
 const KAYNAK: Kaynak<KocVerisi, KocIsareti> = { getir: servis.kocVerisi, gonder: servis.kocIsaretGonder };
-
-const MENU = [
-  ['Bugün', 'M5 12l5 5L20 7'],
-  ['Öğrenciler', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 3.5a4 4 0 0 1 0 7M18 15.5c2.5 .8 4 2.7 4 5.5'],
-  ['Program', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
-  ['Mesajlar', 'M4 5h16v11H9l-5 4z'],
-];
 
 const DUGME = { ara: 'Ara', yanit: 'Yanıtla', plan: 'Kalanı planla', incele: 'Birlikte incele', onay: 'Bu öğrencim mi?' };
 const dugmeAdi = ({ satir, durum }: Is) => (durum.bekliyor ? 'Düzenle' : satir.is.tur === 'soru' ? satir.is.dugme : DUGME[satir.is.tur]);
@@ -25,15 +19,14 @@ type Acik = { tur: 'is'; satir: KocSatiri } | { tur: 'not'; id: string } | { tur
 export function Koc({ oturum }: { oturum: Oturum }) {
   const g = useGunluk(oturum, KAYNAK);
   const { veri } = g;
-  const [kilitli, kilidiAc] = useKilit(veri?.ayar.kilitDakika ?? 10);
+  const kilit = useKilit(oturum);
   const [bildirim, bildir] = useBildirim();
   const [acik, setAcik] = useState<Acik | null>(null);
-  const genis = useGenis();
   const depo = oturumDeposu(oturum);
   // Yarım kalan yazı öğrenci başına saklanır, oturum kapanınca silinir.
   const [taslak, setTaslak] = useState<Record<string, string | undefined>>(() => depo.oku('taslak') ?? {});
 
-  if (kilitli) return <Kilit oturum={oturum} ac={kilidiAc} />;
+  if (kilit) return kilit;
 
   const taslakYaz = (id: string, v: string | undefined) =>
     setTaslak((t) => {
@@ -98,48 +91,31 @@ export function Koc({ oturum }: { oturum: Oturum }) {
   })();
 
   return (
-    <div className="koc">
-      <main>
-        <div className="sutun">
-          <header>
-            <p>{uzunTarih(veri?.tarih ?? bugunTarihi())}</p>
-            <h1>Bugün kime bakmalıyım</h1>
-          </header>
+    <KocDuzeni bolum="Bugün" pencere={pencere} bosYan="Bir öğrencinin düğmesine bas, işin burada açılsın. Liste yerinde kalır." bildir={bildir} bildirim={bildirim}>
+      <header>
+        <p>{uzunTarih(veri?.tarih ?? bugunTarihi())}</p>
+        <h1>Bugün kime bakmalıyım</h1>
+      </header>
 
-          {g.hal === 'hata' && (
-            <section className="bilgi">
-              <h2>Listeyi şu an açamadık.</h2>
-              <p>Kayıtların duruyor.</p>
-              <Dugme onClick={g.yenile}>Yeniden dene</Dugme>
-            </section>
-          )}
-          {g.hal === 'yukleniyor' && (
-            <>
-              <p role="status" className="satir"><strong>Öğrencilerin geliyor…</strong></p>
-              <div aria-hidden="true" className="iskelet kart" />
-              <div aria-hidden="true" className="iskelet" />
-              <div aria-hidden="true" className="iskelet" />
-            </>
-          )}
-          {g.hal === 'hazir' && veri && <Liste veri={veri} g={g} taslak={taslak} sonrakiGun={sonrakiGun} ac={(a) => { bildir(''); setAcik(a); }} bildir={bildir} />}
+      {g.hal === 'hata' && (
+        <section className="bilgi">
+          <h2>Listeyi şu an açamadık.</h2>
+          <p>Kayıtların duruyor.</p>
+          <Dugme onClick={g.yenile}>Yeniden dene</Dugme>
+        </section>
+      )}
+      {g.hal === 'yukleniyor' && (
+        <>
+          <p role="status" className="satir"><strong>Öğrencilerin geliyor…</strong></p>
+          <div aria-hidden="true" className="iskelet kart" />
+          <div aria-hidden="true" className="iskelet" />
+          <div aria-hidden="true" className="iskelet" />
+        </>
+      )}
+      {g.hal === 'hazir' && veri && <Liste veri={veri} g={g} taslak={taslak} sonrakiGun={sonrakiGun} ac={(a) => { bildir(''); setAcik(a); }} bildir={bildir} />}
 
-          <Bag className="kucuk duz cikis" onClick={oturumKapat}>Çıkış yap</Bag>
-        </div>
-      </main>
-
-      <nav aria-label="Ana menü">
-        {MENU.map(([ad, ikon], i) => (
-          <button type="button" key={ad} aria-current={i === 0 ? 'page' : undefined} onClick={() => i > 0 && bildir(`${ad} ekranı henüz hazır değil.`)}>
-            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={i ? 2 : 3} strokeLinecap="round" strokeLinejoin="round"><path d={ikon} /></svg>
-            {ad}
-          </button>
-        ))}
-      </nav>
-
-      {genis ? <aside>{pencere ?? <p>Bir öğrencinin düğmesine bas, işin burada açılsın. Liste yerinde kalır.</p>}</aside> : pencere}
-      {/* Telefonda pencere açıkken bildirim onun içinde görünür. */}
-      {(genis || !pencere) && bildirim}
-    </div>
+      <Bag className="kucuk duz cikis" onClick={oturumKapat}>Çıkış yap</Bag>
+    </KocDuzeni>
   );
 }
 
@@ -296,17 +272,3 @@ const DigerNedenler = ({ isler, ac }: { isler: Is[]; ac: (i: Is) => void }): Rea
       <Bag className="kucuk" onClick={() => ac(i)}>{dugmeAdi(i)}</Bag>
     </div>
   ));
-
-function Kilit({ oturum, ac }: { oturum: Oturum; ac: () => void }) {
-  const is = useIslem();
-  return (
-    <main className="kilit">
-      <svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg>
-      <h1>Ekran gizlendi</h1>
-      <p>Yarım kalan yazın duruyor.</p>
-      {is.uyari && <p role="alert" className="uyari">{is.uyari.metin}</p>}
-      <Dugme bos kapali={is.mesgul} onClick={() => is.calistir(() => servis.yenidenDogrula(oturum), (oldu) => (oldu ? ac() : is.uyar('Doğrulanamadı. Yeniden dene.')))}>Kilidi aç</Dugme>
-      <Bag onClick={oturumKapat}>Çıkış yap</Bag>
-    </main>
-  );
-}

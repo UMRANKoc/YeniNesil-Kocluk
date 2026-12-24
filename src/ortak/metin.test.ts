@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { adUyar, iyelik, kolayTahmin, kullaniciAdiDuzelt } from './metin';
-import { bugunTarihi, uzunTarih } from './tarih';
+import { adUyar, iyelik, kolayTahmin, kullaniciAdiDuzelt, sayiIyelik, yonelme } from './metin';
+import { bugunTarihi, programHaftasi, uzunTarih } from './tarih';
 
 it('kullanıcı adı Türkçe klavyeyle de tanınır', () => {
   for (const s of ['elif.n27', 'Elif.n27 ', 'ELİF.N27', 'ELIF.N27']) expect(kullaniciAdiDuzelt(s)).toBe('elif.n27');
@@ -20,6 +20,18 @@ it('örnek ve çok bilinen şifreler reddedilir', () => {
 
 it('iyelik eki ünlüye uyar', () => {
   expect(['Elif Naz', 'Kerem', 'Ayşe', 'Umut', 'Gül', 'Banu'].map(iyelik)).toEqual(["Elif Naz'ın", "Kerem'in", "Ayşe'nin", "Umut'un", "Gül'ün", "Banu'nun"]);
+});
+
+it('yönelme eki ünlüye uyar', () => {
+  expect(['Elif Naz', 'Kerem', 'Ayşe', 'Umut', 'Banu'].map(yonelme)).toEqual(["Elif Naz'a", "Kerem'e", "Ayşe'ye", "Umut'a", "Banu'ya"]);
+});
+
+it('sayı eki okunuşa uyar', () => {
+  expect([17, 13, 6, 20, 40, 9].map(sayiIyelik)).toEqual(["17'si", "13'ü", "6'sı", "20'si", "40'ı", "9'u"]);
+});
+
+it('perşembeden itibaren gelecek haftanın programı yazılır', () => {
+  expect(['2026-12-23', '2026-12-24', '2026-12-27', '2026-12-28'].map(programHaftasi)).toEqual(['2026-12-21', '2026-12-28', '2026-12-28', '2026-12-28']);
 });
 
 it('gün İstanbul saatiyle değişir', () => {

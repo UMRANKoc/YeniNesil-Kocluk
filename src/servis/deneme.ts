@@ -1,9 +1,11 @@
 import { kalici } from '../ortak/depo';
 import { adUyar, kullaniciAdiDuzelt } from '../ortak/metin';
-import { bugunTarihi, saatYaz } from '../ortak/tarih';
+import { gonderEngeli, yeniTaslak } from '../program/mantik';
+import { bugunTarihi, gunEkle, haftaninGunu, programHaftasi, saatYaz } from '../ortak/tarih';
 import { elifOnayi, GORUSMELER, satirlar, TOPLU, YOKLAMA_YANITLARI, YOKLAMALAR } from './denemeKoc';
+import { gununGorevleri, PROGRAM_KISILERI, programAnahtari, programTemeli } from './denemeProgram';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
-import { UlasilamadiHatasi, type Bekleme, type BugunVerisi, type Isaretler, type KocIsareti, type Servis } from './tipler';
+import { UlasilamadiHatasi, type Bekleme, type BugunVerisi, type Isaretler, type KocIsareti, type ProgramTaslagi, type Servis } from './tipler';
 
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
@@ -25,13 +27,21 @@ interface Durum {
   onayBekleyen: string[];
   isaretler: Record<string, Isaretler>;
   koc: Record<string, Record<string, KocIsareti>>;
+  programlar: Record<string, KayitliProgram>;
+}
+
+interface KayitliProgram {
+  taslak: ProgramTaslagi;
+  gonderildi?: string;
+  /** Deneme sayfasının "hafta başladı" hâli. */
+  baslayan?: string[];
 }
 
 const ANAHTAR = 'deneme-sunucu';
 const GUN = 24 * 60 * 60 * 1000;
 const BEKLEME_DAKIKA = [1, 5, 15, 30];
 
-const bos = (): Durum => ({ hal: 'normal', sayaclar: {}, davetler: {}, davetYanlis: {}, onayBekleyen: [], isaretler: {}, koc: {} });
+const bos = (): Durum => ({ hal: 'normal', sayaclar: {}, davetler: {}, davetYanlis: {}, onayBekleyen: [], isaretler: {}, koc: {}, programlar: {} });
 const oku = (): Durum => ({ ...bos(), ...kalici.oku<Partial<Durum>>(ANAHTAR) });
 
 function degistir(f: (d: Durum) => void) {
@@ -82,6 +92,23 @@ async function gunlukOku() {
   }
   return d;
 }
+
+function programKur(id: string) {
+  const b = programTemeli(id, bugunTarihi());
+  const d = oku();
+  const kayit = d.programlar[programAnahtari(id, b.hafta)];
+  const isaretli = [0, 1, 2, 3, 4, 5, 6].flatMap((g) => Object.keys(d.isaretler[`${id}|${gunEkle(b.hafta, g)}`] ?? {}));
+  b.taslak = kayit?.taslak;
+  b.baslayan = kayit?.gonderildi ? [...(kayit.baslayan ?? []), ...isaretli.filter((x) => kayit.taslak.gorevler.some((t) => t.id === x))] : [];
+  if (kayit?.gonderildi) b.gonderim = { zaman: kayit.gonderildi, geriAlinir: !b.baslayan.length };
+  return b;
+}
+
+const programYaz = (id: string, hafta: string, f: (k: KayitliProgram | undefined) => KayitliProgram) =>
+  degistir((d) => {
+    const a = programAnahtari(id, hafta);
+    d.programlar[a] = f(d.programlar[a]);
+  });
 
 export const denemeServisi: Servis = {
   async girisYap(ad, sifre) {
@@ -166,6 +193,16 @@ export const denemeServisi: Servis = {
     const ortak = { tarih, yeniMesaj: !!h.yeniMesaj, gorusme: h.gorusme, isaretler: d.isaretler[kullaniciAdi + '|' + tarih] ?? {} };
     if (d.onayBekleyen.includes(kullaniciAdi)) return { ...ortak, durum: 'onayBekliyor' };
     if (d.hal === 'dinlenme' || d.hal === 'programYok') return { ...ortak, durum: d.hal };
+    const g = haftaninGunu(tarih);
+    const kayit = d.programlar[programAnahtari(kullaniciAdi, gunEkle(tarih, -g))];
+    if (kayit?.gonderildi) {
+      // Koç bu haftanın programını gönderdiyse öğrenci onu görür.
+      const b = programTemeli(kullaniciAdi, tarih);
+      const gorevler = gununGorevleri(b, kayit.taslak, g);
+      if (!gorevler.length) return { ...ortak, durum: 'dinlenme' };
+      const ders = kayit.taslak.derssiz.includes(g) ? undefined : b.dersler[g];
+      return { ...ortak, durum: 'hazir', program: { ...h.program!, gorevler, satir: ders ? ['Bugün derste:', ders.join(', ')] : ['Bu hafta:', b.haftaninKonusu] } };
+    }
     return { ...ortak, durum: 'hazir', program: h.program } satisfies BugunVerisi;
   },
 
@@ -198,7 +235,7 @@ export const denemeServisi: Servis = {
       topluEnEski: '3 iş günü',
       uzunKalan: 4,
       mesajlarEksik: d.hal === 'mesajsiz',
-      ayar: { enCokOgrenci: 5, kilitDakika: 10 },
+      ayar: { enCokOgrenci: 5 },
       isaretler,
     };
   },
@@ -212,6 +249,37 @@ export const denemeServisi: Servis = {
       d.koc[tarih] = gun;
       if (satirId === elifOnayi.id) d.onayBekleyen = isaret?.is === 'onayla' ? [] : ['elif.n27'];
     });
+  },
+
+  async programListesi() {
+    const d = await gunlukOku();
+    const hafta = programHaftasi(bugunTarihi());
+    const kayit = (id: string) => d.programlar[programAnahtari(id, hafta)];
+    const kisiler = PROGRAM_KISILERI.filter((k) => !kayit(k.id)?.gonderildi).map((k) => (kayit(k.id) ? { ...k, not: 'Taslağın duruyor' } : k));
+    return { hafta, toplam: 34 - PROGRAM_KISILERI.length + kisiler.length, kisiler };
+  },
+
+  async programOku(_, id) {
+    await gunlukOku();
+    return programKur(id);
+  },
+
+  async programKaydet(_, id, hafta, taslak) {
+    await yol(250);
+    programYaz(id, hafta, (k) => ({ ...k, taslak }));
+  },
+
+  async programGonder(_, id, hafta, taslak) {
+    await yol(500);
+    if (gonderEngeli(programKur(id), taslak)) throw new UlasilamadiHatasi('sunucu');
+    programYaz(id, hafta, () => ({ taslak, gonderildi: new Date().toISOString() }));
+    return programKur(id);
+  },
+
+  async programGeriCek(_, id, hafta) {
+    await yol(400);
+    if (programKur(id).gonderim?.geriAlinir) programYaz(id, hafta, (k) => ({ taslak: k!.taslak }));
+    return programKur(id);
   },
 
   async yenidenDogrula() {
@@ -228,5 +296,14 @@ export const denemeServisi: Servis = {
 /** Yalnızca deneme sayfasının düğmeleri. */
 export const denemeAyari = {
   halSec: (hal: DenemeHali) => degistir((d) => (d.hal = hal)),
+  /** O haftanın programı gönderilmiş ve ilk gününe başlanmış olsun. */
+  haftaBasladi(id: string) {
+    const b = programTemeli(id, bugunTarihi());
+    const t = yeniTaslak(b);
+    const taslak = { ...t, kararVerildi: true, gorevler: b.bekleyen ? [...t.gorevler, b.bekleyen.gorev] : t.gorevler };
+    const ilk = Math.min(...taslak.gorevler.map((x) => x.gun));
+    programYaz(id, b.hafta, () => ({ taslak, gonderildi: new Date().toISOString(), baslayan: taslak.gorevler.filter((x) => x.gun === ilk).map((x) => x.id) }));
+  },
+  programSil: () => degistir((d) => (d.programlar = {})),
   kocOnayla: (kullaniciAdi: string) => degistir((d) => (d.onayBekleyen = d.onayBekleyen.filter((k) => k !== kullaniciAdi))),
 };
