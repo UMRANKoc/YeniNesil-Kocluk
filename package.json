@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:gercek": "tsc && vite build --mode gercek",
     "preview": "vite preview",
     "test": "vitest run"
   },

@@ -152,7 +152,7 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 
 ## Kurarken
 
-Kısa yol: `node supabase/kur.mjs <commit>` tek bir SQL yazdırır; SQL ekranında çalıştırılınca veritabanı bütün dosyaları bu depodan indirir, özetlerini denetler ve sırayla kurar. Ardından 22, 15, 9 ve dört işlevin yüklenmesi yeter. Kurulan site boştur: örnek hesap ve öğrenci yoktur. Aynı sıra `bash supabase/test/sunucu/calistir.sh kurulum` ile denenir.
+Kısa yol: `node supabase/kur.mjs <commit>` tek bir SQL yazdırır; SQL ekranında çalıştırılınca veritabanı bütün dosyaları bu depodan indirir, özetlerini denetler ve sırayla kurar. Ardından 22, 15, 9 ve dört işlevin yüklenmesi yeter. Çıktı `supabase/kur.sql` dosyasında da durur: telefondan `do $$ begin execute (select content from extensions.http_get('https://raw.githubusercontent.com/…/<commit>/supabase/kur.sql')); end $$;` yeter (önce `create extension if not exists http with schema extensions;`). Kurulan site boştur: örnek hesap ve öğrenci yoktur. Aynı sıra `bash supabase/test/sunucu/calistir.sh kurulum` ile denenir.
 
 1. Supabase'de herkese açık kayıt ve e-postayla şifre sıfırlama kapatılır, en kısa şifre 15 karakter yapılır, sızmış şifre denetimi ve güvenli şifre değiştirme açılır.
 2. API'ye `public` açılır. `sunucu` açılırsa yalnız `service_role` ulaşır. `gizli` açılmaz.
@@ -171,7 +171,7 @@ Kısa yol: `node supabase/kur.mjs <commit>` tek bir SQL yazdırır; SQL ekranın
 
 15. `giris` işlevi yüklenir (`supabase functions deploy giris --no-verify-jwt`), sitenin adresi kasaya yazılır: `select sunucu.kasaya_yaz('site_adresi', 'https://…')` (virgülle birden çok olabilir, bir dakikada geçerli olur). İşlev kimliği kendisi denetler; 4, 5, 13 ve 14. adımların sırası onun içindedir.
 16. Giriş istekleri işlevden geçtiği için Supabase hepsini aynı adresten sanar. Ayarlardan "IP address forwarding" açılır ve işleve `sb_secret` ile başlayan anahtar verilir. Açılmazsa 5 dakikada 150 girişten sonrası reddedilir.
-17. Site `VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANAHTARI` (herkese açık anahtar) ile derlenir. Adres verilmezse uydurma verilerle çalışır. Gizli anahtar siteye hiç yazılmaz.
+17. Gerçek site `npm run build:gercek` ile derlenir; adres ve herkese açık anahtar `.env.gercek` dosyasındadır. `npm run build` uydurma verilerle çalışan deneme sitesini üretir. Gizli anahtar siteye hiç yazılmaz. Yayın: `npx wrangler deploy` (Cloudflare, `wrangler.jsonc`), güvenlik başlıkları `public/_headers`.
 18. API'ye açılan şemalar: `public` ve `sunucu`.
 19. Her sınav yılı için yayında bir şablon girilir (`sinav_sablonu`, dersleri ve `bolum` sütunu). YKS'de iki şablon girilir, adları `TYT` ve `AYT` ile başlar; AYT derslerinde `alanlar` sütunu dersi hangi alanın çözdüğünü söyler. Şablon yoksa öğrencinin denemeleri ve velinin özeti açılmaz.
 20. `videolar` işlevi yüklenir (`supabase functions deploy videolar --no-verify-jwt`), YouTube Data API anahtarı kasaya `youtube_anahtari` adıyla yazılır. Yazılmazsa koç "YouTube bağlantısı daha kurulmadı" görür, kayıtlı kamplar çalışır. Her gece `{"is": "yenile"}` ile çağrılır (22): YouTube bilgisi 30 günden eski tutulamaz, silinen video da böyle bulunur.
