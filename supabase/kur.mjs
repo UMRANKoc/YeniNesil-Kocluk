@@ -1,5 +1,6 @@
 // Veritabanını kuran tek SQL'i yazdırır. Dosyaları veritabanı GitHub'dan kendisi indirir, özetlerini denetler, uygulanmamışları sırayla çalıştırır.
 //   node supabase/kur.mjs <commit>          Yalnız ana dala girmiş, değişmeyecek bir commit verilir.
+// Çıktısı supabase/kur.sql dosyasında da durur ki telefondan kısa bir SQL ile çalıştırılabilsin (README, Kısa yol).
 // Hepsi tek işlemdir: biri hata verirse hiçbiri kalmaz. Yeniden çalıştırmak zararsızdır.
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';

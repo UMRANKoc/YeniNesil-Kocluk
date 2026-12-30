@@ -1,0 +1,6 @@
+// Gerçek siteyi Cloudflare'e koyar: npm run build:gercek && npx wrangler deploy
+{
+  "name": "yeni-nesil-kocluk",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}
