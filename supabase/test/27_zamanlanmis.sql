@@ -31,6 +31,6 @@ select test.yetkisiz('koç donmuş sayıya doğrudan ulaşamaz', 'select 1 from 
 
 select test.sahne();
 select test.ret('anahtar yoksa çağrılmaz', $$select sunucu.islevi_cagir('dosya', 'temizle')$$);
-insert into vault.decrypted_secrets values ('islev_adresi', 'https://ornek.invalid/functions/v1/'), ('islev_anahtari', 'uydurma');
+insert into vault.secrets (name, secret) values ('islev_adresi', 'https://ornek.invalid/functions/v1/'), ('islev_anahtari', 'uydurma');
 select test.olur('işlev çağrılır', $$select sunucu.islevi_cagir('dosya', 'temizle')$$);
 select test.deger('adres, iş ve anahtar doğru gider', $$select url || ' ' || (body ->> 'is') || ' ' || (headers ->> 'Authorization') from net.giden$$, 'https://ornek.invalid/functions/v1/dosya temizle Bearer uydurma');

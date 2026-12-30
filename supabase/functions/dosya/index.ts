@@ -2,9 +2,9 @@
 // Kimin yazabildiğine ve hangi dosyayı görebildiğine veritabanı bakar; bu işlev yalnız türü ölçer ve konum bilgisini siler.
 // "temizle" işini zamanlanmış çağrı yapar: kaydı giden dosya depoda kalmaz.
 
+import { GIZLI, kaynakBasligi, zamanlayiciMi } from '../_shared/ayar.ts';
+
 const ADRES = Deno.env.get('SUPABASE_URL')!;
-const GIZLI: string = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}').default ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-const SITELER = (Deno.env.get('SITE_ADRESI') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 const EN_COK = 10_000_000;
 /** Adres bu kadar saniye açılır. */
 const SURE = 3600;
@@ -89,7 +89,7 @@ async function ac(govde: Record<string, unknown>, yetki: string) {
 }
 
 async function temizle(yetki: string) {
-  if (yetki !== GIZLI) throw new Red('yetki', 403);
+  if (!(await zamanlayiciMi(yetki))) throw new Red('yetki', 403);
   const p_idler: string[] = await sunucu('silinecek_dosyalar', {});
   if (!p_idler.length) return { silinen: 0 };
   await cagir('/storage/v1/object/ekler', { method: 'DELETE', body: JSON.stringify({ prefixes: p_idler }) });
@@ -98,13 +98,11 @@ async function temizle(yetki: string) {
 }
 
 Deno.serve(async (istek) => {
-  const kaynak = istek.headers.get('origin') ?? '';
   const baslik = {
-    'Access-Control-Allow-Origin': SITELER.includes(kaynak) ? kaynak : SITELER[0] ?? 'null',
+    ...(await kaynakBasligi(istek)),
     'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
     'Cache-Control': 'no-store',
     'Content-Type': 'application/json',
-    Vary: 'Origin',
   };
   if (istek.method === 'OPTIONS') return new Response(null, { status: 204, headers: baslik });
   const yanit = (veri: unknown, status = 200) => new Response(JSON.stringify(veri), { status, headers: baslik });

@@ -5,8 +5,6 @@ import { DENEME, KuralHatasi, servis, type Cihaz, type Hesap } from '../servis';
 import { kalici } from './depo';
 import { git } from './yol';
 
-/** Herkese açık anahtar; gizli eşi yalnız sunucudadır. */
-const ANAHTAR: string = import.meta.env.VITE_BILDIRIM_ANAHTARI ?? '';
 /** Hatırlatmayı bu telefonda açan hesap. */
 const SAHIP = 'hatirlatma';
 
@@ -28,10 +26,10 @@ export async function cihazHali(o: Hesap & { cihaz: Cihaz }): Promise<CihazHali>
   if (o.cihaz === 'ortak') return 'ortak';
   const benim = kalici.oku<string>(SAHIP) === o.kullaniciAdi;
   if (DENEME) return benim ? 'acik' : 'kapali';
-  if (!ANAHTAR) return 'kurulmadi';
   if (!('Notification' in window) || !('PushManager' in window)) return (navigator as { standalone?: boolean }).standalone === false ? 'anaEkran' : 'desteksiz';
   if (Notification.permission === 'denied') return 'engelli';
   if (!(await kayit())) return 'desteksiz';
+  if (!(await servis.bildirimAnahtari(o))) return 'kurulmadi';
   return benim && Notification.permission === 'granted' && (await abonelik()) ? 'acik' : 'kapali';
 }
 
@@ -40,7 +38,9 @@ const bayt = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_
 async function kaydol(hesap: Hesap) {
   const k = await kayit();
   if (!k) throw new KuralHatasi('Bu tarayıcıda açılamadı. Sayfayı yenileyip bir daha dene.');
-  const a = await k.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bayt(ANAHTAR) });
+  const anahtar = await servis.bildirimAnahtari(hesap);
+  if (!anahtar) throw new KuralHatasi('Hatırlatmalar daha açılmadı.');
+  const a = await k.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bayt(anahtar) });
   const { endpoint, keys } = a.toJSON();
   await servis.hatirlatmaCihazi(hesap, { adres: endpoint!, p256dh: keys!.p256dh, auth: keys!.auth });
 }
@@ -67,7 +67,7 @@ export async function hatirlatmaKapat() {
 
 /** Site açılınca: tarayıcı adresi değiştirdiyse sunucuya yenisi gider, ekranda kalan bildirimler kalkar. */
 export async function hatirlatmaEsitle(hesap: Hesap) {
-  if (DENEME || !ANAHTAR || kalici.oku<string>(SAHIP) !== hesap.kullaniciAdi || Notification.permission !== 'granted') return;
+  if (DENEME || kalici.oku<string>(SAHIP) !== hesap.kullaniciAdi || Notification.permission !== 'granted') return;
   await kaydol(hesap);
   for (const b of (await (await kayit())?.getNotifications()) ?? []) b.close();
 }

@@ -4,6 +4,7 @@ services:
   vt:
     image: supabase/postgres:17.6.1.064
     environment: { POSTGRES_PASSWORD: postgres }
+    extra_hosts: ['host.docker.internal:host-gateway']
     command: postgres -c config_file=/etc/postgresql/postgresql.conf -c log_min_messages=fatal
     ports: ['127.0.0.1:55432:5432']
     healthcheck: { test: pg_isready -U postgres -h localhost, interval: 1s, retries: 60 }
@@ -80,9 +81,7 @@ services:
     environment:
       SUPABASE_URL: http://host.docker.internal:55421
       SUPABASE_SERVICE_ROLE_KEY: ${SUNUCU_ANAHTARI:?}
-      BILDIRIM_ACIK: ${BILDIRIM_ACIK:?}
-      BILDIRIM_GIZLI: ${BILDIRIM_GIZLI:?}
-      BILDIRIM_SAHIBI: mailto:ornek@ornek.invalid
+      SITE_ADRESI: http://localhost:4173,http://localhost:4199
       BILDIRIM_ADRESI: http://host.docker.internal:55421/bildirim
   depo:
     image: supabase/storage-api:v1.31.1

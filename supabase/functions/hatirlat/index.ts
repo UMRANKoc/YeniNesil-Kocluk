@@ -1,10 +1,9 @@
 // Sırası gelen hatırlatmaları telefonlara gönderir. Yalnız zamanlanmış çağrı kullanır.
 // Kime, ne zaman gideceğine veritabanı karar verir (sunucu.hatirlatmalar); burada yazılır, şifrelenir ve gönderilir.
-import { gonder, type Cihaz } from '../_shared/bildirim.ts';
+import { ayarlar, ayarlariUnut, sunucu, zamanlayiciMi } from '../_shared/ayar.ts';
+import { gonder, kodla, type Cihaz } from '../_shared/bildirim.ts';
 import { hatirlatmaYazisi, type HatirlatmaTuru } from '../_shared/hatirlatmaYazisi.ts';
 
-const ADRES = Deno.env.get('SUPABASE_URL')!;
-const GIZLI: string = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}').default ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 /** Yalnız yerel denemede dolu: Google ve Apple yerine buraya gider. */
 const YER = Deno.env.get('BILDIRIM_ADRESI');
 /** Aynı anda bu kadar telefon. */
@@ -12,21 +11,28 @@ const ORTAKLASA = 20;
 
 interface Giden extends Cihaz { rol: 'ogrenci' | 'veli'; tur: HatirlatmaTuru; saat: string | null; omur: number }
 
-async function sunucu(ad: string, govde: unknown) {
-  const y = await fetch(`${ADRES}/rest/v1/rpc/${ad}`, { method: 'POST', headers: { apikey: GIZLI, Authorization: `Bearer ${GIZLI}`, 'Content-Type': 'application/json', 'Content-Profile': 'sunucu' }, body: JSON.stringify(govde) });
-  const metin = await y.text();
-  if (!y.ok) throw new Error(`${ad}: ${y.status} ${metin.slice(0, 200)}`);
-  return metin ? JSON.parse(metin) : null;
+/** İlk çalıştırmada anahtar çifti üretilir ve kasaya yazılır. Aynı anda iki kez üretilirse ilk yazılan geçerlidir. */
+async function vapidAnahtari() {
+  const a = await ayarlar();
+  if (a.bildirim.acik && a.bildirim.gizli) return a.bildirim;
+  const cift = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair;
+  const p_acik = kodla(new Uint8Array(await crypto.subtle.exportKey('raw', cift.publicKey)));
+  const { d: p_gizli } = await crypto.subtle.exportKey('jwk', cift.privateKey);
+  ayarlariUnut();
+  return sunucu<{ acik: string; gizli: string }>('bildirim_anahtari_kur', { p_acik, p_gizli });
 }
 
 Deno.serve(async (istek) => {
   const yanit = (veri: unknown, status = 200) => new Response(JSON.stringify(veri), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-  if (istek.method !== 'POST' || istek.headers.get('authorization') !== `Bearer ${GIZLI}`) return yanit({ hata: 'yetki' }, 403);
-  const vapid = { acik: Deno.env.get('BILDIRIM_ACIK') ?? '', gizli: Deno.env.get('BILDIRIM_GIZLI') ?? '', sahibi: Deno.env.get('BILDIRIM_SAHIBI') ?? '' };
-  // Anahtar yokken sorulmaz: sorulan hatırlatma gitmiş sayılır.
-  if (!vapid.acik || !vapid.gizli || !vapid.sahibi) return yanit({ hata: 'kurulmadi' }, 503);
+  const yetki = (istek.headers.get('authorization') ?? '').replace(/^Bearer /, '');
   try {
-    const liste: Giden[] = await sunucu('hatirlatmalar', {});
+    if (istek.method !== 'POST' || !(await zamanlayiciMi(yetki))) return yanit({ hata: 'yetki' }, 403);
+    // Site adresi yokken sorulmaz: sorulan hatırlatma gitmiş sayılır.
+    const [sahibi] = (await ayarlar()).siteler;
+    const anahtar = await vapidAnahtari();
+    if (!sahibi) return yanit({ hata: 'kurulmadi' }, 503);
+    const vapid = { ...anahtar, sahibi };
+    const liste = await sunucu<Giden[]>('hatirlatmalar');
     const say = { gitti: 0, bitti: 0, olmadi: 0 };
     const biten: string[] = [];
     for (let i = 0; i < liste.length; i += ORTAKLASA)

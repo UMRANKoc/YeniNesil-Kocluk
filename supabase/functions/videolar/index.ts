@@ -1,13 +1,12 @@
 // Koçun yapıştırdığı YouTube bağlantısındaki videoları getirir ve ortak listeye yazar.
-// YouTube anahtarı yalnız burada durur (YOUTUBE_ANAHTARI gizli ayarı), siteye hiç gitmez. YouTube'a öğrenciyle ilgili hiçbir bilgi gönderilmez.
+// YouTube anahtarı yalnız burada durur (youtube_anahtari ayarı), siteye hiç gitmez. YouTube'a öğrenciyle ilgili hiçbir bilgi gönderilmez.
 // "yenile" işini zamanlanmış çağrı yapar: YouTube bilgisi 30 günden eski tutulmaz, silinen video bulunur.
 
+import { ayarlar, GIZLI, kaynakBasligi, zamanlayiciMi } from '../_shared/ayar.ts';
+
 const ADRES = Deno.env.get('SUPABASE_URL')!;
-const GIZLI: string = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}').default ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-const ANAHTAR = Deno.env.get('YOUTUBE_ANAHTARI') ?? '';
 /** Yalnız denemede değişir. */
 const YOUTUBE = Deno.env.get('YOUTUBE_ADRESI') ?? 'https://www.googleapis.com/youtube/v3';
-const SITELER = (Deno.env.get('SITE_ADRESI') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 const EN_COK_VIDEO = 400;
 
 class Red extends Error {
@@ -31,7 +30,7 @@ async function vt<T>(ad: string, govde: unknown, yetki = GIZLI, sema = 'sunucu')
 /** null: gizli ya da silinmiş. */
 async function sor(yol: string, p: Record<string, string>) {
   // Anahtar adrese değil başlığa yazılır ki günlüğe düşmesin.
-  const y = await fetch(`${YOUTUBE}/${yol}?${new URLSearchParams(p)}`, { headers: { 'x-goog-api-key': ANAHTAR }, signal: AbortSignal.timeout(10_000) });
+  const y = await fetch(`${YOUTUBE}/${yol}?${new URLSearchParams(p)}`, { headers: { 'x-goog-api-key': (await ayarlar()).youtube }, signal: AbortSignal.timeout(10_000) });
   if (y.status === 404) return null;
   const v = await y.json().catch(() => null);
   if (y.ok) return v;
@@ -95,7 +94,7 @@ async function getir(govde: Record<string, unknown>, yetki: string) {
   const p_koc = await vt<string | null>('koc_kimligi', {}, yetki, 'public');
   if (!p_koc) throw new Red('yetki', 403);
   const { liste, video } = numaralar(govde.baglanti);
-  if (!ANAHTAR) throw new Red('kurulmadi', 409);
+  if (!(await ayarlar()).youtube) throw new Red('kurulmadi', 409);
   let l: { ad: string; kanal: string; videolar: Bilgi[] } | null;
   if (liste) l = await listeOku(liste);
   else {
@@ -107,21 +106,19 @@ async function getir(govde: Record<string, unknown>, yetki: string) {
 }
 
 async function yenile(yetki: string) {
-  if (yetki !== GIZLI) throw new Red('yetki', 403);
-  if (!ANAHTAR) throw new Red('kurulmadi', 409);
+  if (!(await zamanlayiciMi(yetki))) throw new Red('yetki', 403);
+  if (!(await ayarlar()).youtube) throw new Red('kurulmadi', 409);
   const p_sorulan = await vt<string[]>('eskiyen_videolar', {});
   if (!p_sorulan.length) return { sorulan: 0, kalkan: 0 };
   return { sorulan: p_sorulan.length, kalkan: await vt<number>('videolari_yenile', { p_sorulan, p_videolar: (await videolar(p_sorulan)).map(({ kanal: _, ...v }) => v) }) };
 }
 
 Deno.serve(async (istek) => {
-  const kaynak = istek.headers.get('origin') ?? '';
   const baslik = {
-    'Access-Control-Allow-Origin': SITELER.includes(kaynak) ? kaynak : SITELER[0] ?? 'null',
+    ...(await kaynakBasligi(istek)),
     'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
     'Cache-Control': 'no-store',
     'Content-Type': 'application/json',
-    Vary: 'Origin',
   };
   if (istek.method === 'OPTIONS') return new Response(null, { status: 204, headers: baslik });
   const yanit = (veri: unknown, status = 200) => new Response(JSON.stringify(veri), { status, headers: baslik });

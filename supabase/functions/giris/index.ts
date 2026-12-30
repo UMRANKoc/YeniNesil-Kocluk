@@ -5,12 +5,10 @@
 // Koçun ilk adımda aldığı yarım oturum tarayıcıya verilmez, şifrelenmiş "islem" içinde gider.
 
 import bcrypt from 'bcryptjs';
+import { GIZLI, kaynakBasligi } from '../_shared/ayar.ts';
 import { sifreDuzelt, sifreUygun } from '../_shared/sifre.ts';
 
 const ADRES = Deno.env.get('SUPABASE_URL')!;
-const GIZLI: string = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}').default ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-/** Sitenin adresi, virgülle birden çok olabilir. Boşsa hiçbir site çağıramaz. */
-const SITELER = (Deno.env.get('SITE_ADRESI') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 /** Yanıt süresi, kullanıcı adının kayıtlı olup olmadığını ele vermesin. */
 const EN_AZ_SURE = Number(Deno.env.get('GIRIS_EN_AZ_MS') ?? 700);
 const ISLEM_SURESI = 10 * 60_000;
@@ -428,13 +426,11 @@ async function sifreYaz(jeton: string, ham: string, ip: string) {
 // ---------------------------------------------------------------- kapı
 
 Deno.serve(async (istek) => {
-  const kaynak = istek.headers.get('origin') ?? '';
   const baslik = {
-    'Access-Control-Allow-Origin': SITELER.includes(kaynak) ? kaynak : SITELER[0] ?? 'null',
+    ...(await kaynakBasligi(istek)),
     'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
     'Cache-Control': 'no-store',
     'Content-Type': 'application/json',
-    Vary: 'Origin',
   };
   if (istek.method === 'OPTIONS') return new Response(null, { status: 204, headers: baslik });
   const yanit = (veri: unknown, status = 200) => new Response(JSON.stringify(veri), { status, headers: baslik });

@@ -981,6 +981,8 @@ export const denemeServisi: Servis = {
     return kendiIzniVer(hesap);
   },
 
+  bildirimAnahtari: async () => null,
+
   async hatirlatmaOku({ kullaniciAdi }) {
     await yol(300);
     return oku().hatirlatma?.[kullaniciAdi] ?? { gorev: true, saat: 17, gorusme: true, mesaj: true, ozet: true };

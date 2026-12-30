@@ -1317,6 +1317,8 @@ export interface Servis {
   /** null: izinlerini velisi veriyor. */
   kendiIzinleri(hesap: Hesap): Promise<KendiIzinleri | null>;
   kendiIzniYaz(hesap: Hesap, is: KendiIzinIsi): Promise<KendiIzinleri | null>;
+  /** Aboneliğin açılacağı açık anahtar. null: sunucuda daha kurulmadı. */
+  bildirimAnahtari(hesap: Hesap): Promise<string | null>;
   hatirlatmaOku(hesap: Hesap): Promise<HatirlatmaAyari>;
   hatirlatmaYaz(hesap: Hesap, ayar: HatirlatmaAyari): Promise<HatirlatmaAyari>;
   /** Hatırlatmalar bu telefona da gelsin. Telefon tek hesabındır. */
