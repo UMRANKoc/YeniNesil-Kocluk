@@ -942,3 +942,12 @@ nav button > i { position: absolute; top: 6px; left: calc(50% + 10px); width: 10
 /* Koçun ilk girişi: doğrulama uygulaması. */
 .karekod { display: block; width: 184px; height: 184px; margin: 12px auto; background: #fff; }
 .anahtar { display: block; margin-top: 8px; font-size: 17px; line-height: 1.6; overflow-wrap: anywhere; }
+
+/* Bilgilendirme ve onay metinleri */
+.metin { display: grid; gap: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.metin h2 { margin: 10px 0 0; font-size: 19px; }
+.metin p, .metin ul { margin: 0; }
+.metin ul { padding-left: 20px; }
+.metin li + li { margin-top: 6px; }
+.secenekler { margin: 0; padding: 0; border: 0; }
+.secenekler legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

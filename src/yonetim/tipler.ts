@@ -192,6 +192,8 @@ export interface YonetimVerisi {
   uniteler: Unite[];
   kurallar: SinavKurali[];
   kayit: IslemKaydi[];
+  /** Yanıt bekleyen bilgi isteme ve silme istekleri. */
+  talepler: { id: string; ogr: string; isteyen: string; tur: 'indirme' | 'silme'; gun: string; son: string }[];
   cop: { gun: string; paket: Paket }[];
 }
 
@@ -221,6 +223,7 @@ export interface KuralSayilari {
 }
 
 export type YonetimIsi =
+  | { tur: 'talepBitir'; id: string }
   | { tur: 'dosyaAc' | 'baglanti' | 'girisYenile' | 'oturumKapat' | 'davetIptal' | 'kapatmaIptal' | 'yenidenAc' | 'kes'; id: string }
   | { tur: 'veliArama'; id: string; ne: AramaIsi; sayi?: string }
   /** Giriş kodu. Öğrenciye yüz yüze ya da velisinin kayıtlı numarasından, veliye kendi numarasından söylenir. */

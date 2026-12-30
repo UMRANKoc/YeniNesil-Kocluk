@@ -250,9 +250,16 @@ const ISLER: Record<string, (i: Istek) => Promise<unknown>> = {
     return {};
   },
 
+  /** Girişten önce okunan metinler. Yayında yoksa null döner. */
+  async metinOku({ govde }) {
+    const p_tur = metin(govde, 'tur', 20);
+    if (!['aydinlatma', 'aydinlatma_ogrenci', 'hesap_acma', 'yoklama'].includes(p_tur)) throw new Red('istek');
+    return vt('metin_oku', { p_tur });
+  },
+
   async veliOnayla({ govde }) {
     const p_metin = await vt<string | null>('son_metin', { p_tur: 'hesap_acma' });
-    // Hukukçunun onayladığı metin yayınlanmadan onay alınmaz.
+    // Metin yayınlanmadan onay alınmaz.
     if (!p_metin) throw new Error('Yayında onay metni yok');
     await vt('veli_onayla', { p_jeton: metin(govde, 'davet'), p_metin });
     // Yoklama ayrı izindir. Verilmezse ya da metni yayında değilse hesap yine açılır.

@@ -127,6 +127,7 @@ export function Bugun({ oturum, yoklamada }: { oturum: Oturum; yoklamada?: boole
           <Bag className="kucuk duz" onClick={() => git('velim')}>Velim ne görüyor?</Bag>
           {veri?.kendiIzni && <Bag className="kucuk duz" onClick={() => git('izinlerim')}>İzinlerim</Bag>}
           <Bag className="kucuk duz" onClick={() => git('hatirlatmalar')}>Hatırlatmalar</Bag>
+          <Bag className="kucuk duz" onClick={() => git('bilgilerim')}>Bilgilerim</Bag>
           <Cikis oturum={oturum} />
         </div>
       </main>

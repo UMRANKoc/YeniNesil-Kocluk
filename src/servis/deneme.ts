@@ -27,7 +27,7 @@ import { yonetimOrnegi } from './denemeYonetim';
 import { acikPaketler, donusGunu, formEksigi, geriAl, iletisim, kayitEkle, kodGerekir, KuralHatasi, ogretmenOnayi, yonet } from '../yonetim/mantik';
 import type { YonetimVerisi } from '../yonetim/tipler';
 import { DAVETLER, HESAPLAR } from './denemeVerisi';
-import { UlasilamadiHatasi, type Alan, type SinavTuru, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type GirisSonucu, type VeliHesapSonucu, type HatirlatmaAyari, type KendiIzinleri, type VeliIzni, type YenilemeYolu, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocVerisi, type KocIzni, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type TopluVerisi, type Yazisma } from './tipler';
+import { UlasilamadiHatasi, type Alan, type SinavTuru, type GunHali, type HaftamBilgisi, type OgrenciHaftasi, type Bekleme, type BugunVerisi, type DenemelerBilgisi, type DenemeNotu, type KarneDosyasi, type KarneKazanimi, type KarneOkuma, type KarneSayfasi, type KocKarneIsi, type KocKarneVerisi, type Sinav, type SinavIsi, type Gorev, type Hesap, type Isaret, type Isaretler, type Kamp, type KampVerisi, type KitaplarBilgisi, type KitapTesti, type KocIsareti, type GirisSonucu, type VeliHesapSonucu, type HatirlatmaAyari, type KendiIzinleri, type VeliIzni, type YenilemeYolu, type MetinTuru, type VeriTalebi, type VeriTaleplerim, type KocKitapOgrencisi, type KocKitapVerisi, type RafKitabi, type ProgramBilgisi, type ProgramGorevi, type ProgramTaslagi, type KocSatiri, type KocVerisi, type KocIzni, type RandevuIsi, type MesajIsi, type MesajVerisi, type Servis, type TopluVerisi, type Yazisma } from './tipler';
 
 // Uydurma sunucu. Durumu bu tarayıcıda tutar, dışarıya hiçbir şey göndermez.
 // Şifre hiçbir yere yazılmaz: 15 karakter ve üstü uyar, kısası uymaz.
@@ -67,6 +67,7 @@ interface Durum {
   /** Koçun Toplu işler'de yaptıkları. */
   toplu?: TopluKaydi;
   hatirlatma?: Record<string, HatirlatmaAyari>;
+  veriTalepleri?: Record<string, VeriTalebi[]>;
   /** Yoksa örnek yazışmalar. */
   mesaj?: MesajKaydi;
   /** Velinin geri aldığı izinler. Yazmayan açıktır. */
@@ -214,6 +215,17 @@ function izinleriVer({ kullaniciAdi }: Hesap): VeliIzni[] {
     const y = oku().izinsiz?.[id];
     return { id, ad: PROGRAMLAR[id].ogrenci.ad, hesap: !y?.hesap, kapali: !!y?.hesap, yoklama: !y?.yoklama, yoklamaHazir: true };
   });
+}
+const ORNEK_METIN: Record<MetinTuru, string> = {
+  aydinlatma: 'Bu, deneme sayfasının örnek metnidir.\n\n## Biz kimiz?\nÖrnek Kurum, Örnek Sokak 1\n\n## Neyi, neden kullanıyoruz?\n- Çocuğunuzun adı ve sınıfı: hesabını açmak için.\n- Programı ve denemeleri: çalışmasını planlamak için.',
+  aydinlatma_ogrenci: 'Bu, deneme sayfasının örnek metnidir.\n\n## Neyi tutuyoruz?\nAdını, sınıfını, programını ve denemelerini.\n\n## Neden?\nKoçun sana uygun program hazırlasın diye.',
+  hesap_acma: 'Adı yukarıda yazan öğrencinin velisiyim. Hesabının açılmasına izin veriyorum. Bu izni dilediğim zaman geri alabilirim.',
+  yoklama: 'Rıza vermezsem hesap yine açılır. Rızamı dilediğim zaman geri alabilirim.',
+};
+function talepleriVer({ kullaniciAdi }: Hesap): VeriTaleplerim {
+  const { rol, cocuklar } = HESAPLAR[kullaniciAdi];
+  const ids = rol === 'veli' ? cocuklar ?? [] : [kullaniciAdi];
+  return { kisitli: !!guveni(kullaniciAdi).kisitli, kisiler: ids.map((id) => ({ id, ad: HESAPLAR[id].ad.split(' ')[0] })), talepler: oku().veriTalepleri?.[kullaniciAdi] ?? [] };
 }
 const kendiIzniVer = ({ kullaniciAdi: id }: Hesap): KendiIzinleri | null => {
   const { yetiskin, izinsiz } = oku();
@@ -1007,6 +1019,25 @@ export const denemeServisi: Servis = {
   },
 
   async cikisYap() {},
+
+  async metinOku(tur) {
+    await yol(200);
+    return { govde: ORNEK_METIN[tur], gun: bugunTarihi() };
+  },
+
+  async veriTaleplerim(hesap) {
+    await yol(300);
+    return talepleriVer(hesap);
+  },
+
+  async veriIste(hesap, kisi, tur) {
+    await yol(400);
+    const eski = oku().veriTalepleri?.[hesap.kullaniciAdi] ?? [];
+    const gun = bugunTarihi();
+    if (!eski.some((t) => t.kisi === kisi && t.tur === tur))
+      degistir((d) => (d.veriTalepleri = { ...d.veriTalepleri, [hesap.kullaniciAdi]: [{ id: crypto.randomUUID(), kisi, tur, gun, son: gunEkle(gun, 30), bitti: null }, ...eski] }));
+    return talepleriVer(hesap);
+  },
 
   async davetOku(davet) {
     await yol();

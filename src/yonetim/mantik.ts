@@ -89,7 +89,7 @@ const yayindaki = (v: YonetimVerisi, id: string) => v.paketler.find((k) => k.id 
 
 /** Kapanış günü ve öğrenciye gidecek yazı. Kayıt bitmeden "Kayıt bitti" ile kapanmaz. */
 export function kapanis(h: YonetimHesabi, neden: KapatmaNedeni, bugun: string) {
-  const iste = ' Giriş ekranındaki “Verimi iste” ile denemelerini alabilirsin.';
+  const iste = ' Bilgilerini almak istersen o günden önce Bugün ekranının altındaki “Bilgilerim” bölümünden iste.';
   const enErken = gunEkle(bugun, AYAR.kapanisHaberi);
   const bit = (h.sonraki ?? h.kayit)?.bit ?? '';
   return {
@@ -196,6 +196,10 @@ export function yonet(v: YonetimVerisi, is: YonetimIsi, { saat, rastgele, kod }:
 
   switch (is.tur) {
     case 'veliArama': return red('Bu iş sunucuda yapılır.');
+    case 'talepBitir': {
+      const t = v.talepler.find((x) => x.id === is.id) ?? red('Bu istek artık beklemiyor.');
+      return bitir({ talepler: v.talepler.filter((x) => x !== t) }, { mesaj: 'Yanıtlandı olarak kaydedildi.' }, 'Hesap', t.tur === 'silme' ? 'silme isteği yanıtlandı' : 'bilgi isteği yanıtlandı', t.ogr);
+    }
     case 'dosyaAc':
       return bitir({}, { mesaj: '' }, 'Hesap', 'dosyası açıldı', hesap().id);
     case 'baglanti': {
@@ -486,7 +490,7 @@ export function geriAl(simdiki: YonetimVerisi, once: YonetimVerisi, saat: string
   return { ...once, kayit: [{ ...son, saat, yazi: `${son.yazi}, geri alındı` }, ...simdiki.kayit] };
 }
 
-export type YonetimSatiri = { id: string; ad: string; not: string; dugme: string; ac: 'giris' | 'baglanti' | 'koc' | 'yenile' | 'unite' | 'istekler' | 'arama' | 'kod' | 'hesap' };
+export type YonetimSatiri = { id: string; ad: string; not: string; dugme: string; ac: 'giris' | 'baglanti' | 'koc' | 'yenile' | 'unite' | 'istekler' | 'arama' | 'kod' | 'hesap' | 'talep' };
 
 /** Bugün seni bekleyenler, önem sırasıyla. */
 export function isler(v: YonetimVerisi): YonetimSatiri[] {
@@ -504,6 +508,7 @@ export function isler(v: YonetimVerisi): YonetimSatiri[] {
     }),
     ...acik.filter((h) => h.girisKodu === 'bekliyor').map((h) => ({ id: h.id, ad: `${h.ad}: giriş kodunu bekliyor`, not: h.tur === 'veli' ? 'Bağlantısı gitti. Numarasını arayıp kodu sen söylersin.' : 'Bağlantısı gitti. Kodu sen söylersin, koçu bilmez.', dugme: 'Kod ver', ac: 'kod' as const })),
     ...acik.filter((h) => h.girisIstegi).map((h) => ({ id: h.id, ad: `${h.ad}: giriş isteği bekliyor`, not: `${h.girisIstegi} saat oldu, koçu dönmedi.`, dugme: 'Yeni giriş bağlantısı', ac: 'baglanti' as const })),
+    ...v.talepler.map((t) => ({ id: t.id, ad: `${bul(v, t.ogr)?.ad ?? 'Öğrenci'}: ${t.tur === 'silme' ? 'bilgilerinin silinmesi istendi' : 'bilgileri istendi'}`, not: `${t.isteyen} ${gunYaz(t.gun, bugun)} günü istedi. En geç ${gunYaz(t.son, bugun)} günü yanıtla.`, dugme: 'Bak', ac: 'talep' as const })),
     ...(yeni.length ? [{ id: 'istekler', ad: `${yeni.length} kişi bilgi bekliyor`, not: dolan ? `${dolan} tanesinin süresi doluyor.` : 'Süresi dolan yok.', dugme: 'Listeyi aç', ac: 'istekler' as const }] : []),
     ...acik.filter((h) => h.gecici).map((h) => ({ id: h.id, ad: `${h.ad}: koçu geçici olarak sensin`, not: 'Önceki koçu ayrıldı.', dugme: 'Koç seç', ac: 'koc' as const })),
     ...acik.filter((h) => yenilenmeli(h, bugun)).map((h) => ({ id: h.id, ad: `${h.ad}: kaydı ${gunYaz(h.kayit!.bit, bugun)} günü bitiyor`, not: 'Veliye gidecek yazı hazır.', dugme: 'Yazıyı gör', ac: 'yenile' as const })),

@@ -104,6 +104,7 @@ function SifreAdimi({ rol, setRol, ad, setAd, yardim, eski, kodaGec }: {
             <button type="button" key={r} onClick={() => setRol(r)}>{ROL_ADI[r]}</button>
           ))}
           {rol !== 'koc' && <button type="button" onClick={() => (location.hash = '/tanitim')}>Koçluk hakkında bilgi al</button>}
+          {rol !== 'koc' && <button type="button" onClick={() => (location.hash = rol === 'veli' ? '/bilgilendirme' : '/bilgilendirme/ogrenci')}>{siz ? 'Bilgilerinizi nasıl kullanıyoruz?' : 'Bilgilerini nasıl kullanıyoruz?'}</button>}
           {DENEME && <button type="button" onClick={() => (location.hash = '/deneme')}>Örnek hesaplar</button>}
         </div>
       )}

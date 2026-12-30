@@ -84,6 +84,7 @@ const ORNEK: YonetimVerisi = {
     { gun: '2026-12-20', saat: '14.00', kim: 'Selin Hoca, yönetici', tur: 'Fiyat', yazi: 'Hafta Sonu Paketi: çöp kutusuna atıldı' },
     { gun: '2026-12-18', saat: '18.00', kim: 'Selin Hoca, yönetici', tur: 'Hesap', hesap: 'burcu', yazi: 'ayrıldı' },
   ],
+  talepler: [{ id: 'talep1', ogr: 'kerem', isteyen: 'Velisi Derya', tur: 'indirme', gun: '2026-12-22', son: '2027-01-21' }],
   cop: [{ gun: '2026-12-20', paket: { id: 'hafta', ad: 'Hafta Sonu Paketi', fiyat: 2000, ay: 1, gorusme: 2, icerik: 'Deneme takibi', iade: IADE, gor: 'kapali', yayin: false } satisfies Paket }],
 };
 
@@ -91,5 +92,5 @@ const ORNEK: YonetimVerisi = {
 export function yonetimOrnegi(bugun: string, bos = false): YonetimVerisi {
   const fark = gunFarki(GUN, bugun);
   const v = JSON.parse(JSON.stringify(ORNEK).replace(/\d{4}-\d\d-\d\d/g, (t) => gunEkle(t, fark))) as YonetimVerisi;
-  return bos ? { ...v, hesaplar: v.hesaplar.slice(0, 1), paketler: [], istekler: [], uniteler: [], kayit: [], cop: [] } : v;
+  return bos ? { ...v, hesaplar: v.hesaplar.slice(0, 1), paketler: [], istekler: [], uniteler: [], kayit: [], talepler: [], cop: [] } : v;
 }

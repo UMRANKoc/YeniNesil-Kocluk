@@ -67,6 +67,9 @@ export const giris = {
     const j = silineniAl();
     if (j) await sunucudanCik(j);
   },
+  metinOku: (tur) => kapi('metinOku', { tur }),
+  veriTaleplerim: () => al(vt.rpc('veri_taleplerim')),
+  veriIste: (_hesap, p_ogrenci, p_tur) => al(vt.rpc('veri_iste', { p_ogrenci, p_tur })),
   davetOku: (davet) => kapi('davetOku', { davet }),
   davetDogrula: (davet, yazilan) => kapi('davetDogrula', { davet, yazilan }),
   davetKapat: (davet) => kapi('davetKapat', { davet }),

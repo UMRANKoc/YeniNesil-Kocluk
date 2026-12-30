@@ -3,7 +3,7 @@ import { Bag, Dugme } from '../ortak/parcalar';
 import { bul, fiyatVar, gunYaz, kapanis, koclar, ogrencileri, programAdi, seviye, silmeGunu, tekYonetici, tl, TUR_ADI, velisi, yeniKayit, yenilemeTeklifi, yetiskinOlabilir } from './mantik';
 import { adres, Bilgiler, Cipler, kisaAdres, Kopyala, PanelPenceresi, Yazi, type PencereProps } from './Parcalar';
 import { DENEME } from '../servis';
-import type { HesapTuru, KapatmaNedeni, YeniHesap, YonetimHesabi, YonetimSonucu } from './tipler';
+import type { HesapTuru, KapatmaNedeni, YeniHesap, YonetimHesabi, YonetimSonucu, YonetimVerisi } from './tipler';
 
 export type HesapProps = PencereProps & { h: YonetimHesabi };
 const ogrenciUstu = (h: YonetimHesabi) => [TUR_ADI[h.tur], h.sinif].filter(Boolean).join(' · ');
@@ -298,6 +298,23 @@ export function VeriSil(x: HesapProps) {
       </div>
       <Yazi ad={`Onaylamak için adını yaz: ${h.ad}`} deger={ad} yaz={setAd} />
       <Dugme bos className="tehlike" kapali={p.mesgul} onClick={() => p.islet({ tur: 'veriSil', id: h.id, kim, dogrulandi, haber, ad }, () => x.ac({ tur: 'silindi', kendi }))}>Kalıcı olarak sil</Dugme>
+    </PanelPenceresi>
+  );
+}
+
+/** Veli ya da öğrenci bilgisini istedi ya da sildirmek istiyor. Kanun 30 gün verir. */
+export function TalepPenceresi({ t, ...x }: PencereProps & { t: YonetimVerisi['talepler'][number] }) {
+  const { v, p, ac } = x;
+  const silme = t.tur === 'silme';
+  const ad = bul(v, t.ogr)?.ad ?? 'Öğrenci';
+  return (
+    <PanelPenceresi {...x} ust={ad} baslik={silme ? 'Bilgilerin silinmesi istendi' : 'Bilgilerini istiyorlar'} kapatAdi="Kapat">
+      <Bilgiler satirlar={[['İsteyen', t.isteyen], ['İstediği gün', gunYaz(t.gun, v.tarih)], ['Son yanıt günü', gunYaz(t.son, v.tarih)]]} />
+      <p>{silme
+        ? 'Önce kayıtlı velisini arayıp isteği doğrula. Sonra hesabını aç, “Silme isteği geldi”ye bas. Silinince bu istek de kalkar. Silmeyeceksen nedenini yazılı bildir, sonra “Yanıtladım”a bas.'
+        : 'Hangi bilgilerin neden tutulduğunu ve kime verildiğini yazılı bildir, isterse programının ve denemelerinin dökümünü ver. Sonra “Yanıtladım”a bas.'}</p>
+      <Dugme bos kapali={p.mesgul} onClick={() => p.islet({ tur: 'dosyaAc', id: t.ogr }, () => ac({ tur: 'hesap', id: t.ogr }))}>Öğrencinin hesabını aç</Dugme>
+      <Dugme kapali={p.mesgul} onClick={() => p.islet({ tur: 'talepBitir', id: t.id }, x.kapat)}>Yanıtladım</Dugme>
     </PanelPenceresi>
   );
 }

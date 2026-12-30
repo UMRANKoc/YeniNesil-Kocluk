@@ -29,7 +29,7 @@ it('para, ay, iş günü ve program yılı', () => {
 });
 
 it('ana ekranda önem sırası', () => {
-  expect(isler(V).map((x) => x.id)).toEqual(['mert', 'toprak', 'kerem', 'istekler', 'ada', 'toprak', 'fen7', 'fiil']);
+  expect(isler(V).map((x) => x.id)).toEqual(['mert', 'toprak', 'kerem', 'talep1', 'istekler', 'ada', 'toprak', 'fen7', 'fiil']);
   expect(isler(yap(V, { tur: 'girisYenile', id: 'mert' }))[0].id).toBe('toprak');
 });
 
