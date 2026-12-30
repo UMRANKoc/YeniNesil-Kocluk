@@ -36,13 +36,24 @@ begin
     ('20261224002900', 'toplu_isler', '49379c4c4c3af961829f9d1b7f5599c93073d54dbc5ad8dd8caa98485afbeefc'),
     ('20261224003000', 'ayt', 'ef98dd3238c810a54e702a137cf19f48f4c552a38213808482f4955a4946bf19'),
     ('20261224003100', 'hatirlatma', 'b668f3ed7485bad6c1e64ed7d8516e84ccd71221c0a6f811772024d660fa7001'),
-    ('20261224003200', 'kurulum', 'b38b8e5e1313ead850a8592eb3ee3ad5c0df5ef1a7e8e4cbee9ef2ce19d69fff')
+    ('20261224003200', 'kurulum', 'b38b8e5e1313ead850a8592eb3ee3ad5c0df5ef1a7e8e4cbee9ef2ce19d69fff'),
+    ('20261224003300', 'metin_ve_talep', '083ffa75219d7b8f6ac3468f1994a0a70366459c336f00beca8a454b5454f709')
   ) v (surum, ad, ozet) order by surum loop
     continue when exists (select 1 from supabase_migrations.schema_migrations m where m.version = d.surum or m.name = d.ad);
-    select content into y from extensions.http_get('https://raw.githubusercontent.com/UMRANKoc/YeniNesil-Kocluk/31b153d9dc6420913b81b91a6dc05821a31de987/supabase/migrations/' || d.surum || '_' || d.ad || '.sql');
+    select content into y from extensions.http_get('https://raw.githubusercontent.com/UMRANKoc/YeniNesil-Kocluk/12dfe8b46483a0121f82c787109e061c55162024/supabase/migrations/' || d.surum || '_' || d.ad || '.sql');
     if encode(sha256(convert_to(y, 'UTF8')), 'hex') <> d.ozet then raise exception '% indirilemedi ya da değişmiş', d.ad; end if;
     execute y;
     insert into supabase_migrations.schema_migrations (version, name) values (d.surum, d.ad);
+  end loop;
+  -- Konular yalnız boş kuruluma yüklenir: panelde silinen konu geri gelmesin.
+  for d in select * from (values
+    ('lgs_konulari', 'c645c4ca233c1f6e102e81b1441a8e529df098ed8e1d580722a43162808dd61a'),
+    ('sinav_sablonlari', '4339358fadd04b3c357982a0471dff784a87771af982b686d7e7f2c3fd09f7d8')
+  ) v (ad, ozet) loop
+    continue when d.ad = 'lgs_konulari' and exists (select 1 from public.konu);
+    select content into y from extensions.http_get('https://raw.githubusercontent.com/UMRANKoc/YeniNesil-Kocluk/12dfe8b46483a0121f82c787109e061c55162024/supabase/icerik/' || d.ad || '.sql');
+    if encode(sha256(convert_to(y, 'UTF8')), 'hex') <> d.ozet then raise exception '% indirilemedi ya da değişmiş', d.ad; end if;
+    execute y;
   end loop;
 end $kur$;
 drop extension http;
