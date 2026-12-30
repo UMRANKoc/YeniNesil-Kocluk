@@ -152,6 +152,8 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 
 ## Kurarken
 
+Kısa yol: `node supabase/kur.mjs <commit>` tek bir SQL yazdırır; SQL ekranında çalıştırılınca veritabanı bütün dosyaları bu depodan indirir, özetlerini denetler ve sırayla kurar. Ardından 22, 15, 9 ve dört işlevin yüklenmesi yeter. Kurulan site boştur: örnek hesap ve öğrenci yoktur. Aynı sıra `bash supabase/test/sunucu/calistir.sh kurulum` ile denenir.
+
 1. Supabase'de herkese açık kayıt ve e-postayla şifre sıfırlama kapatılır, en kısa şifre 15 karakter yapılır, sızmış şifre denetimi ve güvenli şifre değiştirme açılır.
 2. API'ye `public` açılır. `sunucu` açılırsa yalnız `service_role` ulaşır. `gizli` açılmaz.
 3. Teknik e-posta rastgele üretilir (`<rastgele>@giris.invalid`), kullanıcı adından türetilmez. Türetilirse giriş beklemesi atlanabilir.
@@ -160,23 +162,23 @@ Koç yalnız bağlantı gönderir. Velinin numarasını ve ilk kodunu kurum veri
 6. `hesap_ac` çağrılmadan önce sunucu, isteyenin oturumunu ve ikinci adımını (`aal2`) doğrular; `p_yapan` istemciden alınmaz.
 7. "Tüm cihazlardan çıkış"ta ve hesap kapatmada Supabase oturumları da sonlandırılır.
 8. Koçun ikinci adımı ilk girişte, koçun yanında kurulur. İkinci adımı kurulmamış bir koç hesabının şifresini bilen kişi, adımı kendi telefonuna kurabilir.
-9. İlk yönetici hesabı elle eklenir.
+9. İlk yönetici `select * from sunucu.ilk_yonetici('Ad', 'Soyad')` ile açılır (yalnız veritabanının sahibi çağırabilir, başka yönetici varsa çalışmaz). Dönen kullanıcı adı ve `<site>/#/davet/<jeton>` bağlantısı 72 saat geçerlidir, yalnız o kişiye verilir; şifresini ve ikinci adımını kendisi kurar.
 10. `dosya` işlevi yüklenir (`supabase functions deploy dosya --no-verify-jwt`). Kapalı `ekler` deposunu taşıma kendisi açar; depoya satır kuralı yazılmaz, tarayıcı doğrudan ulaşamaz. İşlev dosyanın türünü içine bakarak, boyutunu ölçerek denetler, fotoğraftan konumu ve cihaz bilgisini siler. Açmak isteyene, mesajı görebiliyorsa bir saatlik adres verir. Her gece `{"is": "temizle"}` ile çağrılır (22): silinen mesajın ve bir gün içinde gönderilmeyen dosyanın kendisi depodan kalkar.
 11. Karne okumaları ve silinmiş denemeler günlük işle silinir (21).
 12. Resmî ve dinî tatiller yönetim panelinde Diğer, Kurum ayarları'ndan girilir. Boşsa yanıt sözü tatilde de işler.
 13. Yedek kod sırası: `giris_dene` → `yedek_kod_dogrula` → `davet_tut` → şifreyi yaz → `davet_bitir`. `yedek_kod_uret` öncesi şifre yeniden sorulur. `cihazdan_yenile` öncesi oturum doğrulanır; cihaz "Yalnız ben" değilse çağrılmaz.
 14. Yanlış şifrede `eski_sifre_oku` özetiyle karşılaştırılır; uyarsa "Bu şifre … değişti" yazar, "Ben değiştirmedim" `degistirmedim` çağırır.
 
-15. `giris` işlevi yüklenir (`supabase functions deploy giris --no-verify-jwt`), `SITE_ADRESI` gizli ayarına sitenin adresi yazılır. İşlev kimliği kendisi denetler; 4, 5, 13 ve 14. adımların sırası onun içindedir.
+15. `giris` işlevi yüklenir (`supabase functions deploy giris --no-verify-jwt`), sitenin adresi kasaya yazılır: `select sunucu.kasaya_yaz('site_adresi', 'https://…')` (virgülle birden çok olabilir, bir dakikada geçerli olur). İşlev kimliği kendisi denetler; 4, 5, 13 ve 14. adımların sırası onun içindedir.
 16. Giriş istekleri işlevden geçtiği için Supabase hepsini aynı adresten sanar. Ayarlardan "IP address forwarding" açılır ve işleve `sb_secret` ile başlayan anahtar verilir. Açılmazsa 5 dakikada 150 girişten sonrası reddedilir.
 17. Site `VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANAHTARI` (herkese açık anahtar) ile derlenir. Adres verilmezse uydurma verilerle çalışır. Gizli anahtar siteye hiç yazılmaz.
 18. API'ye açılan şemalar: `public` ve `sunucu`.
 19. Her sınav yılı için yayında bir şablon girilir (`sinav_sablonu`, dersleri ve `bolum` sütunu). YKS'de iki şablon girilir, adları `TYT` ve `AYT` ile başlar; AYT derslerinde `alanlar` sütunu dersi hangi alanın çözdüğünü söyler. Şablon yoksa öğrencinin denemeleri ve velinin özeti açılmaz.
-20. `videolar` işlevi yüklenir (`supabase functions deploy videolar --no-verify-jwt`), `YOUTUBE_ANAHTARI` gizli ayarına YouTube Data API anahtarı yazılır. Yazılmazsa koç "YouTube bağlantısı daha kurulmadı" görür, kayıtlı kamplar çalışır. Her gece `{"is": "yenile"}` ile çağrılır (22): YouTube bilgisi 30 günden eski tutulamaz, silinen video da böyle bulunur.
+20. `videolar` işlevi yüklenir (`supabase functions deploy videolar --no-verify-jwt`), YouTube Data API anahtarı kasaya `youtube_anahtari` adıyla yazılır. Yazılmazsa koç "YouTube bağlantısı daha kurulmadı" görür, kayıtlı kamplar çalışır. Her gece `{"is": "yenile"}` ile çağrılır (22): YouTube bilgisi 30 günden eski tutulamaz, silinen video da böyle bulunur.
 21. Her gece `sunucu.yonetim_gunluk()` çalışır: günü gelen hesabı kapatır; 90 günlük bilgi isteğini, 30 günlük çöpü, süresi dolan karne okumalarını ve 30 günü geçen silinmiş denemeleri siler. `sunucu.silinecekler()` yarıda kalmış kalıcı silmeleri ve kullanılmamış davetleri de listeler.
-22. Zamanlanmış işler `pg_cron` ile taşıma sırasında kurulur. İki işlevin çağrılabilmesi için SQL ekranında bir kez kasaya yazılır: `select vault.create_secret('https://<proje>.supabase.co/functions/v1', 'islev_adresi'); select vault.create_secret('<gizli anahtar>', 'islev_anahtari');` Anahtar koda ya da dosyaya yazılmaz. Çalışıp çalışmadığı `select * from cron.job_run_details order by start_time desc` ile görülür.
+22. Zamanlanmış işler `pg_cron` ile taşıma sırasında kurulur. İşlevleri çağırabilmeleri için bir kez `select sunucu.kurulumu_tamamla('https://<proje>.supabase.co')` çalıştırılır: adresi kasaya yazar, çağrı anahtarını kendisi üretir. Çalışıp çalışmadığı `select * from cron.job_run_details order by start_time desc` ile görülür.
 22. Koç Meet ya da Zoom adresini Randevular ekranında yazar. Yazmazsa katılma düğmesi "Bağlantı hazır değil" der. Bekleme odası açık olmalı: aynı adresi günün bütün görüşmeleri kullanır. Kurum ayarlarında koç izindeyken sorumlu olacak yönetici seçilir.
-23. Hatırlatma bildirimleri için bir kez anahtar çifti üretilir: `npx web-push generate-vapid-keys`. `hatirlat` işlevi yüklenir (`supabase functions deploy hatirlat --no-verify-jwt`); gizli ayarlarına `BILDIRIM_ACIK`, `BILDIRIM_GIZLI` ve `BILDIRIM_SAHIBI` (`mailto:` ile başlayan kurum adresi) yazılır. Site `VITE_BILDIRIM_ANAHTARI` (açık anahtar) ile derlenir; verilmezse ekran "Hatırlatmalar daha açılmadı" der. Anahtar çifti sonradan değişirse herkesin hatırlatmayı yeniden açması gerekir. 08.00 - 21.00 arası her 10 dakikada bir çağrılır (22). Gerçek telefonda denenmedi.
+23. `hatirlat` işlevi yüklenir (`supabase functions deploy hatirlat --no-verify-jwt`). Bildirim anahtar çiftini ilk çalışmasında kendisi üretip kasaya yazar; site açık anahtarı veritabanından okur (`bildirim_anahtarim`). Çift sonradan değişirse herkesin hatırlatmayı yeniden açması gerekir. Site adresi (15) yazılmadan bildirim gitmez. 08.00 - 21.00 arası her 10 dakikada bir çağrılır (22). Gerçek telefonda denenmedi.
 
 ## Bilerek bırakılanlar
 

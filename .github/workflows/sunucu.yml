@@ -20,3 +20,4 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: bash supabase/test/sunucu/calistir.sh
+      - run: bash supabase/test/sunucu/calistir.sh kurulum

@@ -2,6 +2,7 @@
 # Sitenin gerçek sunucu kodunu, Supabase'in kendi parçalarına karşı uydurma kişilerle dener. Docker gerekir.
 #   bash supabase/test/sunucu/calistir.sh          kurar, dener, siler
 #   bash supabase/test/sunucu/calistir.sh ac       kurar ve açık bırakır
+#   bash supabase/test/sunucu/calistir.sh kurulum  gerçek kurulumu dener: örnek veri yok, dosyaları veritabanı indirir
 #   bash supabase/test/sunucu/calistir.sh kapat    siler
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -16,9 +17,6 @@ jeton() { node -e '
   const g = b({ alg: "HS256", typ: "JWT" }) + "." + b({ role: process.argv[1], iss: "deneme", exp: 4102444800 });
   console.log(g + "." + c.createHmac("sha256", process.env.GIZLI).update(g).digest("base64url"))' "$1"; }
 export SUNUCU_ANAHTARI="$(jeton service_role)" ACIK_ANAHTAR="$(jeton anon)"
-# Bildirim anahtarları da her denemede yeniden üretilir.
-eval "$(node -e 'const k = require("crypto").generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" }); const b = (s) => Buffer.from(s, "base64url");
-  console.log(`export BILDIRIM_GIZLI=${k.d} BILDIRIM_ACIK=${Buffer.concat([Buffer.from([4]), b(k.x), b(k.y)]).toString("base64url")}`)')"
 dc() { docker compose -f "$yer/docker-compose.yml" "$@"; }
 
 kapat() {
@@ -40,7 +38,20 @@ echo "alter role authenticator password 'postgres'; alter role supabase_auth_adm
 dc up -d
 for _ in $(seq 60); do curl -sf --noproxy '*' http://127.0.0.1:55499/health >/dev/null && break; sleep 1; done
 for _ in $(seq 60); do curl -sf --noproxy '*' http://127.0.0.1:55450/status >/dev/null && break; sleep 1; done
-for f in supabase/migrations/*.sql supabase/test/uydurma_veri.sql "$yer/hazirla.sql"; do sql postgres < "$f"; done
+if [ "${1:-}" = kurulum ]; then
+  sor() { dc exec -T -e PGPASSWORD=postgres vt psql -qAtX -h localhost -d postgres -v ON_ERROR_STOP=1 -U postgres; }
+  python3 -m http.server 55480 --directory . >/dev/null 2>&1 & dosyaci=$!
+  trap 'kill $dosyaci 2>/dev/null || true; kapat' EXIT
+  for _ in 1 2; do node supabase/kur.mjs "$(printf 'a%.0s' {1..40})" http://host.docker.internal:55480 | sql postgres; done
+  echo "select sunucu.kurulumu_tamamla('http://host.docker.internal:55421')" | sql postgres
+  ILK_YONETICI="$(echo "select * from sunucu.ilk_yonetici('Örnek', 'Kişi')" | sor)"
+  ZAMANLAYICI="$(echo "select sunucu.islev_ayarlari() ->> 'islev_anahtari'" | sor)"
+  export ILK_YONETICI ZAMANLAYICI
+  # Boş veritabanına bakarak açılan API, yeni şemayı arada bir yeniden okur.
+  for _ in $(seq 60); do curl -sf --noproxy '*' -H "Authorization: Bearer $SUNUCU_ANAHTARI" -H 'Content-Profile: sunucu' -X POST http://127.0.0.1:55430/rpc/islev_ayarlari >/dev/null && break; sleep 1; done
+else
+  for f in supabase/migrations/*.sql supabase/test/uydurma_veri.sql "$yer/hazirla.sql"; do sql postgres < "$f"; done
+fi
 node "$yer/kapi.mjs" > "$gecici/kapi.log" 2>&1 & echo $! > "$gecici/kapi.pid"
 sleep 2
 

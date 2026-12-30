@@ -12,7 +12,7 @@ class Sirayla extends BaseSequencer {
 export default defineConfig({
   test: {
     sequence: { sequencer: Sirayla },
-    include: ['supabase/test/sunucu/*.test.ts'],
+    include: [process.env.ILK_YONETICI ? 'supabase/test/sunucu/kurulum.test.ts' : 'supabase/test/sunucu/[0-9]*.test.ts'],
     fileParallelism: false,
     testTimeout: 20_000,
     env: { VITE_SUPABASE_URL: 'http://localhost:55421', VITE_SUPABASE_ANAHTARI: process.env.ACIK_ANAHTAR ?? '', SUNUCU_ANAHTARI: process.env.SUNUCU_ANAHTARI ?? '' },
