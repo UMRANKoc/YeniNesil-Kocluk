@@ -1,6 +1,8 @@
-// Gerçek siteyi Cloudflare'e koyar: npm run build:gercek && npx wrangler deploy
+// Gerçek siteyi Cloudflare'e koyar: npx wrangler deploy. Derlemeyi kendisi yapar.
+// Ad, Cloudflare'in depo adından önerdiği adla aynı olmalı.
 {
-  "name": "yeni-nesil-kocluk",
+  "name": "yeninesil-kocluk",
   "compatibility_date": "2026-12-01",
+  "build": { "command": "npm run build:gercek" },
   "assets": { "directory": "./dist" }
 }
