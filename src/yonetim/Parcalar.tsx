@@ -16,7 +16,7 @@ export interface PencereProps {
 }
 
 export type Acik =
-  | { tur: 'hesap' | 'arama' | 'kod' | 'tel' | 'giris' | 'baglanti' | 'koc' | 'yenile' | 'kayitYenile' | 'oturum' | 'kapat' | 'silme' | 'kes' | 'ayir' | 'istek' | 'istekSil' | 'teklif' | 'unite' | 'kural' | 'cop'; id: string }
+  | { tur: 'hesap' | 'arama' | 'kod' | 'tel' | 'giris' | 'baglanti' | 'koc' | 'yenile' | 'kayitYenile' | 'oturum' | 'kapat' | 'silme' | 'kes' | 'ayir' | 'istek' | 'istekSil' | 'teklif' | 'unite' | 'kural' | 'cop' | 'talep'; id: string }
   | { tur: 'silindi'; kendi: boolean }
   | { tur: 'hesapEkle'; kim?: 'yonetici'; istek?: string }
   | { tur: 'paket'; id: string }

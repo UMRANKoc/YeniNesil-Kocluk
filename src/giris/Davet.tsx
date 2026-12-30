@@ -6,6 +6,7 @@ import { Bag, Dugme, Ekran, HazirMesaj, kopyala, Kutu, useBildirim, useIslem } f
 import { yerineGit } from '../ortak/yol';
 import { servis, type Cihaz, type DavetDurumu, type DavetTuru } from '../servis';
 import { VeliBaglantisi } from './VeliSifre';
+import { MetinGovdesi, useMetin } from './Bilgilerim';
 import { YOKLAMA_IZNI } from './guvenlik';
 import { Alan, cihazEksik, CihazSorusu, KodAlani, SifreAlani } from './alanlar';
 
@@ -45,7 +46,7 @@ export function Davet({ davet }: { davet: string }) {
       return (
         <Ekran
           key="tarayici"
-          adim={tur === 'veli' ? 'Adım 1 / 5' : 'Adım 1 / 3'}
+          adim={tur === 'veli' ? 'Adım 1 / 5' : tur === 'ogrenci' ? 'Adım 1 / 4' : 'Adım 1 / 3'}
           baslik={siz ? 'Önce tarayıcınızda açın' : 'Önce tarayıcında aç'}
           metin={siz ? 'WhatsApp\'ın içinde kalırsanız telefonunuz sizi hatırlamaz.' : 'WhatsApp\'ın içinde kalırsan telefonun seni hatırlamaz.'}
           bildirim={bildirim}
@@ -75,23 +76,14 @@ export function Davet({ davet }: { davet: string }) {
         <Dogrula
           davet={davet}
           tur={tur as Exclude<DavetTuru, 'veliYenileme'>}
-          tamam={(kimlik) => setAdim({ ekran: tur === 'veli' ? 'bilgi' : 'sifre', kimlik })}
+          tamam={(kimlik) => setAdim({ ekran: tur === 'veli' || tur === 'ogrenci' ? 'bilgi' : 'sifre', kimlik })}
           kapandi={kapandi}
           degil={() => setAdim({ ekran: 'kapandi', yanlis: false })}
         />
       );
 
     case 'bilgi':
-      return (
-        <Ekran key="bilgi" adim="Adım 3 / 5" baslik="Neyi tutuyoruz?" bildirim={bildirim}>
-          <Kutu baslik="Tutuyoruz">{iyelik(adim.kimlik.ogrenciAdi)} adı, sınıfı, hedefi, görevleri, denemeleri, koçuyla yazışması ve haftalık yoklama yanıtları.</Kutu>
-          <Kutu baslik="İstemiyoruz">TC kimlik no ve adres.</Kutu>
-          <div className="dugmeler">
-            <Dugme onClick={() => setAdim({ ekran: 'onay', kimlik: adim.kimlik })}>Devam et</Dugme>
-            <Bag onClick={() => bildir('Tam metni hukukçu onaylayınca burada açılacak.')}>Metnin tamamını oku</Bag>
-          </div>
-        </Ekran>
-      );
+      return <BilgiAdimi key="bilgi" siz={siz} tamam={() => setAdim({ ekran: siz ? 'onay' : 'sifre', kimlik: adim.kimlik })} />;
 
     case 'onay':
       return (
@@ -172,7 +164,7 @@ function Aciliyor({ davet, tamam }: { davet: string; tamam: (d: Awaited<ReturnTy
 
 const KOC_ADI = { adim: 'Adım 2 / 3', baslik: 'Kullanıcı adınız', metin: 'Yöneticinizin söylediği kullanıcı adını yazın.', bos: 'Kullanıcı adınızı yazın.', uymadi: 'Kullanıcı adı uymadı. Bir daha bakar mısınız?', yok: '' };
 const DOGRULA: Record<Exclude<DavetTuru, 'veliYenileme'>, { adim: string; baslik: string; metin: string; bos: string; uymadi: string; yok: string }> = {
-  ogrenci: { adim: 'Adım 2 / 3', baslik: 'Hoş geldin', metin: 'Kurumunun sana söylediği 6 haneli kodu yaz.', bos: 'Kod 6 haneli olmalı.', uymadi: 'Kod uymadı. Bir daha bakar mısın?', yok: 'Kodun daha hazır değil. Kurumundan iste, sonra aynı bağlantıyı yeniden aç.' },
+  ogrenci: { adim: 'Adım 2 / 4', baslik: 'Hoş geldin', metin: 'Kurumunun sana söylediği 6 haneli kodu yaz.', bos: 'Kod 6 haneli olmalı.', uymadi: 'Kod uymadı. Bir daha bakar mısın?', yok: 'Kodun daha hazır değil. Kurumundan iste, sonra aynı bağlantıyı yeniden aç.' },
   yenileme: { adim: 'Adım 2 / 3', baslik: 'Yeni şifre belirle', metin: 'Kurumunun sana söylediği 6 haneli kodu yaz.', bos: 'Kod 6 haneli olmalı.', uymadi: 'Kod uymadı. Bir daha bakar mısın?', yok: 'Kodun daha hazır değil. Kurumundan iste, sonra aynı bağlantıyı yeniden aç.' },
   veli: { adim: 'Adım 2 / 5', baslik: 'Hoş geldiniz', metin: 'Kurumunuzun size söylediği 6 haneli kodu yazın.', bos: 'Kod 6 haneli olmalı.', uymadi: 'Kod uymadı. Bir daha bakar mısınız?', yok: 'Kodunuz daha hazır değil. Kurumunuz sizi arayıp söyleyecek. Sonra aynı bağlantıyı yeniden açın.' },
   koc: KOC_ADI,
@@ -207,27 +199,67 @@ function Dogrula({ davet, tur, tamam, kapandi, degil }: { davet: string; tur: Ex
   );
 }
 
-function VeliOnayi({ davet, kimlik, tamam, ret }: { davet: string; kimlik: Kimlik; tamam: () => void; ret: () => void }) {
-  const [onay, setOnay] = useState(false);
-  const [yoklama, setYoklama] = useState(false);
-  const is = useIslem(true);
+/** Aydınlatma metninin tamamı. Onaydan ayrı ekrandadır, yayında değilse ileri gidilmez. */
+function BilgiAdimi({ siz, tamam }: { siz: boolean; tamam: () => void }) {
+  const { m, is, oku } = useMetin(siz ? 'aydinlatma' : 'aydinlatma_ogrenci', siz);
   return (
-    <Ekran adim="Adım 4 / 5" baslik={`${kimlik.hitap}, bu adım size ait`} metin={`Onayınız olmadan ${iyelik(kimlik.ogrenciAdi)} hesabı açılmaz.`} uyari={is.uyari}>
-      <label className="secim onay">
-        <input type="checkbox" checked={onay} onChange={(e) => { setOnay(e.target.checked); is.temizle(); }} />
-        Velisiyim, {iyelik(kimlik.ogrenciAdi)} hesabının açılmasını onaylıyorum.
+    <Ekran adim={siz ? 'Adım 3 / 5' : 'Adım 3 / 4'} baslik={siz ? 'Bilgilerinizi nasıl kullanıyoruz?' : 'Bilgilerini nasıl kullanıyoruz?'} uyari={is.uyari}>
+      {is.tekrar && <Dugme onClick={oku}>Yeniden dene</Dugme>}
+      {m === undefined ? !is.tekrar && <p>Açılıyor…</p> : !m ? <p>{siz ? 'Metin daha hazır değil. Kurumunuza haber verin, sonra aynı bağlantıyı yeniden açın.' : 'Metin daha hazır değil. Kurumuna haber ver, sonra aynı bağlantıyı yeniden aç.'}</p> : (
+        <>
+          <MetinGovdesi m={m} />
+          <Dugme onClick={tamam}>Okudum ve anladım</Dugme>
+        </>
+      )}
+    </Ekran>
+  );
+}
+
+const Secenekler = ({ ad, deger, sec, liste }: { ad: string; deger?: boolean; sec: (v: boolean) => void; liste: [string, string] }) => (
+  <fieldset className="secenekler">
+    <legend>{ad}</legend>
+    {liste.map((yazi, i) => (
+      <label className="secim onay" key={yazi}>
+        <input type="radio" name={ad} checked={deger === !i} onChange={() => sec(!i)} />
+        {yazi}
       </label>
-      <label className="secim onay">
-        <input type="checkbox" checked={yoklama} onChange={(e) => setYoklama(e.target.checked)} />
-        Haftalık yoklamaya da izin veriyorum. (İsteğe bağlı)
-      </label>
-      <p className="not">{YOKLAMA_IZNI} İşaretlemezseniz hesap yine açılır. Sonra Hesabım bölümünden değiştirirsiniz.</p>
-      <div className="dugmeler">
-        <Dugme kapali={is.mesgul} onClick={() => (onay ? is.calistir(() => servis.veliOnayla(davet, yoklama), tamam) : is.uyar('Onaylıyorsanız önce kutuyu işaretleyin.'))}>
-          {is.mesgul ? 'Kaydediyoruz…' : is.tekrar ? 'Yeniden dene' : 'Onayla'}
-        </Dugme>
-        <Bag onClick={ret}>Şimdi değil</Bag>
-      </div>
+    ))}
+  </fieldset>
+);
+
+/** Hiçbir seçenek işaretli gelmez. Yoklama metni yayında değilse yoklama sorulmaz. */
+function VeliOnayi({ davet, kimlik, tamam, ret }: { davet: string; kimlik: Kimlik; tamam: () => void; ret: () => void }) {
+  const [onay, setOnay] = useState<boolean>();
+  const [yoklama, setYoklama] = useState<boolean>();
+  const hesap = useMetin('hesap_acma', true);
+  const izin = useMetin('yoklama', true);
+  const is = useIslem(true);
+  const hazir = hesap.m !== undefined && izin.m !== undefined;
+  const gonder = () => {
+    if (onay === undefined) return is.uyar('Hesap için bir seçenek işaretleyin.');
+    if (!onay) return ret();
+    if (izin.m && yoklama === undefined) return is.uyar('Haftalık yoklama için bir seçenek işaretleyin.');
+    return is.calistir(() => servis.veliOnayla(davet, !!yoklama), tamam);
+  };
+  return (
+    <Ekran adim="Adım 4 / 5" baslik={`${kimlik.hitap}, bu adım size ait`} metin={`Onayınız olmadan ${iyelik(kimlik.ogrenciAdi)} hesabı açılmaz.`} uyari={is.uyari ?? hesap.is.uyari ?? izin.is.uyari}>
+      {!hazir ? (hesap.is.tekrar || izin.is.tekrar ? <Dugme onClick={() => { hesap.oku(); izin.oku(); }}>Yeniden dene</Dugme> : <p>Açılıyor…</p>)
+        : !hesap.m ? <p>Onay metni daha hazır değil. Kurumunuza haber verin, sonra aynı bağlantıyı yeniden açın.</p> : (
+          <>
+            <h2>{kimlik.ogrenciAdi}</h2>
+            <MetinGovdesi m={hesap.m} gunsuz />
+            <Secenekler ad="Hesap" deger={onay} sec={(v) => { setOnay(v); is.temizle(); }} liste={['İzin veriyorum', 'İzin vermiyorum']} />
+            {izin.m && onay !== false && (
+              <>
+                <h2>Haftalık yoklama (isteğe bağlı)</h2>
+                <p>{YOKLAMA_IZNI}</p>
+                <MetinGovdesi m={izin.m} gunsuz />
+                <Secenekler ad="Haftalık yoklama" deger={yoklama} sec={(v) => { setYoklama(v); is.temizle(); }} liste={['Açık rıza veriyorum', 'Açık rıza vermiyorum']} />
+              </>
+            )}
+            <Dugme kapali={is.mesgul} onClick={() => void gonder()}>{is.mesgul ? 'Kaydediyoruz…' : is.tekrar ? 'Yeniden dene' : 'Devam et'}</Dugme>
+          </>
+        )}
     </Ekran>
   );
 }
@@ -256,7 +288,7 @@ function SifreBelirle({ davet, tur, kimlik, tamam }: { davet: string; tur: Davet
 
   return (
     <Ekran
-      adim={tur === 'veli' ? 'Adım 5 / 5' : 'Adım 3 / 3'}
+      adim={tur === 'veli' ? 'Adım 5 / 5' : tur === 'ogrenci' ? 'Adım 4 / 4' : 'Adım 3 / 3'}
       baslik={siz ? 'Şifrenizi belirleyin' : 'Şifreni belirle'}
       metin={siz
         ? `Aklınızda kalacak 3-4 kelime yazın. Örnek: ${ORNEK_SIFRE}. Bunu kullanmayın, kendi kelimelerinizi seçin.`

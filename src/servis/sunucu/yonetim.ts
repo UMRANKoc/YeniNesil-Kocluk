@@ -13,8 +13,8 @@ type Yanit = Partial<YonetimSonucu> & { hal: 'tamam' | 'red' | 'kod'; neden?: st
 type Bekle = { tur: 'bekle'; bekleme: Bekleme };
 
 async function oku(): Promise<YonetimVerisi> {
-  const v = await al<YonetimVerisi>(vt.rpc('yonetim_oku'));
-  return { ...v, tatiller: [...SABIT_TATIL, ...v.tatiller] };
+  const [v, talepler] = await Promise.all([al<YonetimVerisi>(vt.rpc('yonetim_oku')), al<YonetimVerisi['talepler']>(vt.rpc('veri_talepleri'))]);
+  return { ...v, talepler, tatiller: [...SABIT_TATIL, ...v.tatiller] };
 }
 
 const ARAMA: Partial<Record<NonNullable<YonetimSonucu['arama']>, string>> = { dogrulandi: 'Doğrulandı.', korundu: 'Hesap korumada.' };
@@ -49,6 +49,10 @@ export const yonetim = {
       }
       // Eksik iş sunucuya gitmez, kod da sorulmaz.
       if (is.tur !== 'geriAl' && is.tur !== 'veliArama') yonet(v, is, { saat: '', rastgele: () => '', kod: () => '' });
+      if (is.tur === 'talepBitir') {
+        await al(vt.rpc('veri_talebi_bitir', { p_id: is.id }));
+        return { hal: 'tamam', sonuc: sozu(v, is, { hal: 'tamam' }), veri: await oku() };
+      }
       const y = ISLEVDE.includes(is.tur) ? await kapi<Yanit>('yonetimIsi', { yapilacak: is }, true) : await al<Yanit>(vt.rpc('yonetim_yap', { p_is: is }));
       if (y.hal === 'red') return { hal: 'red', neden: y.neden! };
       if (y.hal === 'kod') return { hal: 'kod', her: !!y.her };

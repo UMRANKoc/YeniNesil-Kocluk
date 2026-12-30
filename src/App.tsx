@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Bugun } from './bugun/Bugun';
 import { Izinlerim } from './bugun/Izinlerim';
+import { Bilgilendirme, Bilgilerim } from './giris/Bilgilerim';
 import { DenemeSayfasi } from './deneme/DenemeSayfasi';
 import { Davet } from './giris/Davet';
 import { Giris } from './giris/Giris';
@@ -44,6 +45,8 @@ export function App() {
   if (acikSayfa?.[1] === 'bilgi-sil') return <BilgiSil key={yol} kod={acikSayfa[2]} />;
   if (acikSayfa || yol === 'tanitim') return <Ziyaretci key={yol} link={acikSayfa?.[2]} />;
   if (yol === 'sifre-yenile') return <VeliSifre donus={() => yerineGit('')} />;
+  const metin = /^bilgilendirme(\/ogrenci)?$/.exec(yol);
+  if (metin) return <Bilgilendirme key={yol} ogrenci={!!metin[1]} />;
   if (!oturum) return <Giris />;
   if (oturum.rol === 'yonetici') return <Yonetim key={oturum.kullaniciAdi} oturum={oturum} yol={yol} />;
   const ekranlar = <Ekranlar yol={yol} oturum={oturum} />;
@@ -53,6 +56,7 @@ export function App() {
 function Ekranlar({ yol, oturum }: { yol: string; oturum: Oturum }) {
   useEffect(() => void hatirlatmaEsitle(oturum).catch(() => {}), [oturum]);
   if ((oturum.rol === 'ogrenci' || oturum.rol === 'veli') && yol === 'hatirlatmalar') return <Hatirlatmalar oturum={oturum} />;
+  if ((oturum.rol === 'ogrenci' || oturum.rol === 'veli') && yol === 'bilgilerim') return <Bilgilerim oturum={oturum} />;
   const mesajlar = /^mesajlar(?:\/([\w.-]+))?$/.exec(yol);
   if (mesajlar && oturum.rol === 'ogrenci') return <OgrenciMesajlari />;
   if (mesajlar && oturum.rol === 'veli') return <VeliMesajlari sayfa={mesajlar[1]} />;

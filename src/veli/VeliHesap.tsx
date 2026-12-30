@@ -226,6 +226,8 @@ const Hesabim = ({ oturum, h }: { oturum: Oturum; h: VeliHesabi }) => (
     <Dugme bos onClick={() => git('hatirlatmalar')}>Hatırlatmaları ayarla</Dugme>
     <Kutu baslik="İzinleriniz">Çocuğunuzun hesabı ve haftalık yoklama için verdiğiniz izinler.</Kutu>
     <Dugme bos onClick={() => yerineGit('izinler')}>İzinlerime bak</Dugme>
+    <Kutu baslik="Bilgilerimiz">Neyi, neden tuttuğumuz. Bilgilerinizi isteyebilir ya da sildirebilirsiniz.</Kutu>
+    <Dugme bos onClick={() => git('bilgilerim')}>Bilgilerimize bak</Dugme>
   </Ekran>
 );
 
@@ -244,7 +246,7 @@ function Izinler({ oturum, kisitli }: { oturum: Oturum; kisitli: boolean }) {
     return (
       <Ekran key="soru" baslik={`${iyelik(soru.ad)} hesabı kapansın mı?`} metin="Onayınızı geri alınca hemen kapanır." uyari={is.uyari}>
         <Kutu baslik="Ne olur?">Çocuğunuz giriş yapamaz, koçu yeni program gönderemez.</Kutu>
-        <Kutu baslik="Ne silinmez?">Programı, denemeleri ve yazışmaları durur. Silinmesini de istiyorsanız kurumunuza söyleyin.</Kutu>
+        <Kutu baslik="Ne silinmez?">Programı, denemeleri ve yazışmaları durur. Silinmesini de istiyorsanız Hesabım’daki “Bilgilerimiz” bölümünden isteyin.</Kutu>
         <div className="dugmeler">
           <Dugme kapali={is.mesgul} onClick={() => yaz(soru, 'hesap', false)}>Evet, onayımı geri al</Dugme>
           <Dugme bos onClick={() => { is.temizle(); setSoru(undefined); }}>Vazgeç</Dugme>

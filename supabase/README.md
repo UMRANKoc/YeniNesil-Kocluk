@@ -75,7 +75,8 @@ Ziyaretçi veritabanına hiç ulaşamaz; yayındaki paketleri, bilgi formunu ve 
 | `functions/videolar` | YouTube bağlantısındaki videoları getirir. YouTube anahtarı yalnız burada durur |
 | `functions/dosya` | Mesaja eklenen fotoğraf ve PDF'i depoya koyar, açar, siler |
 | `functions/_shared/sifre.ts` | Şifre kuralı, site de bunu kullanır |
-| `icerik/lgs_konulari.sql` | LGS konuları. Taşımalardan sonra bir kez elle yüklenir |
+| `icerik/lgs_konulari.sql` | LGS konuları. kur.mjs kendisi yükler |
+| `icerik/sinav_sablonlari.sql` | LGS, TYT ve AYT 2027 deneme ayarları, "geçici". kur.mjs kendisi yükler |
 | `test/01` | Bütün tablolar x bütün kişiler |
 | `test/sunucu` | Gerçek parçalarla deneme |
 | `test/02` - `25` | Sınırlar, davet, kilitler, işlemler, denenmiş saldırılar, içerik, konu listesi, karne, mesaj ve kitap, veli doğrulama, haftalık günler, öğrenci kodu, sonra ekran ekran okuma ve yazma |
@@ -182,7 +183,7 @@ Kısa yol: `node supabase/kur.mjs <commit>` tek bir SQL yazdırır; SQL ekranın
 
 ## Bilerek bırakılanlar
 
-- Hesap ve yoklama izninin metni `metin` tablosunda yayınlanmadan izin alınmaz; metni hukukçu onaylar. Veli onayını geri alınca hesap hemen kapanır, panelde nedeni yazar ama yöneticiye ayrıca haber gitmez. Veli onayı aranmayan (18 yaşını doldurmuş) öğrenci yoklama iznini ve velisinin görmesini İzinlerim ekranından kendisi verir.
+- Hesap ve yoklama izninin metni `metin` tablosunda yayınlanmadan izin alınmaz. Metinleri `select sunucu.metinleri_yayinla('sorumlunun adı', 'adresi', 'iletişimi')` yayınlar; bu bilgiler depoya yazılmaz. Veli onayını geri alınca hesap hemen kapanır, panelde nedeni yazar ama yöneticiye ayrıca haber gitmez. Veli onayı aranmayan (18 yaşını doldurmuş) öğrenci yoklama iznini ve velisinin görmesini İzinlerim ekranından kendisi verir.
 - Koçun listesindeki satırları site kurar (`src/koc/satirlar.ts`), veritabanı yalnız bekleyen kayıtları verir. Veli başka yolla şifresini yenilerse bağlantı isteği sessizce kalkar, "yenilendi" satırı çıkmaz. Kamp en geç tarihini de aşarsa listeye düşer; daha az kayan yalnız Kamplar ekranında görünür. Koç izindeyken bakılmayan yoklama, sorumlu yöneticinin panelinde satır olur; bildirim gitmez.
 - Koçun şifre bağlantısında kurum kodu yoktur, kullanıcı adı sorulur. Bağlantıyı yönetici koçun kendisine verir.
 - Şifre değiştiği saniyede açılmış eski oturum kapanmış sayılmaz (an saniyeyle tutulur).
@@ -203,4 +204,4 @@ Kısa yol: `node supabase/kur.mjs <commit>` tek bir SQL yazdırır; SQL ekranın
 - "Vazgeç"in 10 saniyesi göndermeden öncedir, ekranda beklenir; veritabanına gelen mesaj gönderilmiştir.
 - Koç hesabı silinmez, kapatılır; yazışma kaydı ona bağlıdır.
 - Saklama süresi dolan öğrenciler kendiliğinden silinmez: `sunucu.silinecekler()` listeler, kalıcı silme panelden kodla yapılır.
-- Veli metinleri ve yoklamanın ayrı izni hukukçu onayı bekler. `metin` tablosu boştur; onaysız yoklama gönderilemez.
+- Metinleri bir hukukçu onaylamadı; sorumluluk siteyi yönetendedir. Yoklama metni yayınlanmadığı için yoklama sorulmaz. Yurt dışına aktarımın standart sözleşmesi tamamlanınca metinlere yeni sürüm gerekir.

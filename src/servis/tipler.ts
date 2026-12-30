@@ -1296,6 +1296,14 @@ export class UlasilamadiHatasi extends Error {
   }
 }
 
+export type MetinTuru = 'aydinlatma' | 'aydinlatma_ogrenci' | 'hesap_acma' | 'yoklama';
+/** govde: '## ' başlık, '- ' madde, öbür satırlar paragraf. */
+export interface Metin { govde: string; gun: string }
+
+/** Kişinin kendisi ya da velisi olduğu öğrenci için bilgi istemesi ya da sildirmesi. son: yanıt için son gün. */
+export interface VeriTalebi { id: string; kisi: string; tur: 'indirme' | 'silme'; gun: string; son: string; bitti: string | null }
+export interface VeriTaleplerim { kisitli: boolean; kisiler: { id: string; ad: string }[]; talepler: VeriTalebi[] }
+
 export interface Servis {
   girisYap(kullaniciAdi: string, sifre: string): Promise<GirisSonucu>;
   /** Koç ve yönetici hesabında şifreden sonra gelen ikinci adım. */
@@ -1326,6 +1334,11 @@ export interface Servis {
   /** Kod yalnız burada, bir kez döner. Yenisi alınınca eskisi geçersizdir. */
   yedekKodAl(hesap: Hesap, sifre: string): Promise<{ tur: 'tamam'; kod: string } | { tur: 'uymadi' } | { tur: 'bekle'; bekleme: Bekleme }>;
   cikisYap(): Promise<void>;
+
+  /** Yayındaki bilgilendirme ya da onay metni. Giriş istemez. null: daha yayınlanmadı. */
+  metinOku(tur: MetinTuru): Promise<Metin | null>;
+  veriTaleplerim(hesap: Hesap): Promise<VeriTaleplerim>;
+  veriIste(hesap: Hesap, kisi: string, tur: VeriTalebi['tur']): Promise<VeriTaleplerim>;
 
   davetOku(davet: string): Promise<DavetDurumu>;
   /** Öğrenci ve ilk kez giren veli, kurumun verdiği 6 haneli kodu yazar; koç bu kodu bilmez. Şifresini yenileyen veli kullanıcı adını yazar. */

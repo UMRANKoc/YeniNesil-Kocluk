@@ -1,0 +1,24 @@
+-- Bilgilendirme metni, bilgi isteme ve sildirme.
+grant execute on all functions in schema test to anon, authenticated;
+select test.ret('eksik adresle metin yayınlanmaz', $$select sunucu.metinleri_yayinla('Örnek Kurum', '', 'ornek@ornek.invalid')$$);
+select test.ret('doldurulmamış köşeli parantez yayınlanmaz', $$select sunucu.metinleri_yayinla('Örnek Kurum', '[açık adres buraya]', 'ornek@ornek.invalid')$$);
+select test.olur('metinler yayınlanır', $$select sunucu.metinleri_yayinla('Örnek Kurum', 'Örnek Sokak 1, Örnekköy', 'ornek@ornek.invalid')$$);
+select test.deger('ad ve adres metne yazılır, boş yer kalmaz', $$select ((sunucu.metin_oku('aydinlatma') ->> 'govde') ~ 'Örnek Kurum.*Örnek Sokak 1')::text || (sunucu.metin_oku('aydinlatma_ogrenci') ->> 'govde' ~ '[{}]')::text$$, 'truefalse');
+select test.deger('yayında olmayan metin boş döner', $$select sunucu.metin_oku('tanitim')::text$$, null);
+select test.ol('anon');
+select test.yetkisiz('girmeyen metni doğrudan okuyamaz', $$select sunucu.metin_oku('aydinlatma')$$);
+select test.yetkisiz('girmeyen istek göremez', $$select public.veri_taleplerim()$$);
+select test.ol('kerem');
+select test.deger('örnek veride bir isteği var', $$select jsonb_array_length(public.veri_taleplerim() -> 'talepler')::text$$, '1');
+select test.olur('öğrenci bilgisini ister', $$select public.veri_iste(test.k('kerem'), 'indirme')$$);
+select test.deger('ikinci kez isteyince tek kalır, 30 gün verilir', $$select concat_ws(' ', jsonb_array_length(x), (x #>> '{0,son}')::date - (x #>> '{0,gun}')::date) from (select public.veri_iste(test.k('kerem'), 'indirme') -> 'talepler' as x) y$$, '1 30');
+select test.yetkisiz('başkası için isteyemez', $$select public.veri_iste(test.k('elif'), 'silme')$$);
+select test.yetkisiz('bütün istekleri göremez', $$select public.veri_talepleri()$$);
+select test.yetkisiz('isteği kapatamaz', $$select public.veri_talebi_bitir(gen_random_uuid())$$);
+select test.ol('deniz');
+select test.yetkisiz('koç istekleri göremez', $$select public.veri_talepleri()$$);
+select test.ol('yonetici');
+select test.olur('yönetici yanıtladım der', $$select public.veri_talebi_bitir((select (x ->> 'id')::uuid from jsonb_array_elements(public.veri_talepleri()) x where x ->> 'ogr' = test.k('kerem')::text and x ->> 'tur' = 'indirme'))$$);
+select test.satir('kapanan istek listeden düşer', $$select 1 from jsonb_array_elements(public.veri_talepleri()) x where x ->> 'ogr' = test.k('kerem')::text$$, 0);
+select test.ol('kerem');
+select test.deger('öğrenci yanıtlandığını görür', $$select (public.veri_taleplerim() #>> '{talepler,0,bitti}' is not null)::text$$, 'true');

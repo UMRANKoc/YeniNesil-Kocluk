@@ -227,7 +227,8 @@ function Eski({ o, ac, yaz, mesgul, bildirim }: Ogr) {
   );
 }
 
-const DERSLER = ['Matematik', 'Fen', 'Türkçe', 'İnkılap Tarihi', 'Din Kültürü', 'İngilizce'];
+/** Adlar sunucudaki ders adlarıyla aynıdır, yoksa kitap eklenmez. */
+const DERSLER = ['Matematik', DENEME ? 'Fen' : 'Fen Bilimleri', 'Türkçe', 'İnkılap Tarihi', 'Din Kültürü', 'İngilizce'];
 const Grup = ({ ad, children }: { ad: string; children: ReactNode }) => <div className="grup"><p aria-hidden="true"><strong>{ad}</strong></p>{children}</div>;
 
 function Ekle({ oturum, v, onay, taslak, ac, cevrimdisi, bildirim }: P & { onay?: OnayYeri; taslak?: Taslak }) {

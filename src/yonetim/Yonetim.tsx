@@ -8,7 +8,7 @@ import { gunFarki, uzunTarih } from '../ortak/tarih';
 import { yerineGit } from '../ortak/yol';
 import { DENEME } from '../servis';
 import { AramaPenceresi } from './AramaPenceresi';
-import { BaglantiPenceresi, ErisimKes, HesabiKapat, HesapEkle, HesapPenceresi, KayitYenile, KocSec, KocuAyir, Numara, OgrenciKodu, Oturumlar, Silindi, VeriSil, YenilemeYazisi } from './HesapPencereleri';
+import { BaglantiPenceresi, ErisimKes, HesabiKapat, HesapEkle, HesapPenceresi, KayitYenile, KocSec, KocuAyir, Numara, OgrenciKodu, Oturumlar, Silindi, TalepPenceresi, VeriSil, YenilemeYazisi } from './HesapPencereleri';
 import { Ayarlar } from './Ayarlar';
 import { AYAR, bul, donusGunu, gunYaz, isler, kayitli, tekYonetici, tl, TUR_ADI, type YonetimSatiri } from './mantik';
 import { CopPenceresi, KURAL_DURUMU, KuralPenceresi, SayilarPenceresi, UnitePenceresi } from './KuralPencereleri';
@@ -71,6 +71,10 @@ export function Yonetim({ oturum, yol }: { oturum: Oturum; yol: string }) {
         const i = v.istekler.find((y) => y.id === a.id);
         const P = { istek: IstekPenceresi, istekSil: IstekSil, teklif: FiyatYazisi }[a.tur];
         return i && <P key={a.id} {...x} i={i} />;
+      }
+      case 'talep': {
+        const t = v.talepler.find((y) => y.id === a.id);
+        return t && <TalepPenceresi key={a.id} {...x} t={t} />;
       }
       case 'unite': {
         const u = v.uniteler.find((y) => y.id === a.id);
