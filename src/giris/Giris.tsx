@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { gecici } from '../ortak/depo';
 import { useKurulum } from '../ortak/kurulum';
 import { cikisOku, cikisSil, oturumAc } from '../ortak/oturum';
 import { Bag, Dugme, Ekran, HazirMesaj, Kutu, useBildirim, useIslem } from '../ortak/parcalar';
@@ -20,8 +21,10 @@ export function Giris() {
     const c = cikisOku();
     return c ? { ekran: 'degismis', ...c } : { ekran: 'sifre' };
   });
-  const [rol, setRol] = useState<GirisTuru>(adim.ekran === 'degismis' && !adim.ogrenci ? 'veli' : 'ogrenci');
-  const [ad, setAd] = useState('');
+  // Az önce şifresini belirleyen koç, adı yazılı gelir.
+  const [yeniKoc] = useState(() => gecici.oku<string>('giris-koc'));
+  const [rol, setRol] = useState<GirisTuru>(yeniKoc ? 'koc' : adim.ekran === 'degismis' && !adim.ogrenci ? 'veli' : 'ogrenci');
+  const [ad, setAd] = useState(yeniKoc ?? '');
   const donus = () => setAdim({ ekran: 'sifre' });
 
   if (adim.ekran === 'kod') return <KocKodu islem={adim.islem} kur={adim.kur} yardim={() => setAdim({ ekran: 'yardim' })} />;
