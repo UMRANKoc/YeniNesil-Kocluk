@@ -2,8 +2,17 @@ import { useState } from 'react';
 import { Bag, Dugme } from '../ortak/parcalar';
 import { bul, fiyatVar, gunYaz, kapanis, koclar, ogrencileri, programAdi, seviye, silmeGunu, tekYonetici, tl, TUR_ADI, velisi, yeniKayit, yenilemeTeklifi, yetiskinOlabilir } from './mantik';
 import { adres, Bilgiler, Cipler, kisaAdres, Kopyala, PanelPenceresi, Yazi, type PencereProps } from './Parcalar';
+import { gecici } from '../ortak/depo';
+import { yerineGit } from '../ortak/yol';
 import { DENEME } from '../servis';
 import type { HesapTuru, KapatmaNedeni, YeniHesap, YonetimHesabi, YonetimSonucu, YonetimVerisi } from './tipler';
+
+/** Koç da yönetici de aynı kişiyse bağlantı kopyalamadan şifresini burada belirler. */
+const BenimHesabim = ({ link, kul }: { link: string; kul?: string }) => <Dugme onClick={() => { if (kul) gecici.yaz('davet-ad', kul); yerineGit(link); }}>Bu hesap benim, şifremi belirle</Dugme>;
+/** Numarası yazıldıysa WhatsApp'ı o kişiyle açar. */
+const WhatsApp = ({ tel, yazi, link }: { tel?: string; yazi: string; link: string }) => (
+  <Dugme bos onClick={() => window.open(`https://wa.me/${tel ? '9' + tel : ''}?text=${encodeURIComponent(`${yazi}\n${adres(link)}`)}`, '_blank', 'noopener')}>WhatsApp’tan gönder</Dugme>
+);
 
 export type HesapProps = PencereProps & { h: YonetimHesabi };
 const ogrenciUstu = (h: YonetimHesabi) => [TUR_ADI[h.tur], h.sinif].filter(Boolean).join(' · ');
@@ -88,10 +97,15 @@ export function HesapPenceresi(x: HesapProps) {
   return (
     <PanelPenceresi {...ortak}>
       {h.kapali && <p className="uyari">{g(h.kapali)} günü kapatıldı.</p>}
-      {h.davet && <p className="uyari">Davet bekliyor. Şifresini ve doğrulamasını kurunca açılır.</p>}
+      {h.davet && <p className="uyari">Daha şifresini belirlemedi. Bağlantısı bittiyse ya da kaybolduysa yenisini al.</p>}
       <Bilgiler satirlar={[['Branş', h.brans], ['Öğrencileri', l.map((o) => o.ad).join(', ') || 'Yok'], ['Numara', telYaz(h.tel)]]} />
       {h.kapali ? <Dugme kapali={p.mesgul} onClick={yap('yenidenAc')}>Yeniden aç</Dugme>
-        : h.davet ? <Dugme className="tehlike" bos kapali={p.mesgul} onClick={yap('davetIptal')}>Daveti iptal et</Dugme>
+        : h.davet ? (
+          <>
+            <Dugme onClick={git('giris')}>Yeni giriş bağlantısı</Dugme>
+            <div className="islem-baglari"><Bag className="tehlike" onClick={yap('davetIptal')}>Hesabı iptal et</Bag></div>
+          </>
+        )
         : (
           <div className="islem-baglari">
             {!ben && <Bag onClick={git('giris')}>Girişini yenile</Bag>}
@@ -109,21 +123,23 @@ export function HesapPenceresi(x: HesapProps) {
 export function BaglantiPenceresi({ kocGirisi, ...x }: HesapProps & { kocGirisi?: boolean }) {
   const { h, v, p } = x;
   const [link, setLink] = useState('');
+  const yeni = kocGirisi && h.davet;
   const numara = telYaz(h.tur === 'ogrenci' ? velisi(v, h.id)?.tel ?? h.tel : h.tel);
   return (
-    <PanelPenceresi {...x} ust={ogrenciUstu(h)} baslik={`${h.ad}: ${kocGirisi ? 'girişini yenile' : 'yeni giriş bağlantısı'}`} kapatAdi={link ? 'Kapat' : 'Sonra'}>
+    <PanelPenceresi {...x} ust={ogrenciUstu(h)} baslik={`${h.ad}: ${kocGirisi && !yeni ? 'girişini yenile' : 'yeni giriş bağlantısı'}`} kapatAdi={link ? 'Kapat' : 'Sonra'}>
       {link ? (
         <>
-          <p>Bağlantı hazır. {kocGirisi ? '1 saat' : '72 saat'} geçerli, bir kez açılır.{kocGirisi && ' Eski oturumları kapandı.'}</p>
+          <p>Bağlantı hazır. {kocGirisi ? '1 saat' : '72 saat'} geçerli, bir kez açılır.{kocGirisi && !yeni && ' Eski oturumları kapandı.'}</p>
           <Bilgiler satirlar={[['Kullanıcı adı', h.kul], ['Bağlantı', kisaAdres(link)], [h.tur === 'ogrenci' ? 'Velisinin numarası' : 'Numarası', numara ?? 'Eklenmedi']]} />
-          <Kopyala metin={adres(link)} ad="Bağlantıyı kopyala" tamam="Kopyalandı. Kayıtlı numaraya gönder." bildir={x.bildir} />
+          {yeni && <BenimHesabim link={link} kul={h.kul} />}
+          <Kopyala bos={yeni} metin={adres(link)} ad="Bağlantıyı kopyala" tamam="Kopyalandı. Kayıtlı numaraya gönder." bildir={x.bildir} />
           {(h.tur === 'ogrenci' || h.girisKodu) && <><p>Bağlantı tek başına yetmez. {h.tur === 'veli' ? 'Veli' : 'Öğrenci'}, senin söyleyeceğin kodu da yazar.</p><Dugme bos onClick={() => x.ac({ tur: 'kod', id: h.id })}>Giriş kodunu ver</Dugme></>}
         </>
       ) : (
         <>
-          <p>{kocGirisi ? 'Önce kayıtlı numarasından ara, gerçekten kendisi mi emin ol.' : h.girisIstegi ? `${h.girisIstegi} saat önce koçuna haber verdi, bağlantı gitmedi. Yazışmalarını burada göremezsin.` : 'Eski bağlantı geçersiz olur. Şifresini kimse göremez, yenisini kendisi belirler.'}</p>
-          {kocGirisi && <p className="telefon">{numara}</p>}
-          <Dugme kapali={p.mesgul} onClick={() => p.islet({ tur: kocGirisi ? 'girisYenile' : 'baglanti', id: h.id }, (s) => setLink(s.link!))}>{kocGirisi ? 'Aradım, bağlantı üret' : 'Bağlantı üret'}</Dugme>
+          <p>{yeni ? 'Bağlantıya giren kişi şifresini kendisi belirler. Eski bağlantı geçersiz olur.' : kocGirisi ? 'Önce kayıtlı numarasından ara, gerçekten kendisi mi emin ol.' : h.girisIstegi ? `${h.girisIstegi} saat önce koçuna haber verdi, bağlantı gitmedi. Yazışmalarını burada göremezsin.` : 'Eski bağlantı geçersiz olur. Şifresini kimse göremez, yenisini kendisi belirler.'}</p>
+          {kocGirisi && !yeni && <p className="telefon">{numara}</p>}
+          <Dugme kapali={p.mesgul} onClick={() => p.islet({ tur: kocGirisi ? 'girisYenile' : 'baglanti', id: h.id }, (s) => setLink(s.link!))}>{kocGirisi && !yeni ? 'Aradım, bağlantı üret' : 'Bağlantı üret'}</Dugme>
         </>
       )}
     </PanelPenceresi>
@@ -373,16 +389,27 @@ export function HesapEkle({ kim, istek, ...x }: PencereProps & { kim?: 'yonetici
   }));
   const [s, setS] = useState<YonetimSonucu>();
   const yaz = (y: Partial<YeniHesap>) => { setF({ ...f, ...y }); p.setUyari(''); };
-  const og = f.tur === 'ogrenci' || f.tur === 'veli';
   const calisan = f.tur === 'koc' || f.tur === 'yonetici';
+  if (s && calisan)
+    return (
+      <PanelPenceresi {...x} baslik={`${f.ad}: son adım şifre`} kapatAdi="Kapat" dip="Bu pencere kapanırsa hesabına girip yeni bağlantı alabilirsin.">
+        <p>Şifreyi site vermez. Hesap kiminse bu bağlantıyı açar, şifresini kendisi belirler.</p>
+        <Bilgiler satirlar={[['Kullanıcı adı', s.kul], ['Bağlantı', '1 saat geçerli']]} />
+        <BenimHesabim link={s.link!} kul={s.kul} />
+        <p>Hesap başkasınınsa bağlantıyı ona gönder, kullanıcı adını telefonda söyle.</p>
+        <WhatsApp tel={f.tel} yazi="Koçluk hesabınızın bağlantısı. Açıp şifrenizi belirleyin, 1 saat geçerli." link={s.link!} />
+        <Kopyala bos metin={adres(s.link!)} ad="Bağlantıyı kopyala" tamam="Kopyalandı." bildir={x.bildir} />
+      </PanelPenceresi>
+    );
   if (s)
     return (
       <PanelPenceresi {...x} baslik={`${f.ad}: hesabı hazır`} kapatAdi="Kapat">
-        <Bilgiler satirlar={[['Kullanıcı adı', s.kul], !!s.link && [s.kul ? 'Öğrencinin bağlantısı' : 'Bağlantı', kisaAdres(s.link)], !!s.veliLink && ['Velinin bağlantısı', kisaAdres(s.veliLink)], ['Velinin kodu', s.veliKod]]} />
+        <Bilgiler satirlar={[['Kullanıcı adı', s.kul], !!s.link && ['Bağlantısı', kisaAdres(s.link)], !!s.veliLink && ['Velinin bağlantısı', kisaAdres(s.veliLink)], ['Velinin kodu', s.veliKod]]} />
         {s.veliKod && <p>Kodu veliye telefonda sen söyle. Koç bu kodu görmez, bağlantıyla birlikte gönderme.</p>}
-        <p>{og ? 'Bağlantı 72 saat geçerli. Şifresini kendisi belirler.' : 'Bağlantı 1 saat geçerli. Şifresini ve doğrulamasını kendisi kurar.'}</p>
+        <p>Şifreyi site vermez. Bağlantıyı açan kişi kendisi belirler. 72 saat geçerli.</p>
         {s.veliLink && <p>Önce velisi onay verir. Öğrencinin bağlantısı ondan sonra, hesabındaki “Yeni giriş bağlantısı”ndan çıkar.</p>}
         {s.link && s.kul && <Dugme onClick={() => x.ac({ tur: 'kod', id: s.id! })}>Giriş kodunu ver</Dugme>}
+        {(s.veliLink || f.tur === 'veli') && <WhatsApp tel={f.tur === 'veli' ? f.tel : f.veliTel} yazi="Koçluk hesabınızın bağlantısı. Açıp şifrenizi belirleyin, 72 saat geçerli. Kodunuzu telefonda söyleyeceğiz." link={(s.veliLink ?? s.link)!} />}
         <Kopyala metin={adres((s.link ?? s.veliLink)!)} ad={s.veliLink ? 'Velininkini kopyala' : 'Bağlantıyı kopyala'} bos={!!s.link && !!s.kul} tamam="Kopyalandı." bildir={x.bildir} />
       </PanelPenceresi>
     );

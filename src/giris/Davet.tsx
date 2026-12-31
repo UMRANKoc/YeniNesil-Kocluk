@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useKurulum } from '../ortak/kurulum';
 import { EN_AZ_SIFRE, iyelik, kolayTahmin, ORNEK_SIFRE, sifreUzun, uzunluk } from '../ortak/metin';
-import { oturumAc } from '../ortak/oturum';
+import { gecici } from '../ortak/depo';
+import { oturumAc, oturumKapat } from '../ortak/oturum';
 import { Bag, Dugme, Ekran, HazirMesaj, kopyala, Kutu, useBildirim, useIslem } from '../ortak/parcalar';
 import { yerineGit } from '../ortak/yol';
 import { servis, type Cihaz, type DavetDurumu, type DavetTuru } from '../servis';
@@ -13,12 +14,15 @@ import { Alan, cihazEksik, CihazSorusu, KodAlani, SifreAlani } from './alanlar';
 const BAGLANTI_MESAJI = 'Hocam, giriş bağlantım çalışmıyor. Yenisini gönderir misiniz?';
 
 type Kimlik = { kullaniciAdi: string; ogrenciAdi: string; hitap: string };
+/** Ana ekrandan açılan uygulama. "Tarayıcıda aç" demek gerekmez. */
+const uygulamada = () => matchMedia('(display-mode: standalone)').matches;
 type Adim =
   | { ekran: 'aciliyor' | 'tarayici' | 'dogrula' | 'dolmus' | 'kullanilmis' }
   | { ekran: 'kapandi'; yanlis: boolean }
   | { ekran: 'bilgi' | 'onay' | 'ret' | 'sifre'; kimlik: Kimlik }
   | { ekran: 'veliYenileme'; durum: DavetDurumu['durum'] }
-  | { ekran: 'hazir' | 'kocHazir' };
+  | { ekran: 'hazir' }
+  | { ekran: 'kocHazir'; ad: string };
 
 /** Koçun gönderdiği tek kullanımlık bağlantı: ilk giriş, veli onayı, şifre yenileme. */
 export function Davet({ davet }: { davet: string }) {
@@ -35,7 +39,7 @@ export function Davet({ davet }: { davet: string }) {
           davet={davet}
           tamam={(d) => {
             setTur(d.tur);
-            setAdim(d.tur === 'veliYenileme' ? { ekran: 'veliYenileme', durum: d.durum } : d.durum === 'gecerli' ? { ekran: 'tarayici' } : d.durum === 'kapali' ? { ekran: 'kapandi', yanlis: true } : { ekran: d.durum });
+            setAdim(d.tur === 'veliYenileme' ? { ekran: 'veliYenileme', durum: d.durum } : d.durum === 'gecerli' ? { ekran: uygulamada() || (d.tur === 'koc' && gecici.oku('davet-ad')) ? 'dogrula' : 'tarayici' } : d.durum === 'kapali' ? { ekran: 'kapandi', yanlis: true } : { ekran: d.durum });
           }}
         />
       );
@@ -104,12 +108,12 @@ export function Davet({ davet }: { davet: string }) {
 
     case 'sifre':
       // Yenilemede "hazır" ekranı çıkmaz, doğrudan Bugün açılır.
-      return <SifreBelirle davet={davet} tur={tur} kimlik={adim.kimlik} tamam={() => (tur === 'koc' ? setAdim({ ekran: 'kocHazir' }) : tur === 'yenileme' ? yerineGit('') : setAdim({ ekran: 'hazir' }))} />;
+      return <SifreBelirle davet={davet} tur={tur} kimlik={adim.kimlik} tamam={() => (tur === 'koc' ? setAdim({ ekran: 'kocHazir', ad: adim.kimlik.kullaniciAdi }) : tur === 'yenileme' ? yerineGit('') : setAdim({ ekran: 'hazir' }))} />;
 
     case 'kocHazir':
       return (
-        <Ekran key="kocHazir" baslik="Şifreniz hazır" metin="Şimdi koç girişinden girin. İlk girişte telefonunuza doğrulama uygulaması kurarsınız.">
-          <Dugme onClick={() => yerineGit('')}>Girişe git</Dugme>
+        <Ekran key="kocHazir" baslik="Şifreniz hazır" metin="Şimdi yeni şifrenizle girin. İlk girişte doğrulama uygulamasına bu hesabı da eklersiniz.">
+          <Dugme onClick={() => { oturumKapat(); gecici.yaz('giris-koc', adim.ad); yerineGit(''); }}>Girişe git</Dugme>
         </Ekran>
       );
 
@@ -171,7 +175,7 @@ const DOGRULA: Record<Exclude<DavetTuru, 'veliYenileme'>, { adim: string; baslik
 };
 
 function Dogrula({ davet, tur, tamam, kapandi, degil }: { davet: string; tur: Exclude<DavetTuru, 'veliYenileme'>; tamam: (k: Kimlik) => void; kapandi: () => void; degil: () => void }) {
-  const [yazilan, setYazilan] = useState('');
+  const [yazilan, setYazilan] = useState(() => (tur === 'koc' && gecici.oku<string>('davet-ad')) || '');
   const siz = tur === 'veli' || tur === 'koc';
   const is = useIslem(siz);
   const M = DOGRULA[tur];
