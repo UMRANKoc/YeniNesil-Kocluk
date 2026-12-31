@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useKurulum } from '../ortak/kurulum';
 import { cikisOku, cikisSil, oturumAc } from '../ortak/oturum';
 import { Bag, Dugme, Ekran, HazirMesaj, Kutu, useBildirim, useIslem } from '../ortak/parcalar';
 import { DENEME, servis, type Cihaz, type KodKurulumu, type Rol, type YenilemeYolu } from '../servis';
@@ -61,6 +62,7 @@ function SifreAdimi({ rol, setRol, ad, setAd, yardim, eski, kodaGec }: {
   eski: (an: string, islem: string) => void;
   kodaGec: (islem: string, kur?: KodKurulumu) => void;
 }) {
+  const kur = useKurulum();
   const siz = rol !== 'ogrenci';
   const [sifre, setSifre] = useState('');
   const [cihaz, setCihaz] = useState<Cihaz | ''>('');
@@ -100,6 +102,8 @@ function SifreAdimi({ rol, setRol, ad, setAd, yardim, eski, kodaGec }: {
       </form>
       {!ara.bekliyor && (
         <div className="roller">
+          {/* Yalnız telefon yüklemeye izin verince çıkar, yüklüyse görünmez. */}
+          {kur && <button type="button" onClick={kur}>Telefona yükle</button>}
           {(Object.keys(ROL_ADI) as GirisTuru[]).filter((r) => r !== rol).map((r) => (
             <button type="button" key={r} onClick={() => setRol(r)}>{ROL_ADI[r]}</button>
           ))}
